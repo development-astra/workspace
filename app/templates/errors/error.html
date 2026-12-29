@@ -1,0 +1,24 @@
+{#
+  The error state section 7.8 asks every screen for.
+
+  Inside the frame when there is somebody signed in, so they can get back
+  to what they were doing; frameless when there is not, because there is
+  no navigation to show yet.
+#}
+{% extends "base.html" if current_user.is_authenticated else "auth/base.html" %}
+{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="empty-state card">
+    {{ icon(glyph, size=32) }}
+    <h1>{{ heading }}</h1>
+    <p>{{ message }}</p>
+    {% if current_user.is_authenticated %}
+      <p>
+        <a class="button" href="{{ url_for('shell.home') }}">Back to the dashboard</a>
+      </p>
+    {% else %}
+      <p><a class="button" href="{{ url_for('auth.login') }}">Sign in</a></p>
+    {% endif %}
+  </div>
+{% endblock %}

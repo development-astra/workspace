@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if text %}{{ text }} · {% endif %}Search · {{ app_name }}
+{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>{% if text %}Results for &ldquo;{{ text }}&rdquo;{% else %}Search{% endif %}</h1>
+    {% if text %}
+      <p class="text-small text-muted" role="status">
+        {{ tasks | length }} {{ 'task' if tasks | length == 1 else 'tasks' }}
+      </p>
+    {% endif %}
+  </div>
+
+  {% if not text %}
+    <div class="empty-state card">
+      {{ icon('search', size=32) }}
+      <h2>Search your tasks</h2>
+      <p>Type in the box at the top to find a task by its title or description.</p>
+    </div>
+  {% elif tasks %}
+    {# The List layout of section 7.3, because results come from every board. #}
+    <div class="table-wrap card">
+      <table class="table board-table">
+        <caption class="visually-hidden">Tasks matching {{ text }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Title</th>
+            <th scope="col">Board</th>
+            <th scope="col">Status</th>
+            <th scope="col">Priority</th>
+            <th scope="col">Due</th>
+            <th scope="col">Working on it</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for task in tasks %}
+            <tr>
+              <td>
+                <a href="{{ url_for('boards.task_page', task_id=task.id) }}">{{ task.title }}</a>
+              </td>
+              <td>
+                <a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a>
+              </td>
+              <td><span class="pill">{{ status_label(task.status) }}</span></td>
+              <td>{{ task.priority | capitalize }}</td>
+              <td>
+                {% if not task.due_date %}
+                  &mdash;
+                {% elif task.status != 'done' and task.due_date < today %}
+                  <span class="task-card__due is-overdue">
+                    Overdue &middot; {{ task.due_date.strftime('%d %b') }}
+                  </span>
+                {% else %}
+                  {{ task.due_date.strftime('%d %b %Y') }}
+                {% endif %}
+              </td>
+              <td>
+                {% if workers.get(task.id) %}
+                  <span class="task-card__status">
+                    {{ icon('lock', size=14) }}<span>{{ workers[task.id].name }}</span>
+                  </span>
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state card">
+      {{ icon('search', size=32) }}
+      <h2>Nothing found</h2>
+      <p>
+        No task of yours has &ldquo;{{ text }}&rdquo; in its title or description.
+        Try a shorter word.
+      </p>
+    </div>
+  {% endif %}
+{% endblock %}

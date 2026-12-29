@@ -47,6 +47,7 @@ from app.services import boards as board_service
 from app.services import checklist as checklist_service
 from app.services import comments as comment_service
 from app.services import handover, schedule
+from app.services import search as search_service
 from app.services.permissions import (
     admin_required,
     assignable_members,
@@ -157,10 +158,11 @@ def index():
 def show(board_id: int):
     board = _board_or_404(board_id)
 
+    # Section 7.1's sort control. Board order is the default, because that
+    # is the one an admin set by hand and the only one a drag can change.
+    sort = search_service.clean_sort(request.args.get("sort"))
     tasks = db.session.scalars(
-        visible_tasks(current_user)
-        .where(Task.board_id == board.id)
-        .order_by(Task.position, Task.id)
+        search_service.ordered(visible_tasks(current_user).where(Task.board_id == board.id), sort)
     ).all()
     task_ids = [task.id for task in tasks]
 
@@ -180,6 +182,7 @@ def show(board_id: int):
         columns=COLUMNS,
         views=board_service.VIEWS,
         view=view,
+        sort=sort,
         tasks=tasks,
         by_column=by_column,
         workers=_workers(task_ids),
@@ -199,7 +202,10 @@ def choose_view(board_id: int):
     board = _board_or_404(board_id)
     board_service.remember_view(current_user, request.form.get("view"))
     db.session.commit()
-    return redirect(url_for("boards.show", board_id=board.id))
+    # Keep the sort: changing how the board is laid out should not quietly
+    # change what order it is in.
+    sort = search_service.clean_sort(request.form.get("sort"))
+    return redirect(url_for("boards.show", board_id=board.id, sort=sort))
 
 
 # --------------------------------------------------------------------------
@@ -402,19 +408,49 @@ def archive(board_id: int):
 # --------------------------------------------------------------------------
 
 
+def _form_context(task: Task | None, board_id: int | None) -> dict:
+    """Everything section 7.5 puts on the new and edit form.
+
+    The assignee picker shows each person's shift status, which is a fact
+    about this moment rather than about the person, so it is worked out
+    here rather than stored.
+    """
+    moment = now()
+    return {
+        "task": task,
+        "boards": db.session.scalars(
+            select(Board).where(Board.archived_at.is_(None)).order_by(Board.name)
+        ).all(),
+        "members": [
+            {
+                "person": person,
+                "on_shift": schedule.is_on_shift(person, now=moment),
+            }
+            for person in db.session.scalars(assignable_members())
+        ],
+        "labels": db.session.scalars(select(Label).order_by(Label.name)).all(),
+        "board_id": board_id,
+        "chosen_assignees": ([assignee.user_id for assignee in task.assignees] if task else []),
+        "chosen_labels": (
+            list(db.session.scalars(select(TaskLabel.label_id).where(TaskLabel.task_id == task.id)))
+            if task
+            else []
+        ),
+        # Section 7.5 puts the checklist and the files on the form. Both
+        # belong to a task that exists, so a new one offers the checklist
+        # (which is sent with it) and the files once it has been saved.
+        "checklist": checklist_service.items_of(task.id) if task else [],
+        "attachments": attachment_service.attachments_on(task.id) if task else [],
+        "max_file_mb": current_app.config["MAX_ATTACHMENT_BYTES"] // (1024 * 1024),
+        "max_files": current_app.config["MAX_ATTACHMENTS_PER_TASK"],
+    }
+
+
 @bp.get("/tasks/new")
 @admin_required
 def new_task():
-    board_id = request.args.get("board", type=int)
     return render_template(
-        "boards/task_form.html",
-        task=None,
-        boards=db.session.scalars(
-            select(Board).where(Board.archived_at.is_(None)).order_by(Board.name)
-        ).all(),
-        members=db.session.scalars(assignable_members()).all(),
-        labels=db.session.scalars(select(Label).order_by(Label.name)).all(),
-        board_id=board_id,
+        "boards/task_form.html", **_form_context(None, request.args.get("board", type=int))
     )
 
 
@@ -424,20 +460,7 @@ def edit_task(task_id: int):
     task = db.session.get(Task, task_id)
     if task is None:
         abort(404)
-    return render_template(
-        "boards/task_form.html",
-        task=task,
-        boards=db.session.scalars(
-            select(Board).where(Board.archived_at.is_(None)).order_by(Board.name)
-        ).all(),
-        members=db.session.scalars(assignable_members()).all(),
-        labels=db.session.scalars(select(Label).order_by(Label.name)).all(),
-        board_id=task.board_id,
-        chosen_assignees=[assignee.user_id for assignee in task.assignees],
-        chosen_labels=list(
-            db.session.scalars(select(TaskLabel.label_id).where(TaskLabel.task_id == task.id))
-        ),
-    )
+    return render_template("boards/task_form.html", **_form_context(task, task.board_id))
 
 
 # --------------------------------------------------------------------------

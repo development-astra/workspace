@@ -653,3 +653,114 @@ invitation, and this is not one of those.
 Every file shows its size in words beside its name, and the checklist shows
 "3 of 7 done" beside its bar. Section 10 asks that colour and shape are
 never the only signal; a bar with no number is exactly that.
+
+## Step 9 — dashboard, feed, search, sort, help
+
+### D62. The dashboard answers "what now?", not "how much?"
+
+Section 7.1 asks for a home screen but does not say what goes on it. It is
+a list of things to pick up, never a wall of counts. A member sees what
+they are working on, what is ready for them, what is due within seven days
+and the shift they are on today. An admin sees what is in flight, what is
+waiting for pickup, what is paused, what is overdue and who is on shift
+now. Each group is capped at twenty rows and links to the board or the
+task, because a dashboard that scrolls is a board with worse sorting.
+
+### D63. The admin dashboard settles expired sessions on the way past
+
+`handover.settle_if_due` is called before any read (section 4.7). The
+admin home is the screen most likely to be open when the worker is down,
+so `home()` calls `expire_due_sessions(now=..., limit=50)` first and
+commits only when something actually closed. It is capped so a long
+outage cannot make the home page time out; the next load takes the next
+fifty, and the worker catches up the rest.
+
+### D64. Search reads titles and descriptions, nothing else
+
+Section 7.4 asks for search without saying what it covers. Comments,
+checklists, file names and handover notes are left out: a note is written
+to the next worker and surfacing it in a general search would put private
+hand-off wording in front of anybody who can see the task. `%` and `_` are
+escaped so a query of "100%" means those four characters. A query is cut
+at 100 characters. Results go through `visible_tasks(user)` like every
+other listing, so search can never widen what somebody can see.
+
+### D65. Five sorts, board order first, remembered for nobody
+
+`search.SORTS` is board order, due date, priority, recently changed and
+title. Board order is the default because it is the order the board
+itself shows. `?sort=` travels in the address and in the view form, so a
+link to a sorted board stays sorted when shared, but nothing is stored
+per person: a sort is a question you ask once, not a setting.
+
+### D66. A sorted board refuses a drag within a column
+
+Dragging a card up or down a column means "this comes before that", which
+only means anything in board order. On a board sorted by due date the
+card would jump back the moment the server answered. So the board refuses
+a same-column drag while sorted, and says why; a drag to another column
+still works, because that is a status change, not an ordering.
+
+### D67. The board picker falls back instead of raising
+
+The top bar's board picker is a form that redirects. A board id that the
+person cannot see, or that no longer exists, sends them to their first
+visible board rather than a 404: they chose from a menu, and a menu that
+can 404 is a broken menu. Direct navigation to `/boards/<id>` is
+unchanged and still 404s (section 3).
+
+### D68. The handover feed is one pass over the notes
+
+Section 7.3's feed reads `HandoverNote` joined to the tasks
+`visible_tasks(user)` allows, fifty at a time, with both people loaded in
+the same pass. "Waiting for pickup" and "System notes" are check boxes
+that narrow it, not separate screens. Contact details beside a name are
+shown only where `permissions` already allows it, so the feed cannot leak
+a phone number a profile would hide.
+
+### D69. Errors have a page, except under /api/
+
+403, 404, 413, 429 and 500 render a page with a glyph, a heading and a
+sentence that says what to do next, inside the frame when somebody is
+signed in and on the signed-out shell when they are not. Anything under
+`/api/` re-raises so the JSON handlers from section 6 still answer: a
+fetch that gets HTML back is harder to debug than one that gets a code.
+
+### D70. Offline disables sending, never typing
+
+When a request cannot reach the server, a bar appears and every button
+that would send something is disabled. Text boxes stay open and keep what
+is in them. Coming back enables exactly the controls that were disabled,
+so a button already disabled for a rule reason stays disabled. The live
+poller reports both states, so one failed poll is enough to warn and one
+success is enough to clear it.
+
+### D71. A panel that is loading says so, and a panel that fails goes away
+
+Opening the task panel shows grey lines immediately and then replaces
+them. If the fetch fails, the dialog closes again and the board is left
+as it was, rather than leaving an empty dialog over the board with
+nothing in it.
+
+### D72. A new task carries its checklist; files wait until it is saved
+
+The task form collects checklist items as drafts and sends them with the
+task, because a checklist is part of describing the work. A file needs a
+task to belong to — the storage key is built from the task id — so the
+files box on a new task explains that and the upload happens on the saved
+task. On a task that already exists both act immediately through the API.
+
+### D73. A separator never ends a line on its own
+
+The meta line under a task on the dashboard and the feed wraps on a narrow
+screen. A &middot; written between two spans gets left behind at the end of
+a line when the next one wraps, so the dot now travels inside the piece it
+introduces, and the status pill has none at all: it is already a shape of
+its own.
+
+### D74. The sort control does not appear on an error page
+
+An error page keeps the frame so somebody can get back, but it answers at
+the address of the page that failed. A sort control there would submit to
+the same address and fetch the same error, so `g.showing_error` turns it
+off. The board picker stays: it is a way out.

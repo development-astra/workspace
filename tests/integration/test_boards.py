@@ -183,4 +183,7 @@ def test_the_task_form_renders_for_an_admin(signed_in, people):
     assert "Operations" in body
     assert "Billing" in body
     assert "Maria" in body
-    assert "Admin Person" not in body  # Assumption A1.
+    # Assumption A1: an admin is not offered as somebody to assign. Their
+    # own name is in the profile menu, so look at the picker, not the page.
+    picker = body[body.index("<legend>Assignees</legend>") : body.index("<legend>Labels</legend>")]
+    assert "Admin Person" not in picker

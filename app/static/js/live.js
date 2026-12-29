@@ -20,6 +20,8 @@ purpose: the server reads it from the database's clock, so a browser with
 a wrong clock still gets the right answer.
 */
 
+import { reachable, unreachable } from './offline.js';
+
 const EVERY = 10000;
 
 /*
@@ -125,10 +127,13 @@ function start({ owners, board }) {
     running = true;
     try {
       await ask();
+      reachable();
       settle();
     } catch {
-      /* A dropped request is not worth saying anything about: the next
-         tick asks again, and the cursor has not moved. */
+      /* The request did not arrive. The cursor has not moved, so the next
+         tick asks for exactly the same thing; meanwhile section 7.8's
+         offline state says that nothing can be saved. */
+      unreachable();
     } finally {
       running = false;
     }

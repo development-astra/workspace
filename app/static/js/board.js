@@ -25,6 +25,17 @@ if (board) initBoard(board);
 
 /* Why a particular drag was refused. Short, and about the rule, not the
    code (section 7.3: "card returns with a short reason"). */
+/* What the panel shows for the moment it takes to arrive (section 7.8).
+   The widths are classes, not inline styles: section 12's policy refuses
+   those, so a style attribute here would simply not apply. */
+const LOADING = `
+  <div class="panel__body stack" data-loading>
+    <p class="visually-hidden">Loading this task</p>
+    <p class="loading-line loading-line--short"></p>
+    <p class="loading-line"></p>
+    <p class="loading-line loading-line--medium"></p>
+  </div>`;
+
 const REFUSALS = {
   'todo:done': 'Start a task before you complete it.',
   'todo:waiting': 'There is nothing to hand over until somebody starts it.',
@@ -35,12 +46,17 @@ const REFUSALS = {
   'done:waiting': 'Only an admin can reopen a finished task, from the task itself.',
   'in_progress:todo': 'A task that is under way does not go back to To do.',
   reorder: 'Only an admin can change the order of a column.',
+  sorted: 'The board is sorted, so dragging cannot set the order. Switch to Board order first.',
   fallback: 'That move is not allowed. Open the task to see what you can do.',
 };
 
 function initBoard(board) {
   const boardUrl = board.dataset.boardUrl;
   const isAdmin = board.dataset.admin === 'yes';
+  /* Section 7.1's sort control. A column shown in due-date order is not in
+     the order anybody set by hand, so dragging within it would write a
+     position nobody could see the effect of. */
+  const inBoardOrder = board.dataset.sort === 'board';
   const panel = document.querySelector('[data-task-panel]');
   const panelContent = document.querySelector('[data-panel-content]');
   const confirmDialog = document.querySelector('[data-board-confirm]');
@@ -67,9 +83,20 @@ function initBoard(board) {
   /* ------------------------------------------------------------------ */
 
   async function loadPanel(taskId) {
+    panelContent.setAttribute('aria-busy', 'true');
+
     const response = await fetch(`/tasks/${taskId}/panel`, {
       headers: { 'X-Requested-With': 'fetch' },
-    });
+    }).catch(() => null);
+
+    panelContent.removeAttribute('aria-busy');
+
+    if (!response) {
+      /* Nothing arrived, so nothing is known. Section 7.8: say so, and
+         leave the board exactly as it was. */
+      say('That did not load. Check your connection and try again.');
+      return null;
+    }
     if (!response.ok) {
       /* A task that is no longer visible, or gone: the full page says so
          properly, so hand over to it rather than inventing a message. */
@@ -94,10 +121,25 @@ function initBoard(board) {
   }
 
   async function openPanel(taskId, { push = true } = {}) {
-    const actions = await loadPanel(taskId);
-    if (!actions && !panelContent.childElementCount) return null;
+    /* Section 7.8's loading state. The panel opens on the click and says
+       it is working, rather than leaving somebody looking at an unchanged
+       board wondering whether they hit the card. */
+    const opening = !panel.open;
+    if (opening) {
+      panelContent.innerHTML = LOADING;
+      panel.showModal();
+    }
 
-    if (!panel.open) panel.showModal();
+    const actions = await loadPanel(taskId);
+
+    if (!actions && panelContent.querySelector('[data-loading]')) {
+      /* It never arrived, so there is nothing to show. Close again and
+         leave the person where they were, with the reason on screen. */
+      panelContent.innerHTML = '';
+      closePanel();
+      return null;
+    }
+
     if (push) {
       /* Section 7.4: the URL changes, so the open task can be shared. */
       window.history.pushState({ taskId }, '', `/tasks/${taskId}`);
@@ -155,8 +197,12 @@ function initBoard(board) {
   /* The cards only. Nothing on a card is typed into, so this is always
      safe to do, even while the panel is being written in. */
   async function refreshCards() {
-    const response = await fetch(boardUrl, { headers: { 'X-Requested-With': 'fetch' } });
-    if (!response.ok) return;
+    board.setAttribute('aria-busy', 'true');
+    const response = await fetch(boardUrl, {
+      headers: { 'X-Requested-With': 'fetch' },
+    }).catch(() => null);
+    board.removeAttribute('aria-busy');
+    if (!response || !response.ok) return;
     const html = await response.text();
     const fresh = new DOMParser().parseFromString(html, 'text/html');
     const next = fresh.querySelector('[data-board]');
@@ -237,6 +283,10 @@ function initBoard(board) {
     if (from === to) {
       if (!isAdmin) {
         say(REFUSALS.reorder);
+        return;
+      }
+      if (!inBoardOrder) {
+        say(REFUSALS.sorted);
         return;
       }
       await ask(taskId, '/move', {

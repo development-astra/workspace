@@ -79,3 +79,24 @@
 - `app/services/permissions.py` holds `can_tick_checklist`, `can_upload`,
   `can_comment` and `can_manage_checklist`. Templates ask those, never the
   role directly.
+
+## The dashboard, feed, search and the frame
+- `app/shell.py` owns every screen in section 7 that is not a board: home,
+  the handover feed, search and help. It reads through the services and
+  renders; no rule lives there.
+- `app/services/dashboard.py` returns ready-made groups, `feed.py` returns
+  the handover notes with both people already loaded, and `search.py` owns
+  the query, the sorts and `ordered()`. The board uses `ordered()` too, so
+  a sorted board and sorted search agree.
+- Every one of them lists through `visible_tasks(user)`; none of them
+  widens what a person can see.
+- The admin home calls `handover.expire_due_sessions` before it reads,
+  capped, and commits only if something closed.
+- `?sort=` is read from the address, shown in the top bar and carried by
+  the board's view form. Nothing is stored per person. A sorted board
+  refuses a drag inside a column.
+- Error pages live in `app/templates/errors/error.html` and are registered
+  in `app/__init__.py`. Handlers re-raise under `/api/`, so JSON keeps
+  answering JSON.
+- `offline.js` disables senders and leaves text alone; `live.js` tells it
+  when the server is unreachable and when it is back.

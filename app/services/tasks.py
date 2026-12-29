@@ -203,6 +203,7 @@ def create_task(
     priority: str | None = None,
     due_date=None,
     label_ids: list[int] | None = None,
+    checklist: list[str] | None = None,
     now: datetime,
 ) -> Task:
     """Admins create tasks (section 3). A new task starts in To do."""
@@ -243,6 +244,15 @@ def create_task(
         title=task.title,
         assignees=[person.id for person in people],
     )
+
+    # Section 7.5: the form offers a checklist, so a task can arrive with
+    # one. Imported here rather than at the top, because the checklist
+    # service needs `touch` from this module.
+    if checklist:
+        from app.services import checklist as checklist_service
+
+        for text in checklist:
+            checklist_service.add_item(task, text, actor=actor, now=now)
 
     # Section 9, first row: the new assignee is told.
     _tell_new_assignees(task, [person.id for person in people], actor)

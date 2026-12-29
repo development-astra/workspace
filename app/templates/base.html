@@ -45,6 +45,16 @@
   {# Section 8.6: updates are announced through a polite live region. #}
   <div id="live-region" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 
+  {#
+    Section 7.8's offline state. Always in the markup so that losing the
+    connection does not need a request to say so, and announced politely
+    rather than shouted, because nothing has gone wrong yet.
+  #}
+  <p class="offline-bar" data-offline role="status" hidden>
+    {{ icon('cloud-off', size=18) }}
+    <span>You&rsquo;re offline. Changes can&rsquo;t be saved right now.</span>
+  </p>
+
   <div class="frame">
     {% include "partials/sidebar.html" %}
 
@@ -62,8 +72,10 @@
   <script type="module" nonce="{{ csp_nonce }}">
     import { initTheme } from "{{ url_for('static', filename='js/theme.js') }}";
     import { initFrame } from "{{ url_for('static', filename='js/frame.js') }}";
+    import { initOffline } from "{{ url_for('static', filename='js/offline.js') }}";
     initTheme();
     initFrame();
+    initOffline();
   </script>
   {% block scripts %}{% endblock %}
   {% if current_user.is_authenticated %}

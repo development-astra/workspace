@@ -1,19 +1,29 @@
-"""The application frame (specification section 7.1).
+"""The frame and the screens that belong to the whole application.
 
-Step 2 of the build order delivers the frame, the tokens and the three theme
-modes. The pages inside it arrive in later steps, so the navigation points at
-placeholder screens that show the empty state section 7.8 asks for. Each one
-is replaced by its real blueprint at its own step; nothing here outlives that.
+Section 7.1 is the frame: the sidebar, the top bar with its board picker,
+search and sort, and what happens to both below 900 and 640 pixels. The
+screens here are the ones that are not about one board - the dashboard
+(7.2), the handover feed (7.6), search and the help page.
+
+Each one is a few lines, because the thinking is in `app/services/`:
+`dashboard.py`, `feed.py` and `search.py`. A route here chooses a person's
+time zone and a template, and nothing else.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app.services.clock import today_for
+from app.extensions import db
+from app.services import dashboard as dashboard_service
+from app.services import feed as feed_service
+from app.services import handover
+from app.services import search as search_service
+from app.services.clock import to_local, today_for, utc_now
+from app.services.permissions import is_admin
 from app.services.theme import THEME_COOKIE, theme_for_request
 
 bp = Blueprint("shell", __name__)
@@ -28,49 +38,6 @@ class NavItem:
     icon: str
     active: bool = False
     count: int = 0
-
-
-@dataclass(frozen=True)
-class Placeholder:
-    """A screen that arrives at a later step of section 16."""
-
-    endpoint: str
-    title: str
-    step: int
-    message: str
-    icon: str
-    nav: bool = True
-    footer: bool = False
-    rules: list[str] = field(default_factory=list)
-
-
-PLACEHOLDERS: tuple[Placeholder, ...] = (
-    Placeholder(
-        endpoint="home",
-        title="Dashboard",
-        step=9,
-        message="Your tasks, what is ready for you to pick up, and when your shift ends.",
-        icon="layout-dashboard",
-    ),
-    Placeholder(
-        endpoint="handovers",
-        title="Handovers",
-        step=9,
-        message="Every handover note you can see, newest first.",
-        icon="arrow-left-right",
-    ),
-    Placeholder(
-        endpoint="help",
-        title="Help",
-        step=9,
-        message="A short guide to how tasks lock, hand over and pause.",
-        icon="circle-question-mark",
-        nav=False,
-        footer=True,
-    ),
-)
-
-BY_ENDPOINT = {placeholder.endpoint: placeholder for placeholder in PLACEHOLDERS}
 
 
 #: The sidebar, in the order section 7.1 gives.
@@ -88,8 +55,6 @@ FOOTER_NAV = (
 
 
 def _nav(active_endpoint: str, items, counts: dict[str, int] | None = None) -> list[NavItem]:
-    from flask import url_for
-
     return [
         NavItem(
             label=label,
@@ -117,6 +82,39 @@ def _unread() -> int:
     return unread_count(current_user.id)
 
 
+#: Which pages the sort control belongs to, and what each must carry back
+#: with it so that sorting does not quietly undo something else.
+_SORTABLE = {
+    "boards.show": ("view",),
+    "shell.search": ("q",),
+}
+
+
+def _topbar(active: str, board_id) -> dict:
+    """The board picker, the search box and the sort control (section 7.1).
+
+    The sort control is only shown where there is a list to sort. A board
+    page keeps its Board/List/Grid choice, and the search page keeps what
+    was typed, so changing the order changes nothing else.
+    """
+    if not getattr(current_user, "is_authenticated", False):
+        return {"picker_boards": [], "sort_options": None, "search_text": ""}
+
+    # An error page borrows the endpoint of the page that failed, and a
+    # sort control there would only fetch the same error again.
+    keeps = None if g.get("showing_error", False) else _SORTABLE.get(active)
+    return {
+        "picker_boards": search_service.boards_for_picker(current_user),
+        "search_text": request.args.get("q", ""),
+        "sort_options": search_service.SORTS if keeps is not None else None,
+        "current_sort": search_service.clean_sort(request.args.get("sort")),
+        "sort_action": request.path,
+        "sort_keeps": {
+            name: request.args[name] for name in (keeps or ()) if request.args.get(name)
+        },
+    }
+
+
 @bp.app_context_processor
 def frame_context() -> dict:
     """Everything the frame needs, on every page that extends base.html."""
@@ -132,15 +130,17 @@ def frame_context() -> dict:
         resolved = "light"
 
     active = request.endpoint or ""
+    board_id = (request.view_args or {}).get("board_id")
 
     return {
         "app_name": APP_NAME,
+        **_topbar(active, board_id),
         "theme_choice": choice,
         "resolved_theme": resolved,
         "nav_items": _nav(active, MAIN_NAV, {"shell.notifications": _unread()}),
         "nav_footer_items": _nav(active, FOOTER_NAV),
         "today": today_for(current_user),
-        "current_board_id": (request.view_args or {}).get("board_id"),
+        "current_board_id": board_id,
         "current_user_is_admin": bool(
             getattr(current_user, "is_authenticated", False)
             and getattr(current_user, "is_admin", False)
@@ -148,20 +148,77 @@ def frame_context() -> dict:
     }
 
 
-def _render(placeholder: Placeholder):
-    return render_template("shell/placeholder.html", placeholder=placeholder)
-
-
 @bp.get("/")
 @login_required
 def home():
-    return _render(BY_ENDPOINT["home"])
+    """Section 7.2. Two different questions, so two different screens."""
+    now = utc_now()
+    today = today_for(current_user, now)
+
+    if is_admin(current_user):
+        # Section 4.6: anybody looking is entitled to the truth, so a lock
+        # whose time ran out while nothing was running to notice is settled
+        # before the admin is told who holds what.
+        if handover.expire_due_sessions(now=now, limit=50):
+            db.session.commit()
+        return render_template(
+            "shell/dashboard.html",
+            is_admin=True,
+            greeting="Today",
+            shift=None,
+            when=_when,
+            **dashboard_service.for_admin(now=now, today=today),
+        )
+
+    parts = dashboard_service.for_member(current_user, now=now, today=today)
+    return render_template(
+        "shell/dashboard.html",
+        is_admin=False,
+        greeting=f"Hello, {current_user.name.split()[0]}",
+        when=_when,
+        has_any_task=dashboard_service.has_any_task(current_user),
+        workers=dashboard_service.workers_of(parts["due_soon"]),
+        **parts,
+    )
 
 
 @bp.get("/handovers")
 @login_required
 def handovers():
-    return _render(BY_ENDPOINT["handovers"])
+    """Section 7.6: every note this person may read, newest first."""
+    chosen = feed_service.clean_filters(request.args.getlist("only"))
+    return render_template(
+        "shell/handovers.html",
+        rows=feed_service.rows_for(current_user, filters=chosen),
+        filters=feed_service.FILTERS,
+        chosen=chosen,
+        system_sentence=handover.system_sentence,
+        whatsapp_link=handover.whatsapp_link,
+    )
+
+
+@bp.get("/search")
+@login_required
+def search():
+    """Section 7.1's search box, as a page of its own.
+
+    Results come from every board a person can see, so they are shown in
+    the List layout of section 7.3 rather than in columns.
+    """
+    text = search_service.clean_query(request.args.get("q"))
+    sort = search_service.clean_sort(request.args.get("sort"))
+
+    tasks = []
+    if text:
+        tasks = list(db.session.scalars(search_service.search(current_user, text=text, sort=sort)))
+
+    return render_template(
+        "shell/search.html",
+        text=text,
+        sort=sort,
+        tasks=tasks,
+        workers=dashboard_service.workers_of(tasks),
+    )
 
 
 @bp.get("/notifications")
@@ -175,7 +232,6 @@ def notifications():
     """
     from sqlalchemy import select
 
-    from app.extensions import db
     from app.models import Notification, Task
     from app.services import notifications as service
 
@@ -215,19 +271,39 @@ def notifications():
 @login_required
 def read_notifications():
     """Mark everything read, from the page's own button."""
-    from datetime import UTC, datetime
-
-    from flask import redirect, url_for
-
-    from app.extensions import db
     from app.services.notifications import mark_read
 
-    mark_read(current_user.id, now=datetime.now(UTC))
+    mark_read(current_user.id, now=utc_now())
     db.session.commit()
     return redirect(url_for("shell.notifications"))
+
+
+@bp.get("/go-to-board")
+@login_required
+def go_to_board():
+    """Section 7.1's board picker. A redirect, so the address stays honest."""
+    board_id = request.args.get("board", type=int)
+    if board_id is None:
+        return redirect(url_for("boards.index"))
+
+    # Only a board this person can see; anything else behaves as though it
+    # does not exist (section 3).
+    allowed = {board.id for board in search_service.boards_for_picker(current_user)}
+    if board_id not in allowed:
+        return redirect(url_for("boards.index"))
+    return redirect(url_for("boards.show", board_id=board_id))
 
 
 @bp.get("/help", endpoint="help")
 @login_required
 def help_page():
-    return _render(BY_ENDPOINT["help"])
+    return render_template("shell/help.html")
+
+
+def _when(moment, *, day: bool = False) -> str:
+    """A time, in the reader's own zone (section 1).
+
+    Everything is stored in UTC; nothing is ever shown in it.
+    """
+    local = to_local(moment, current_user)
+    return local.strftime("%a %H:%M") if day else local.strftime("%H:%M")

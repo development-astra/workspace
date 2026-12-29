@@ -680,3 +680,109 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .notice-row__task { margin: 0; font-weight: var(--weight-semibold); }
 /* Unread is marked by the word "New" first; this is only a second signal. */
 .notice-row.is-unread .notice-row__icon { color: var(--text); }
+
+/* ---- Dashboard (7.2) --------------------------------------------------- */
+
+.dash {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  align-items: start;
+}
+.dash-group__head { margin: 0; font-size: var(--text-section-title); }
+.shift-line { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
+
+.task-lines { display: grid; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.task-line { display: grid; gap: 2px; }
+.task-line__title { font-weight: var(--weight-semibold); }
+.task-line__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.task-line__note { margin: 0; }
+
+/* ---- Handover feed (7.6) ----------------------------------------------- */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.feed { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; max-width: 80ch; }
+.feed__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+.feed__task { font-weight: var(--weight-semibold); }
+
+/* ---- Help (16, step 9) ------------------------------------------------- */
+
+/* Prose, so a readable measure and room between the paragraphs. */
+.prose { max-width: 72ch; }
+.prose h2 { margin: var(--space-5) 0 0; font-size: var(--text-section-title); }
+.prose h2:first-child { margin-top: 0; }
+.prose p, .prose ul { margin: 0; }
+.prose ul { padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+
+/* ---- Offline and loading (7.8) ----------------------------------------- */
+
+/* Section 7.8's offline bar. Above everything, because it changes what the
+   rest of the page can do. Words and an icon, never colour alone. */
+.offline-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  max-width: calc(100vw - var(--space-8));
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card, 0 6px 20px rgb(0 0 0 / 0.18));
+}
+
+/* Offline, a control that would send something is off; one that only moves
+   the page around is not. Nothing is emptied: the text stays where it is. */
+.is-offline [data-task-actions] { opacity: 0.6; }
+
+/* A list waiting for the server. Faint, not gone: the shape of what is
+   coming is more use than an empty box. */
+[aria-busy="true"] { opacity: 0.55; transition: opacity var(--motion-fast) var(--ease); }
+.loading-line {
+  height: 1em;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.loading-line--short { width: 60%; }
+.loading-line--medium { width: 80%; }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-line { animation: loading-pulse 1.4s ease-in-out infinite; }
+}
+@keyframes loading-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}

@@ -1,0 +1,28 @@
+{#
+  A heading, a count and a list of tasks - or the sentence to read when
+  there are none (section 7.8).
+
+  Expects: heading, tasks, empty, and optionally workers and icon_name.
+#}
+<section class="card stack dash-group" aria-labelledby="group-{{ heading | lower | replace(' ', '-') }}">
+  <div class="section-head">
+    <h2 id="group-{{ heading | lower | replace(' ', '-') }}" class="dash-group__head">
+      {{ heading }}
+    </h2>
+    {% if tasks %}
+      <p class="text-small text-muted">{{ tasks | length }}</p>
+    {% endif %}
+  </div>
+
+  {% if tasks %}
+    <ul class="task-lines">
+      {% for task in tasks %}
+        {% with worker = (workers | default({})).get(task.id), note = none %}
+          {% include "partials/task_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-small text-muted">{{ empty }}</p>
+  {% endif %}
+</section>

@@ -94,10 +94,14 @@ def test_the_background_worker_is_not_started_by_the_web_process():
     be attempted twice as often as section 10 intends. The module is
     imported only inside the CLI command that runs it.
     """
+    # The bare word is no use as a test: "who is working on this task" is
+    # also a worker, and the web process says that on every board. What
+    # must not happen is the module being imported, which is what would
+    # start the loop.
     for name in ("__init__.py", "health.py", "shell.py"):
         source = (APP / name).read_text(encoding="utf-8")
-        assert "worker" not in source, (
-            f"app/{name} mentions the worker. It must stay a separate process."
+        assert "app.worker" not in source and "import worker" not in source, (
+            f"app/{name} imports the background worker. It must stay a separate process."
         )
 
     root = APP.parent

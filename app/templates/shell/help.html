@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Help · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>How {{ app_name }} works</h1>
+  </div>
+
+  {# Section 16, step 9: a short guide to how tasks lock, hand over and
+     pause. Written for the person using it, not for the specification. #}
+  <div class="prose card stack">
+    <h2>One person at a time</h2>
+    <p>
+      A task can be assigned to several people, but only one person works on
+      it at once. When you press <strong>Start</strong>, the task locks for
+      everyone else. They can still read it, and they will see your name on
+      it, but they cannot start it until you have handed it on.
+    </p>
+
+    <h2>Handing over</h2>
+    <p>
+      When you stop work you say two things: <strong>what is done</strong>
+      and <strong>what is not done</strong>. Neither can be left blank,
+      because the next person starts from what you write.
+    </p>
+    <ul>
+      <li>
+        If somebody else is on the task, choose them. The task moves to the
+        Handover column, reserved for them, and they are told.
+      </li>
+      <li>
+        If you are the only person on it, the task <strong>pauses</strong>
+        and waits for you. Your admins are told, so they can add somebody
+        else if it cannot wait.
+      </li>
+    </ul>
+    <p>
+      You can write the note before you are ready to send it. It is saved as
+      you type, so a closed laptop or a shift that ends first does not lose
+      it.
+    </p>
+
+    <h2>When your shift ends</h2>
+    <p>
+      If your shift ends, or you log out, while you still hold a task, the
+      task is handed on for you. Fifteen minutes before your shift ends you
+      get a reminder, so you can write a proper note first. If you did not,
+      the task carries a short note saying what happened and how to reach
+      you.
+    </p>
+    <p>
+      A task handed on this way goes to everyone else on it. If you were the
+      only one, it pauses.
+    </p>
+
+    <h2>Picking something up</h2>
+    <p>
+      A task in <strong>Handover</strong> is ready for somebody. If it says
+      <strong>Ready for you</strong> it was handed to you by name. If it says
+      <strong>Reserved for</strong> somebody else, it is theirs first; an
+      admin can open it to everyone.
+    </p>
+    <p>
+      If you were the person who just handed it on, you cannot take it
+      straight back. You can start it again when you are next on shift, or
+      sooner if an admin reserves it for you.
+    </p>
+
+    <h2>The columns</h2>
+    <dl class="detail-list">
+      <div><dt>To do</dt><dd>Nobody has started it.</dd></div>
+      <div><dt>In progress</dt><dd>One person holds it, and it is locked for the rest.</dd></div>
+      <div>
+        <dt>Handover</dt>
+        <dd>Stopped and ready for somebody. A paused task sits here too, with a badge.</dd>
+      </div>
+      <div><dt>Done</dt><dd>Finished. An admin can reopen it.</dd></div>
+    </dl>
+
+    <h2>Dragging a card</h2>
+    <p>
+      Dragging is a shortcut, never a different rule. A card dragged into
+      <strong>In progress</strong> starts the task; into <strong>Handover</strong>
+      it asks you for the note; into <strong>Done</strong> it asks you to
+      confirm. Anything else sends the card back with a short reason.
+      Everything a drag can do is also a button in the task, so a keyboard
+      or a phone can do all of it.
+    </p>
+
+    <h2>If something is refused</h2>
+    <p>
+      The screen you are looking at can be a few seconds out of date.
+      {{ app_name }} always asks the server before anything moves, so if
+      somebody got there first you will be told what happened rather than
+      shown the wrong thing.
+    </p>
+
+    <h2>Who can do what</h2>
+    <dl class="detail-list">
+      <div>
+        <dt>Members</dt>
+        <dd>
+          See and work on the tasks they are assigned to. Start, hand over,
+          complete, comment, tick the checklist and add files.
+        </dd>
+      </div>
+      <div>
+        <dt>Admins</dt>
+        <dd>
+          See every task. Create and edit them, set who is on them, release
+          work from somebody, reopen finished tasks, and manage people,
+          boards and labels.
+        </dd>
+      </div>
+    </dl>
+  </div>
+{% endblock %}

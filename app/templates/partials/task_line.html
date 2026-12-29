@@ -1,0 +1,51 @@
+{#
+  One task as a line, for the dashboard and the handover feed.
+
+  Section 7.2: "Every item opens its task", so the title is a real link to
+  the task's own page; the board's panel takes over the click there, and a
+  dashboard has no panel to open.
+
+  Expects:
+    task     - the task
+    worker   - who holds it, or none
+    note     - a short sentence to show under the title, or none
+#}
+{% set worker = worker | default(none) %}
+<li class="task-line">
+  <a class="task-line__title" href="{{ url_for('boards.task_page', task_id=task.id) }}">
+    {{ task.title }}
+  </a>
+
+  <p class="task-line__meta text-small text-muted">
+    <span>{{ task.board.name }}</span>
+
+    {% if task.due_date %}
+      {% if task.status != 'done' and task.due_date < today %}
+        {# The word, never the colour alone (section 10). #}
+        <span class="task-card__due is-overdue">
+          <span aria-hidden="true">&middot;</span>
+          Overdue &middot; {{ task.due_date.strftime('%d %b') }}
+        </span>
+      {% else %}
+        <span><span aria-hidden="true">&middot;</span> Due {{ task.due_date.strftime('%d %b') }}</span>
+      {% endif %}
+    {% endif %}
+
+    {% if worker %}
+      <span class="task-card__status">
+        {{ icon('lock', size=13) }}
+        <span>{{ worker.name }} is working on this</span>
+      </span>
+    {% elif task.status == 'paused' %}
+      <span class="pill pill--muted">Paused</span>
+    {% elif task.status == 'waiting' and task.reserved_for_id == current_user.id %}
+      <span class="pill pill--accent">Ready for you</span>
+    {% elif task.status == 'waiting' and task.reserved_for %}
+      <span class="pill pill--muted">Reserved for {{ task.reserved_for.name }}</span>
+    {% endif %}
+  </p>
+
+  {% if note %}
+    <p class="task-line__note text-small">{{ note }}</p>
+  {% endif %}
+</li>

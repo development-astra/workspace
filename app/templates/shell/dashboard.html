@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>{{ greeting }}</h1>
+    {% if shift %}
+      {#
+        Section 7.2: a member's shift today, with its end time. Written in
+        their own time zone, as section 1 requires.
+      #}
+      <p class="text-small text-muted shift-line">
+        {{ icon('clock', size=16) }}
+        {% if shift.start is none %}
+          <span>No shifts set. Ask an admin to add yours.</span>
+        {% elif shift.now %}
+          <span>On shift until {{ when(shift.end) }}</span>
+        {% else %}
+          <span>Next on shift {{ when(shift.start, day=True) }} to {{ when(shift.end) }}</span>
+        {% endif %}
+      </p>
+    {% endif %}
+  </div>
+
+  {% if is_admin %}
+    {# Section 7.2: is anything stuck? #}
+    <div class="dash">
+      <section class="card stack dash-group" aria-labelledby="group-working">
+        <div class="section-head">
+          <h2 id="group-working" class="dash-group__head">Working right now</h2>
+          {% if in_flight %}<p class="text-small text-muted">{{ in_flight | length }}</p>{% endif %}
+        </div>
+        {% if in_flight %}
+          <ul class="task-lines">
+            {% for task, person, session in in_flight %}
+              {% with worker = person, note = none %}
+                {% include "partials/task_line.html" %}
+              {% endwith %}
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-small text-muted">Nobody is working on anything at the moment.</p>
+        {% endif %}
+      </section>
+
+      {% with heading = "Waiting for pickup", tasks = waiting,
+              empty = "Nothing waiting for pickup." %}
+        {% include "partials/task_group.html" %}
+      {% endwith %}
+
+      {% with heading = "Paused", tasks = paused,
+              empty = "Nothing is paused." %}
+        {% include "partials/task_group.html" %}
+      {% endwith %}
+
+      {% with heading = "Overdue", tasks = overdue,
+              empty = "Nothing is overdue." %}
+        {% include "partials/task_group.html" %}
+      {% endwith %}
+
+      <section class="card stack dash-group" aria-labelledby="group-on-shift">
+        <div class="section-head">
+          <h2 id="group-on-shift" class="dash-group__head">On shift now</h2>
+          {% if on_shift %}<p class="text-small text-muted">{{ on_shift | length }}</p>{% endif %}
+        </div>
+        {% if on_shift %}
+          <ul class="people-line">
+            {% for row in on_shift %}
+              <li>
+                <span class="avatar" aria-hidden="true">{{ row.person.name[:1] | upper }}</span>
+                <span>{{ row.person.name }}</span>
+                <span class="text-small text-muted">until {{ when(row.end) }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-small text-muted">Nobody is on shift right now.</p>
+        {% endif %}
+      </section>
+    </div>
+  {% else %}
+    {# Section 7.2: what am I meant to be doing? #}
+    {% if not has_any_task %}
+      <div class="empty-state card">
+        {{ icon('kanban', size=32) }}
+        <h2>Nothing yet</h2>
+        <p>No tasks assigned to you yet. New ones appear here.</p>
+      </div>
+    {% else %}
+      <div class="dash">
+        {% with heading = "You are working on", tasks = working_on,
+                empty = "You have not started anything. Pick something up below." %}
+          {% include "partials/task_group.html" %}
+        {% endwith %}
+
+        {% with heading = "Ready for you", tasks = ready,
+                empty = "Nothing is waiting for you right now." %}
+          {% include "partials/task_group.html" %}
+        {% endwith %}
+
+        {% with heading = "Due soon", tasks = due_soon, workers = workers,
+                empty = "Nothing is due in the next week." %}
+          {% include "partials/task_group.html" %}
+        {% endwith %}
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

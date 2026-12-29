@@ -1,16 +1,60 @@
-{# Top bar (section 7.1). The New task button is admin-only. #}
+{#
+  Top bar (section 7.1): board picker, search, sort, theme control, profile
+  menu. The New task button is admin-only; members never see it.
+
+  The picker and the sort are plain forms that submit, so the whole bar
+  works with no JavaScript and nothing here can get out of step with the
+  page it is sitting above.
+#}
 <header class="topbar">
   <button class="topbar__menu icon-button" type="button"
           data-sidebar-toggle aria-expanded="false" aria-controls="main">
     {{ icon('menu', title='Menu') }}
   </button>
 
-  <div class="topbar__search">
+  {% if picker_boards %}
+    <form class="topbar__boards" method="get" action="{{ url_for('shell.go_to_board') }}">
+      <label class="visually-hidden" for="board-picker">Board</label>
+      <select id="board-picker" class="input input--compact" name="board" data-auto-submit>
+        <option value="">All boards</option>
+        {% for board in picker_boards %}
+          <option value="{{ board.id }}"
+            {% if board.id == current_board_id %}selected{% endif %}>{{ board.name }}</option>
+        {% endfor %}
+      </select>
+      <button class="button button--small" type="submit">Go</button>
+    </form>
+  {% endif %}
+
+  <form class="topbar__search" method="get" action="{{ url_for('shell.search') }}"
+        role="search">
     <label class="visually-hidden" for="search">Search tasks</label>
     {{ icon('search', css_class='topbar__search-icon') }}
-    <input id="search" class="input topbar__search-input" type="search"
-           placeholder="Search tasks" autocomplete="off" disabled>
-  </div>
+    <input id="search" class="input topbar__search-input" type="search" name="q"
+           placeholder="Search tasks" autocomplete="off"
+           value="{{ search_text or '' }}">
+  </form>
+
+  {% if sort_options %}
+    {#
+      Sort belongs to the page below, so it posts back to that page with
+      everything it already had.
+    #}
+    <form class="topbar__sort" method="get" action="{{ sort_action }}">
+      {% for name, value in sort_keeps.items() %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <label class="visually-hidden" for="sort">Sort by</label>
+      <select id="sort" class="input input--compact" name="sort" data-auto-submit>
+        {% for name, label in sort_options %}
+          <option value="{{ name }}" {% if name == current_sort %}selected{% endif %}>
+            {{ label }}
+          </option>
+        {% endfor %}
+      </select>
+      <button class="button button--small" type="submit">Sort</button>
+    </form>
+  {% endif %}
 
   <div class="topbar__actions">
     {% include "partials/theme_control.html" %}
@@ -25,8 +69,33 @@
       </a>
     {% endif %}
 
-    <button class="icon-button" type="button" disabled>
-      {{ icon('user', title='Profile') }}
-    </button>
+    {#
+      The profile menu. A <details>, so it opens, closes on Escape and is
+      reachable by keyboard without a line of JavaScript.
+    #}
+    <details class="menu" data-profile-menu>
+      <summary class="icon-button" aria-label="Your profile and account">
+        <span class="avatar" aria-hidden="true">{{ current_user.name[:1] | upper }}</span>
+      </summary>
+      <div class="menu__panel card">
+        <p class="menu__who">
+          <span class="menu__name">{{ current_user.name }}</span>
+          <span class="text-small text-muted">{{ current_user.email }}</span>
+        </p>
+        <ul class="menu__list">
+          <li><a href="{{ url_for('settings.profile') }}">Settings</a></li>
+          {% if current_user_is_admin %}
+            <li><a href="{{ url_for('people.index') }}">People</a></li>
+            <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
+          {% endif %}
+          <li><a href="{{ url_for('shell.help') }}">Help</a></li>
+        </ul>
+        {#
+          A link, not a button: with work in hand section 4.5 has to ask
+          for a note on each task first, and /logout is the page that does.
+        #}
+        <a class="button button--small" href="{{ url_for('auth.logout') }}">Sign out</a>
+      </div>
+    </details>
   </div>
 </header>

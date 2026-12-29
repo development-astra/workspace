@@ -107,6 +107,39 @@
 
 .topbar__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 
+/* The picker and the sort are forms, so each carries a button for people
+   with no JavaScript; with it, choosing submits and the button hides. */
+.topbar__boards,
+.topbar__sort { display: flex; align-items: center; gap: var(--space-2); }
+.input--compact { min-height: 36px; padding: 0 var(--space-2); font-size: var(--text-small); }
+.js .topbar__boards button,
+.js .topbar__sort button { display: none; }
+
+/* ---- The profile menu (7.1) ------------------------------------------- */
+
+.menu { position: relative; }
+.menu > summary { list-style: none; cursor: pointer; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  z-index: 20;
+  min-width: 220px;
+  display: grid;
+  gap: var(--space-3);
+}
+.menu__who { display: grid; gap: 2px; margin: 0; }
+.menu__name { font-weight: var(--weight-semibold); }
+.menu__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+
+@media (max-width: 900px) {
+  /* Below 900px the bar is tight; the picker and the sort move into the
+     page they belong to rather than competing with the search box. */
+  .topbar__boards,
+  .topbar__sort { display: none; }
+}
+
 /* ---- Theme control (8.5) ---------------------------------------------- */
 
 .theme-control {

@@ -30,6 +30,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     _register_icons(app)
     _register_template_helpers(app)
     _register_security_headers(app)
+    _register_error_pages(app)
     _register_cli(app)
 
     return app
@@ -112,6 +113,67 @@ def _register_blueprints(app: Flask) -> None:
     # limiting would only make the platform's probes fail.
     csrf.exempt(health_bp)
     limiter.exempt(health_bp)
+
+
+#: Section 7.8: every screen needs an error state. These are the ones a
+#: person can actually reach, each said in words rather than in a number.
+ERROR_PAGES = {
+    403: (
+        "lock",
+        "Not for you",
+        "That is an admin's to do. If you think it should be yours, ask one of them.",
+    ),
+    404: (
+        "search",
+        "Not here",
+        "That page does not exist, or it is not one of yours. "
+        "Check the address, or go back and try again.",
+    ),
+    413: (
+        "paperclip",
+        "That file is too big",
+        "Files can be up to 25 MB each. Try a smaller one, or a link to it instead.",
+    ),
+    429: (
+        "clock",
+        "Too many tries",
+        "Wait a minute and try again. This is here to keep your account safe.",
+    ),
+    500: (
+        "circle-question-mark",
+        "Something went wrong",
+        "Nothing you did caused this, and nothing was saved. Try again in a moment.",
+    ),
+}
+
+
+def _register_error_pages(app: Flask) -> None:
+    """Section 7.8's error state, for every code a person can reach.
+
+    An API route answers in JSON and says why (section 6); these are for
+    somebody looking at a page. Neither says anything about what exists
+    that the person is not allowed to know (section 3).
+    """
+    from flask import render_template, request
+
+    def show(code: int):
+        glyph, heading, message = ERROR_PAGES[code]
+        g.showing_error = True
+        return render_template(
+            "errors/error.html", glyph=glyph, heading=heading, message=message
+        ), code
+
+    def page_error(code: int):
+        def handler(_error):
+            # Under /api the JSON handlers answer; this is only for pages.
+            if request.path.startswith("/api/"):
+                raise _error
+            return show(code)
+
+        return handler
+
+    for code in ERROR_PAGES:
+        app.register_error_handler(code, page_error(code))
 
 
 def _register_icons(app: Flask) -> None:

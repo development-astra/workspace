@@ -18,6 +18,7 @@
             action="{{ url_for('boards.choose_view', board_id=board.id) }}"
             role="group" aria-label="How to show this board">
         {{ csrf_field() }}
+        <input type="hidden" name="sort" value="{{ sort }}">
         {% for name, label in views %}
           <button class="segmented__option{% if view == name %} is-current{% endif %}"
                   type="submit" name="view" value="{{ name }}"
@@ -40,10 +41,11 @@
   {# A drag that is refused says so here as well as in the live region. #}
   <p class="notice notice--error" role="alert" data-board-message hidden></p>
 
-  <div data-board data-board-url="{{ url_for('boards.show', board_id=board.id) }}"
+  <div data-board data-board-url="{{ url_for('boards.show', board_id=board.id, sort=sort) }}"
        data-board-id="{{ board.id }}"
        data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
-       data-view="{{ view }}">
+       data-view="{{ view }}"
+       data-sort="{{ sort }}">
 
     {% if view == 'list' %}
       {# ---------------------------------------------------------------- #}

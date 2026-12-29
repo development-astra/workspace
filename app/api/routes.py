@@ -314,9 +314,15 @@ def create_task():
             due_date=data.get("due_date"),
             assignee_ids=_ids(data, "assignee_ids") or [],
             label_ids=_ids(data, "label_ids") or [],
+            # Section 7.5: the form offers a checklist before the task
+            # exists, so it arrives with the task rather than after it.
+            checklist=[str(line) for line in (data.get("checklist") or []) if str(line).strip()],
             actor=current_user,
             now=now(),
         )
+    except checklist_service.ChecklistError as exc:
+        db.session.rollback()
+        raise BadRequest(str(exc)) from exc
     except task_service.TaskError as exc:
         db.session.rollback()
         raise BadRequest(str(exc)) from exc
