@@ -187,10 +187,39 @@ def seed_demo() -> None:
 
 
 @click.command("worker")
+@click.option(
+    "--interval",
+    type=float,
+    default=None,
+    help="Seconds between sweeps. Section 10 says 30, which is the default.",
+)
+@click.option("--once", is_flag=True, help="Do one sweep and exit. Useful for a check.")
 @with_appcontext
-def worker() -> None:
-    """Run the background handover worker (specification section 10)."""
-    _fail("The background worker is built in step 6 of the build order (specification section 16).")
+def worker(interval: float | None, once: bool) -> None:
+    """Run the background handover worker (specification section 10).
+
+    This is a separate process. Never start it inside Gunicorn: two web
+    workers would each run their own loop.
+    """
+    from app import worker as background
+
+    if once:
+        result = background.run_once(now=now())
+        click.secho(
+            f"Handed over {result.handed_over}, reminded {result.reminded}, "
+            f"failed {result.failed}.",
+            fg="green" if not result.failed else "yellow",
+        )
+        return
+
+    stopping = background.Stopping()
+    stopping.listen()
+    click.secho("Handover worker running. Press Ctrl-C to stop.", fg="green")
+    background.run_forever(
+        interval=interval if interval is not None else background.INTERVAL_SECONDS,
+        stopping=stopping,
+    )
+    click.secho("Handover worker stopped.", fg="yellow")
 
 
 def now() -> datetime:

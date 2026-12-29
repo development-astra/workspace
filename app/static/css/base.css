@@ -401,3 +401,14 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 }
 .dialog::backdrop { background: rgb(0 0 0 / 50%); }
 .dialog textarea { width: 100%; }
+
+/* ---- Before you go (section 4.5) -------------------------------------- */
+
+.handover-task__title { font-size: var(--text-card-title); }
+.handover-task__title a { text-decoration: none; }
+.handover-task__title a:hover { text-decoration: underline; }
+/* A task still missing an answer is marked, and says so in the notice too. */
+.handover-task.is-missing { border-color: var(--danger); }
+/* Long prose wants a readable measure, not the whole of a wide screen. */
+.stack--measure { max-width: 72ch; }
+textarea[aria-invalid="true"] { border-color: var(--danger); }

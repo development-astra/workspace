@@ -943,33 +943,47 @@ def due_session_ids(*, now: datetime, limit: int = 50) -> list[int]:
     )
 
 
-def expire_due_sessions(*, now: datetime, limit: int = 50) -> int:
-    """Hand over every session whose time has come. Returns how many.
+def expire_session(session_id: int, *, now: datetime) -> bool:
+    """Hand over one overdue session. True when it was this caller's to do.
 
     Section 10 allows two copies of the worker to overlap during a
     deployment, so the task row is taken with `FOR UPDATE SKIP LOCKED`: a
     task another copy is already holding is left to it rather than waited
-    for, and the deduplication keys stop anybody being told twice.
+    for. Everything after the lock is checked again against the database,
+    because the other copy may have finished the job while this one was
+    reading - which is what "make every step safe to repeat" means here.
     """
-    done = 0
-    for session_id in due_session_ids(now=now, limit=limit):
-        session = db.session.get(WorkSession, session_id)
-        if session is None or session.ended_at is not None:
-            continue
+    session = db.session.get(WorkSession, session_id)
+    if session is None or session.ended_at is not None:
+        return False
 
-        task = db.session.scalar(
-            select(Task).where(Task.id == session.task_id).with_for_update(skip_locked=True)
-        )
-        if task is None:
-            continue  # Another worker has it; it is their job now.
+    # Section 10, step 2: lock the task, then the session.
+    task = db.session.scalar(
+        select(Task).where(Task.id == session.task_id).with_for_update(skip_locked=True)
+    )
+    if task is None:
+        return False  # Another worker has it; it is their job now.
 
-        db.session.refresh(session)
-        if session.ended_at is not None or session.auto_handover_at > now:
-            continue
+    db.session.refresh(session)
+    if session.ended_at is not None or session.auto_handover_at > now:
+        return False
 
-        _hand_over_automatically(task, session, at=session.auto_handover_at)
-        done += 1
-    return done
+    _hand_over_automatically(task, session, at=session.auto_handover_at)
+    return True
+
+
+def expire_due_sessions(*, now: datetime, limit: int = 50) -> int:
+    """Hand over every session whose time has come, in one transaction.
+
+    The worker uses `expire_session` directly so that one failure cannot
+    take the rest of a pass with it (section 10). This is the convenient
+    form, for a caller that wants the lot to succeed or fail together.
+    """
+    return sum(
+        1
+        for session_id in due_session_ids(now=now, limit=limit)
+        if expire_session(session_id, now=now)
+    )
 
 
 def send_due_reminders(*, now: datetime, limit: int = 50) -> int:

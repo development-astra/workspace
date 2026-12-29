@@ -85,3 +85,27 @@ def test_every_blueprint_lists_tasks_through_the_one_helper():
             f"{path.relative_to(APP)} selects tasks directly. Go through "
             "visible_tasks(user) so the 404 rule cannot be forgotten."
         )
+
+
+def test_the_background_worker_is_not_started_by_the_web_process():
+    """Section 10: "Do not start this loop inside the Gunicorn process."
+
+    Two web workers would each run their own loop, and the handover would
+    be attempted twice as often as section 10 intends. The module is
+    imported only inside the CLI command that runs it.
+    """
+    for name in ("__init__.py", "health.py", "shell.py"):
+        source = (APP / name).read_text(encoding="utf-8")
+        assert "worker" not in source, (
+            f"app/{name} mentions the worker. It must stay a separate process."
+        )
+
+    root = APP.parent
+    for name in ("wsgi.py", "gunicorn.conf.py"):
+        source = (root / name).read_text(encoding="utf-8")
+        assert "app.worker" not in source and "import worker" not in source, (
+            f"{name} must not start the handover loop."
+        )
+
+    cli = (APP / "cli.py").read_text(encoding="utf-8")
+    assert "from app import worker" in cli, "the CLI is how the worker is run"

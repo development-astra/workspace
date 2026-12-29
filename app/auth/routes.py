@@ -23,7 +23,7 @@ from app.auth import AUTH_VERSION_KEY
 from app.auth.forms import LoginForm, SetPasswordForm
 from app.extensions import db, limiter
 from app.models import TokenKind, User
-from app.services import login_attempts, tokens
+from app.services import handover, login_attempts, tokens
 from app.services.passwords import hash_password, needs_rehash, verify_password
 from app.services.theme import VALID_THEMES, remember
 
@@ -112,24 +112,120 @@ def login():
     return render_template("auth/login.html", form=form, error=error)
 
 
+def _tasks_in_hand(user_id: int) -> list[dict]:
+    """What the "Before you go" page lists (section 4.5, point 2).
+
+    Each entry carries the draft the member may already have written, so
+    they are never asked to type something they have typed once.
+    """
+    from app.models import Task
+    from app.services.permissions import visible_tasks
+
+    rows = handover.open_sessions_of(user_id)
+    # Through the one listing helper, like everything else. A member holding
+    # a session is always an assignee, so this changes nothing today; going
+    # round it would be one more place to get the 404 rule wrong tomorrow.
+    tasks = {
+        task.id: task
+        for task in db.session.scalars(
+            visible_tasks(current_user).where(Task.id.in_([row.task_id for row in rows] or [0]))
+        )
+    }
+    return [
+        {
+            "task": tasks[row.task_id],
+            "done": row.draft_done or "",
+            "not_done": row.draft_not_done or "",
+        }
+        for row in rows
+        if row.task_id in tasks
+    ]
+
+
+def _sign_out(user_id: int) -> None:
+    """End this login everywhere (assumption A5), inside the caller's work."""
+    user = db.session.get(User, user_id)
+    if user is not None:
+        user.auth_version += 1
+
+
 @bp.route("/logout", methods=["GET", "POST"])
 @login_required
 def logout():
-    """Section 4.5.
+    """Section 4.5, the whole of it.
 
-    Step 3 handles the simple case: no open work sessions. The "Before you go"
-    page, and ending open sessions, arrive with the handover service in step 6.
+    With nothing in hand this is one press. With open work it asks for the
+    two notes per task, and either answer - written or not - ends every
+    session and the login together, in one transaction. If any part of that
+    fails the member stays exactly as they were and is told so, because a
+    member logged out with a task still locked to them is the one outcome
+    nobody can fix from inside the application.
     """
-    if request.method == "GET":
-        return render_template("auth/logout.html")
+    moment = now()
+    user_id = current_user.id
 
-    user = db.session.get(User, current_user.id)
-    if user is not None:
-        # Assumption A5: logging out ends the login on every device.
-        user.auth_version += 1
+    # Section 4.6: a session that ran out while they were away is a shift
+    # end, not a logout, and is settled before anything is listed or asked.
+    for row in handover.open_sessions_of(user_id):
+        handover.settle_if_due(row.task_id, now=moment)
+    db.session.commit()
+
+    in_hand = _tasks_in_hand(user_id)
+
+    if request.method == "GET":
+        return render_template("auth/logout.html", in_hand=in_hand)
+
+    choice = request.form.get("choice", "without-notes")
+    notes: dict[int, tuple[str, str]] = {}
+    missing: set[int] = set()
+
+    if choice == "with-notes":
+        # Section 4.5, point 3: both fields, for every listed task.
+        for entry in in_hand:
+            task_id = entry["task"].id
+            done = request.form.get(f"done-{task_id}", "")
+            not_done = request.form.get(f"not_done-{task_id}", "")
+            notes[task_id] = (done, not_done)
+            if not done.strip() or not not_done.strip():
+                missing.add(task_id)
+            entry["done"], entry["not_done"] = done, not_done
+
+        if missing:
+            return (
+                render_template(
+                    "auth/logout.html",
+                    in_hand=in_hand,
+                    missing=missing,
+                    error=(
+                        "Say what is done and what is not done for each task, "
+                        "or leave without notes."
+                    ),
+                ),
+                200,
+            )
+
+    try:
+        handover.end_sessions_for_logout(user_id, notes, now=moment)
+        _sign_out(user_id)
+        db.session.commit()
+    except Exception:
+        # Section 4.5, point 5: they stay logged in and see an error.
+        db.session.rollback()
+        log.exception("logout failed for user %s", user_id)
+        return (
+            render_template(
+                "auth/logout.html",
+                in_hand=_tasks_in_hand(user_id),
+                error=(
+                    "We could not hand your tasks over, so you are still signed in "
+                    "and nothing has changed. Try again in a moment."
+                ),
+            ),
+            200,
+        )
+
     logout_user()
     session.clear()
-    db.session.commit()
 
     flash("You are signed out.", "info")
     return redirect(url_for("auth.login"))

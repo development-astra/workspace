@@ -1,23 +1,111 @@
 {% extends "base.html" %}
-{% block title %}Sign out · {{ app_name }}{% endblock %}
+{% block title %}
+  {% if in_hand %}Before you go{% else %}Sign out{% endif %} · {{ app_name }}
+{% endblock %}
 
 {% block content %}
-  <h1>Sign out</h1>
+  {% if not in_hand %}
+    <h1>Sign out</h1>
 
-  <div class="card stack">
-    <p>
-      Signing out ends your session on every device, so a task cannot stay
-      active on a tablet you left behind.
+    <div class="card stack">
+      <p>
+        Signing out ends your session on every device, so a task cannot stay
+        active on a tablet you left behind.
+      </p>
+
+      <form method="post" action="{{ url_for('auth.logout') }}" class="form__actions">
+        {{ csrf_field() }}
+        <button class="button button--primary" type="submit" name="choice"
+                value="without-notes">Sign out</button>
+        <a class="button" href="{{ url_for('shell.home') }}">Stay signed in</a>
+      </form>
+    </div>
+
+  {% else %}
+    {#
+      Section 4.5. Two things decide the shape of this page: both notes are
+      needed for every task before "Save notes and log out" will go through,
+      and leaving without notes is always available, because the application
+      must never be the reason somebody cannot go home.
+    #}
+    <h1>Before you go</h1>
+    <p class="text-muted stack--measure">
+      {% if in_hand|length == 1 %}
+        You are working on one task. Whoever picks it up starts from what you
+        write here.
+      {% else %}
+        You are working on {{ in_hand|length }} tasks. Whoever picks them up
+        starts from what you write here.
+      {% endif %}
     </p>
 
-    {#
-      Section 4.5's "Before you go" page, which collects a handover note for
-      each open work session, arrives in step 6 with the handover service.
-    #}
-    <form method="post" action="{{ url_for('auth.logout') }}">
+    {% if error %}
+      <p class="notice notice--error stack--measure" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('auth.logout') }}" class="stack stack--measure">
       {{ csrf_field() }}
-      <button class="button button--primary" type="submit">Sign out</button>
-      <a class="button" href="{{ url_for('shell.home') }}">Stay signed in</a>
+
+      {% for entry in in_hand %}
+        {% set task = entry.task %}
+        <section class="card stack handover-task
+                        {% if missing and task.id in missing %}is-missing{% endif %}"
+                 aria-labelledby="task-{{ task.id }}">
+          <h2 id="task-{{ task.id }}" class="handover-task__title">
+            <a href="{{ url_for('boards.task_page', task_id=task.id) }}">{{ task.title }}</a>
+          </h2>
+          <p class="text-small text-muted">{{ task.board.name }}</p>
+
+          {#
+            The field itself is marked, not only the card, so somebody using
+            a screen reader is told which box is still empty (section 8.6).
+          #}
+          {% set done_missing = missing and task.id in missing and not entry.done.strip() %}
+          {% set not_done_missing = missing and task.id in missing
+                                    and not entry.not_done.strip() %}
+
+          <div class="field">
+            <label for="done-{{ task.id }}">What is done</label>
+            <textarea id="done-{{ task.id }}" name="done-{{ task.id }}"
+                      rows="3" maxlength="4000"
+                      {% if done_missing %}
+                        aria-invalid="true" aria-describedby="done-error-{{ task.id }}"
+                      {% endif %}>{{ entry.done }}</textarea>
+            {% if done_missing %}
+              <p class="field__error" id="done-error-{{ task.id }}">Still needed.</p>
+            {% endif %}
+          </div>
+
+          <div class="field">
+            <label for="not_done-{{ task.id }}">What is not done</label>
+            <textarea id="not_done-{{ task.id }}" name="not_done-{{ task.id }}"
+                      rows="3" maxlength="4000"
+                      {% if not_done_missing %}
+                        aria-invalid="true" aria-describedby="not-done-error-{{ task.id }}"
+                      {% endif %}>{{ entry.not_done }}</textarea>
+            {% if not_done_missing %}
+              <p class="field__error" id="not-done-error-{{ task.id }}">Still needed.</p>
+            {% endif %}
+          </div>
+        </section>
+      {% endfor %}
+
+      <div class="card stack">
+        <div class="form__actions">
+          <button class="button button--primary" type="submit"
+                  name="choice" value="with-notes">
+            Save notes and log out
+          </button>
+          <button class="button" type="submit" name="choice" value="without-notes">
+            Log out without notes
+          </button>
+          <a class="button" href="{{ url_for('shell.home') }}">Stay signed in</a>
+        </div>
+        <p class="text-small text-muted">
+          Leaving without notes is fine. Astra tells whoever picks the task up
+          to contact you, with your email address and WhatsApp number.
+        </p>
+      </div>
     </form>
-  </div>
+  {% endif %}
 {% endblock %}

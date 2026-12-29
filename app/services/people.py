@@ -68,10 +68,13 @@ def _apply_shifts(user: User, specs: list[ShiftSpec]) -> None:
 
     user.shifts.clear()
     db.session.flush()
+    # Appended to the relationship rather than added to the session, so
+    # `user.shifts` is right for the rest of this transaction. Anything that
+    # reads it afterwards - recalculating open sessions, for one - would
+    # otherwise see a member with no shifts at all.
     for spec in specs:
-        db.session.add(
+        user.shifts.append(
             Shift(
-                user_id=user.id,
                 weekday=spec.weekday,
                 start_time=spec.start_time,
                 end_time=spec.end_time,

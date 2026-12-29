@@ -394,3 +394,63 @@ Section 6 wants `X-CSRFToken` on every JSON change. The pages that make
 those calls have no form to read a hidden field from, so `base.html` carries
 `<meta name="csrf-token">` for signed-in people, and the scripts read it
 from there. It is the same token Flask-WTF issues for forms.
+
+### D35. The worker commits once per session, not once per pass
+
+Section 10 asks for a failed task to be "logged and skipped" without
+stopping the rest, and for every step to be safe to repeat. One transaction
+around a whole pass would lose up to fifty good handovers to one bad row, so
+`app/worker.py` commits after each session and rolls back only the one that
+failed. That session keeps its `ended_at` empty and is picked up by the next
+sweep thirty seconds later.
+
+`handover.expire_due_sessions` is kept as the all-or-nothing form, for a
+caller that wants the batch to succeed or fail together. The worker does not
+use it.
+
+### D36. The loop waits in one-second slices
+
+PEP 475 made `time.sleep` resume after a signal handler runs rather than
+returning early, so a worker sleeping thirty seconds would take up to thirty
+seconds to notice SIGTERM. App Platform gives a process rather less than
+that before it is killed, and a worker killed mid-transaction is the one
+case where a task could be left locked.
+
+`run_forever` therefore sleeps in slices of at most a second and reads the
+stop flag between them. The flag is never read inside a transaction, so a
+stop always lands between sessions. Measured on Windows with Ctrl-Break: a
+clean exit, code 0, 1.2 seconds after the signal.
+
+`Stopping.listen` asks for SIGBREAK as well as SIGTERM and SIGINT. SIGTERM
+is the one that matters in production; SIGBREAK is there because its default
+action on Windows kills the process outright, which made a local run look as
+though shutdown was broken when it was not.
+
+### D37. Logging out settles an overdue session as a shift end
+
+Somebody who closes their laptop at five and signs out at nine did not work
+those four hours. Before the "Before you go" page lists anything, every open
+session of theirs goes through `settle_if_due`, so one that had already run
+out is recorded against its scheduled shift end with reason `shift_end`.
+What is left on the page is only the work they really still hold.
+
+### D38. A failed logout shows the page again, not an error screen
+
+Section 4.5 says that if the transaction fails "they stay logged in and see
+an error". Astra re-renders the same page with the notice at the top and the
+tasks still listed, rather than a 500. The member is at the end of a shift
+and wants to go home; the useful thing is a button they can press again, not
+a stack trace. The exception is logged with the user id alone - section 12
+forbids putting handover text or contact details in a log.
+
+### D39. Shifts are appended to the relationship, not added to the session
+
+`_apply_shifts` used to clear `user.shifts` and then `db.session.add` new
+`Shift` rows with a `user_id`. The rows were correct, but `user.shifts`
+stayed empty in Python for the rest of the transaction.
+
+That went unnoticed until recalculating open sessions after a shift edit:
+the member looked as though they had no shifts at all, so every open session
+was given the four-hour off-shift limit instead of the new shift end. The
+rows are now appended to the relationship, which keeps the collection and
+the table saying the same thing.

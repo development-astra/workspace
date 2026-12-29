@@ -62,7 +62,7 @@ def test_the_end_is_worked_out_in_the_members_own_time_zone():
 
 
 def test_an_overnight_shift_ends_the_next_morning():
-    """Specification test 15, and the 4.6 rule it comes from."""
+    """Specification test 15: a shift from 22:00 to 06:00 ends the next morning."""
     person = Person("UTC", [shift(MONDAY, "22:00", "06:00")])
     assert schedule.auto_handover_at(person, now=utc(2026, 3, 2, 23)) == utc(2026, 3, 3, 6)
     # Still inside it after midnight.
@@ -147,7 +147,13 @@ def test_a_member_with_no_shifts_gets_the_off_shift_limit():
     assert schedule.auto_handover_at(person, now=started) == started + timedelta(hours=4)
 
 
-# ---- Daylight saving (specification test 16) ------------------------------
+# ---- Specification test 16 -----------------------------------------------
+#
+#     Shifts are correct across both daylight-saving changes.
+#
+# Both directions, and both a day shift (which keeps its local hours) and a
+# night shift that runs through the change itself (which is genuinely an
+# hour shorter or longer than usual).
 
 
 def test_a_shift_keeps_its_local_hours_when_the_clocks_go_forward():

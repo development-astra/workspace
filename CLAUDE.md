@@ -29,6 +29,9 @@
   moves the wrong end of the shift.
 - Section 6 codes: 400 for a missing note, 409 for any rule conflict, 404 for
   a task the person cannot see.
+- `app/worker.py` is a separate process (`flask --app wsgi worker`), never
+  started inside Gunicorn. It commits once per session so one failure cannot
+  take a whole pass, and reads its stop flag only between sessions.
 
 ## Writing tests
 - Build people with `tests/factories.py`. Sign in with the `signed_in` fixture,
