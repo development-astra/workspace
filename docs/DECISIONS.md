@@ -543,3 +543,113 @@ than loaded from a CDN". `app/static/js/vendor/sortable.esm.js` is the
 module build, with its MIT licence beside it. The Content-Security-Policy
 in section 12 only allows scripts from this origin anyway, so a CDN was
 never an option.
+
+## Step 8 — checklists, comments, files, notifications, live updates
+
+### D50. The live-update cursor is an opaque number from the database clock
+
+Section 9 says the browser asks what has changed every ten seconds, but not
+how it says "since when". An ISO timestamp cannot be put in a query string
+without care — its `+00:00` arrives as a space — and it invites a browser to
+make one up from its own clock, which may be minutes out.
+
+`/api/updates` therefore hands back a `cursor` it read from PostgreSQL's
+`clock_timestamp()`, as whole microseconds, and takes that same value back
+unchanged. The browser never reads it. A request with no cursor returns no
+tasks at all, only a cursor to use next time, so the first call after a page
+loads cannot replay the whole board.
+
+### D51. `updated_at` is stamped by `clock_timestamp()`, not `now()`
+
+PostgreSQL's `now()` is the time the *transaction* began. A long
+transaction — a background pass, or a test — would stamp rows with a time
+from before the cursor that was handed out, and the change would never be
+seen. Every `updated_at` is therefore written with `clock_timestamp()`,
+which is the moment of the statement. The cursor and the stamps come from
+one clock, so the comparison means what it says.
+
+The cost is that two changes in one transaction get slightly different
+stamps. Nothing depends on them being equal.
+
+### D52. One timestamp on the task stands for everything a card shows
+
+A comment, a ticked checklist item and a new file do not change the task
+row, but all three change what a card shows. `tasks.touch(task)` writes
+`tasks.updated_at` whenever one of them happens, so `/api/updates` has a
+single thing to compare and a card is never stale.
+
+### D53. The poller is one per page, and the frame starts it
+
+Section 9 describes one polling browser, not one per widget. `live.js`
+hands out a single watcher: the frame asks for it on every signed-in page
+so the unread badge stays right, and a board or a task page adds what it
+owns. The first request waits until the end of the tick so every module on
+the page has had its turn to register.
+
+### D54. A redraw that would take away unsent text waits instead
+
+Section 9: "A live update must never replace text the person is typing."
+Rather than guessing, each owner of a part of the page is asked to redraw
+and may answer "not yet". `hasUnsentText()` says yes when any box inside
+holds something other than what the server put there, or when the cursor is
+in one. The task ids stay on a list and are offered again ten seconds
+later, so nothing is lost and nothing is dropped — it simply arrives when
+the person has finished writing. A board's cards never hold text, so they
+are always redrawn on time, even while the panel is being written in.
+
+### D55. The checklist, files and comments are drawn by the browser
+
+Everything else in the panel comes from the server as HTML, and says so.
+These three do not, because they change while somebody is typing beside
+them: redrawing the whole panel for a ticked box would be the one thing
+section 9 forbids. Each list is drawn from the JSON its API already
+returns, through `textContent` only, so a filename or a comment can never
+become markup. The server still renders all three on first paint, so a task
+reads correctly with no JavaScript at all.
+
+### D56. Adding and removing checklist items is the admin's; ticking is the worker's
+
+Section 3's table gives "tick checklist item" to the admin and to the
+assignee who is working on the task. It does not say who may add or remove
+one. Section 7.5 puts the checklist on the admin's task form, so that is
+where the answer is taken from: an admin manages the items, and whoever is
+working ticks them. Everybody else reads the list with the controls gone.
+
+### D57. Looking at the notifications screen does not mark it read
+
+Section 9 says nothing about when a notification stops being unread. A
+glance at the list on the way past should not lose the one thing you meant
+to come back to, so the screen marks nothing; a button marks everything.
+`POST /api/notifications/read` takes a list of ids for a browser that wants
+to be more exact.
+
+### D58. A notification keeps its words when the task goes out of view
+
+Each notification stores the task's title as it was when the event
+happened. Somebody taken off a task can no longer open it (section 3), but
+the line they were sent still reads, with the title as plain text and no
+link. Dropping the line instead would make the count wrong and the history
+dishonest.
+
+### D59. "Task assigned" fires on creation and on being added later
+
+Section 9's first row names the new assignee. `tasks.create_task` and
+`tasks.set_assignees` both send it, to the people who were not on the task
+before and never to the admin who made the change: a notification about
+your own action is noise. The key is `assigned:<task id>` per person, so
+saving the same list twice sends nothing twice.
+
+### D60. A local download link is relative
+
+With Spaces the signed link is the bucket's own absolute URL. Locally it is
+`/files/<token>`, with no host: the browser that asked for it resolves it
+against the host it is already on, which is right behind a proxy, on a
+colleague's machine and in a test server on a random port alike.
+`APP_BASE_URL` is for links that leave the application, such as an
+invitation, and this is not one of those.
+
+### D61. File size is written out, never only drawn
+
+Every file shows its size in words beside its name, and the checklist shows
+"3 of 7 done" beside its bar. Section 10 asks that colour and shape are
+never the only signal; a bar with no number is exactly that.

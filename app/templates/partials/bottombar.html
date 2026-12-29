@@ -6,7 +6,9 @@
        {% if item.active %}aria-current="page"{% endif %}>
       {{ icon(item.icon) }}
       <span class="bottombar__label">{{ item.label }}</span>
-      {% if item.count %}<span class="badge badge--accent badge--dot">{{ item.count }}</span>{% endif %}
+      <span class="badge badge--accent badge--dot"
+            {% if item.href == url_for('shell.notifications') %}data-unread{% endif %}
+            {% if not item.count %}hidden{% endif %}>{{ item.count or '' }}</span>
     </a>
   {% endfor %}
   <button class="bottombar__item" type="button" data-more-toggle aria-expanded="false">

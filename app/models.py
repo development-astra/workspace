@@ -147,11 +147,15 @@ class Timestamps:
 
 
 class EditedTimestamps(Timestamps):
+    #: `clock_timestamp()` rather than `now()`, which in PostgreSQL is the
+    #: time the *transaction* started. Section 9's live updates ask "what
+    #: changed since this moment", so the stamp has to be the moment the row
+    #: was written, not the moment its transaction opened.
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
-        onupdate=func.now(),
+        onupdate=func.clock_timestamp(),
     )
 
 

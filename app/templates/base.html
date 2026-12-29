@@ -66,5 +66,16 @@
     initFrame();
   </script>
   {% block scripts %}{% endblock %}
+  {% if current_user.is_authenticated %}
+    {#
+      Section 9: one poller for the whole page. It starts last, so a board
+      or a task has already said what it owns; without either it still
+      keeps the unread badge right.
+    #}
+    <script type="module" nonce="{{ csp_nonce }}">
+      import { watchUpdates } from "{{ url_for('static', filename='js/live.js') }}";
+      watchUpdates();
+    </script>
+  {% endif %}
 </body>
 </html>

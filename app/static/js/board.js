@@ -15,6 +15,8 @@
   whole board works with a keyboard and on a phone (section 7.3).
 */
 
+import { hasUnsentText, watchUpdates } from './live.js';
+import { initTaskExtras } from './task-extras.js';
 import Sortable from './vendor/sortable.esm.js';
 import { announce, initTaskActions, send } from './task-actions.js';
 
@@ -45,6 +47,8 @@ function initBoard(board) {
   const message = document.querySelector('[data-board-message]');
 
   let panelActions = null;
+  let panelExtras = null;
+  let openTaskId = null;
   let pushedForPanel = false;
 
   function say(text) {
@@ -76,9 +80,16 @@ function initBoard(board) {
     panelContent.querySelector('[data-panel-close]')?.addEventListener('click', closePanel);
 
     const detail = panelContent.querySelector('[data-task]');
-    panelActions = detail
-      ? initTaskActions(detail, { onChanged: () => refresh(taskId) })
-      : null;
+    if (detail) {
+      panelActions = initTaskActions(detail, { onChanged: () => refresh(taskId) });
+      /* A ticked item or a new comment changes the card's little numbers,
+         so the board is redrawn too - but only the board. */
+      panelExtras = initTaskExtras(detail, { onChanged: () => refreshCards() });
+    } else {
+      panelActions = null;
+      panelExtras = null;
+    }
+    openTaskId = taskId;
     return panelActions;
   }
 
@@ -104,6 +115,8 @@ function initBoard(board) {
      URL, and the browser hands focus to the card that opened the panel. */
   panel?.addEventListener('close', () => {
     panelActions = null;
+    panelExtras = null;
+    openTaskId = null;
     panelContent.innerHTML = '';
     if (pushedForPanel) {
       pushedForPanel = false;
@@ -139,18 +152,23 @@ function initBoard(board) {
   /* Redrawing                                                           */
   /* ------------------------------------------------------------------ */
 
-  async function refresh(openTaskId) {
+  /* The cards only. Nothing on a card is typed into, so this is always
+     safe to do, even while the panel is being written in. */
+  async function refreshCards() {
     const response = await fetch(boardUrl, { headers: { 'X-Requested-With': 'fetch' } });
-    if (response.ok) {
-      const html = await response.text();
-      const fresh = new DOMParser().parseFromString(html, 'text/html');
-      const next = fresh.querySelector('[data-board]');
-      if (next) {
-        board.innerHTML = next.innerHTML;
-        startDragging();
-      }
+    if (!response.ok) return;
+    const html = await response.text();
+    const fresh = new DOMParser().parseFromString(html, 'text/html');
+    const next = fresh.querySelector('[data-board]');
+    if (next) {
+      board.innerHTML = next.innerHTML;
+      startDragging();
     }
-    if (openTaskId && panel.open) await loadPanel(openTaskId);
+  }
+
+  async function refresh(taskId) {
+    await refreshCards();
+    if (taskId && panel.open) await loadPanel(taskId);
   }
 
   /* ------------------------------------------------------------------ */
@@ -272,4 +290,28 @@ function initBoard(board) {
   }
 
   startDragging();
+
+  /* ------------------------------------------------------------------ */
+  /* Live updates (section 9)                                            */
+  /* ------------------------------------------------------------------ */
+
+  watchUpdates({
+    board: board.dataset.boardId,
+    owners: [
+      /* The cards. Always safe, so it never asks to be tried again. */
+      { redraw: () => { refreshCards(); } },
+
+      /* The open panel. If anything in it is being written - a comment, a
+         handover note, a checklist line - it is left exactly as it is and
+         asked again on the next tick (section 9). */
+      {
+        wants: (ids) => Boolean(openTaskId) && ids.includes(String(openTaskId)),
+        redraw: () => {
+          if (hasUnsentText(panelContent)) return false;
+          loadPanel(openTaskId);
+          return true;
+        },
+      },
+    ],
+  });
 }

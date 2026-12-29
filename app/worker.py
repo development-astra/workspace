@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.extensions import db
-from app.services import handover
+from app.services import attachments, handover
 
 log = logging.getLogger(__name__)
 
@@ -58,11 +58,12 @@ class Pass:
 
     handed_over: int = 0
     reminded: int = 0
+    swept: int = 0
     failed: int = 0
 
     @property
     def quiet(self) -> bool:
-        return not (self.handed_over or self.reminded or self.failed)
+        return not (self.handed_over or self.reminded or self.swept or self.failed)
 
 
 class Stopping:
@@ -138,7 +139,38 @@ def run_once(*, now: datetime, limit: int = BATCH, stopping=None) -> Pass:
         failed += 1
         log.exception("sending shift reminders failed")
 
-    return Pass(handed_over=handed_over, reminded=reminded, failed=failed)
+    swept, sweep_failures = sweep_deleted_files(limit=limit, stopping=stopping)
+    failed += sweep_failures
+
+    return Pass(handed_over=handed_over, reminded=reminded, swept=swept, failed=failed)
+
+
+def sweep_deleted_files(*, limit: int = BATCH, stopping=None) -> tuple[int, int]:
+    """Section 11: "the background worker removes the stored object".
+
+    One file per transaction, for the same reason as one session per
+    transaction: a bucket that refuses one object must not strand the rest,
+    and the row survives so the next pass tries again.
+    """
+    removed = 0
+    failed = 0
+
+    for attachment_id in attachments.deleted_ids(limit=limit):
+        if stopping:
+            break
+        try:
+            if attachments.purge(attachment_id):
+                db.session.commit()
+                removed += 1
+            else:
+                db.session.rollback()
+        except Exception:
+            db.session.rollback()
+            failed += 1
+            # The id alone: section 12 keeps filenames out of the log.
+            log.exception("could not remove stored file for attachment %s", attachment_id)
+
+    return removed, failed
 
 
 def run_forever(
@@ -173,9 +205,10 @@ def run_forever(
         else:
             if not result.quiet:
                 log.info(
-                    "handed over %s, reminded %s, failed %s",
+                    "handed over %s, reminded %s, swept %s, failed %s",
                     result.handed_over,
                     result.reminded,
+                    result.swept,
                     result.failed,
                 )
 

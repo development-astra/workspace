@@ -60,13 +60,6 @@ PLACEHOLDERS: tuple[Placeholder, ...] = (
         icon="arrow-left-right",
     ),
     Placeholder(
-        endpoint="notifications",
-        title="Notifications",
-        step=8,
-        message="Who started what, what was handed to you, and when a shift is ending.",
-        icon="bell",
-    ),
-    Placeholder(
         endpoint="help",
         title="Help",
         step=9,
@@ -94,7 +87,7 @@ FOOTER_NAV = (
 )
 
 
-def _nav(active_endpoint: str, items) -> list[NavItem]:
+def _nav(active_endpoint: str, items, counts: dict[str, int] | None = None) -> list[NavItem]:
     from flask import url_for
 
     return [
@@ -105,9 +98,23 @@ def _nav(active_endpoint: str, items) -> list[NavItem]:
             active=endpoint == active_endpoint
             or (endpoint.startswith("settings.") and active_endpoint.startswith("settings."))
             or (endpoint == "boards.index" and active_endpoint.startswith("boards.")),
+            count=(counts or {}).get(endpoint, 0),
         )
         for endpoint, label, glyph in items
     ]
+
+
+def _unread() -> int:
+    """Section 9: how many notifications are waiting, for the sidebar badge.
+
+    One small count on every page. The browser keeps it current from
+    `/api/updates` afterwards, so this is only the number at first paint.
+    """
+    if not getattr(current_user, "is_authenticated", False):
+        return 0
+    from app.services.notifications import unread_count
+
+    return unread_count(current_user.id)
 
 
 @bp.app_context_processor
@@ -130,7 +137,7 @@ def frame_context() -> dict:
         "app_name": APP_NAME,
         "theme_choice": choice,
         "resolved_theme": resolved,
-        "nav_items": _nav(active, MAIN_NAV),
+        "nav_items": _nav(active, MAIN_NAV, {"shell.notifications": _unread()}),
         "nav_footer_items": _nav(active, FOOTER_NAV),
         "today": today_for(current_user),
         "current_board_id": (request.view_args or {}).get("board_id"),
@@ -160,7 +167,64 @@ def handovers():
 @bp.get("/notifications")
 @login_required
 def notifications():
-    return _render(BY_ENDPOINT["notifications"])
+    """Section 9's events, newest first, in words (section 7.1).
+
+    Nothing is marked read by looking: a glance at the list on the way past
+    should not lose the one thing you meant to come back to. The button
+    does it, and the API does it for a single notification that is opened.
+    """
+    from sqlalchemy import select
+
+    from app.extensions import db
+    from app.models import Notification, Task
+    from app.services import notifications as service
+
+    rows = db.session.scalars(
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+        .limit(100)
+    ).all()
+
+    # Only the tasks this person may still see: somebody taken off a task
+    # keeps the notification but loses the link (section 3).
+    from app.services.permissions import visible_tasks
+
+    visible = set(
+        db.session.scalars(
+            visible_tasks(current_user, include_archived=True).with_only_columns(Task.id)
+        )
+    )
+
+    return render_template(
+        "shell/notifications.html",
+        rows=[
+            {
+                "row": row,
+                "sentence": service.sentence(row),
+                "title": service.title_of(row),
+                "link": row.task_id in visible,
+            }
+            for row in rows
+        ],
+        unread=service.unread_count(current_user.id),
+    )
+
+
+@bp.post("/notifications/read")
+@login_required
+def read_notifications():
+    """Mark everything read, from the page's own button."""
+    from datetime import UTC, datetime
+
+    from flask import redirect, url_for
+
+    from app.extensions import db
+    from app.services.notifications import mark_read
+
+    mark_read(current_user.id, now=datetime.now(UTC))
+    db.session.commit()
+    return redirect(url_for("shell.notifications"))
 
 
 @bp.get("/help", endpoint="help")

@@ -21,9 +21,10 @@
              {% if item.active %}aria-current="page"{% endif %}>
             {{ icon(item.icon) }}
             <span class="sidebar__label">{{ item.label }}</span>
-            {% if item.count %}
-              <span class="badge badge--accent">{{ item.count }}</span>
-            {% endif %}
+            {# Section 9: the browser keeps this number current. #}
+            <span class="badge badge--accent"
+                  {% if item.href == url_for('shell.notifications') %}data-unread{% endif %}
+                  {% if not item.count %}hidden{% endif %}>{{ item.count or '' }}</span>
           </a>
         </li>
       {% endfor %}

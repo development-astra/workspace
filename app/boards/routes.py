@@ -14,7 +14,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_login import current_user, login_required
 from sqlalchemy import func, select
 
@@ -33,11 +42,18 @@ from app.models import (
     User,
     WorkSession,
 )
+from app.services import attachments as attachment_service
 from app.services import boards as board_service
+from app.services import checklist as checklist_service
+from app.services import comments as comment_service
 from app.services import handover, schedule
 from app.services.permissions import (
     admin_required,
     assignable_members,
+    can_comment,
+    can_manage_checklist,
+    can_tick_checklist,
+    can_upload,
     is_admin,
     visible_boards,
     visible_tasks,
@@ -232,6 +248,11 @@ def _task_context(task: Task) -> dict:
         select(WorkSession).where(WorkSession.task_id == task.id, WorkSession.ended_at.is_(None))
     )
 
+    # Sections 7.4.6 to 7.4.8. The first draw comes from the server so the
+    # task reads correctly with no JavaScript; after that the browser keeps
+    # the three lists up to date from the same JSON the API returns.
+    done, total = checklist_service.progress(task.id)
+
     return {
         "task": task,
         "worker": worker,
@@ -244,6 +265,17 @@ def _task_context(task: Task) -> dict:
         or any(person.id == current_user.id for person in assignees),
         "draft_done": open_session.draft_done if open_session else None,
         "draft_not_done": open_session.draft_not_done if open_session else None,
+        "checklist": checklist_service.items_of(task.id),
+        "checklist_done": done,
+        "checklist_total": total,
+        "attachments": attachment_service.attachments_on(task.id),
+        "comments": comment_service.comments_on(task.id),
+        "max_file_mb": current_app.config["MAX_ATTACHMENT_BYTES"] // (1024 * 1024),
+        "max_files": current_app.config["MAX_ATTACHMENTS_PER_TASK"],
+        "may_tick": can_tick_checklist(current_user, task),
+        "may_manage_checklist": can_manage_checklist(current_user, task),
+        "may_upload": can_upload(current_user, task),
+        "may_comment": can_comment(current_user, task),
         "history": db.session.scalars(
             select(TaskEvent)
             .where(TaskEvent.task_id == task.id)

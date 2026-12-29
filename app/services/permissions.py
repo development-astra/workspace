@@ -19,7 +19,7 @@ from flask_login import current_user
 from sqlalchemy import Select, exists, select
 
 from app.extensions import db
-from app.models import Board, Role, Task, TaskAssignee, User
+from app.models import Board, Role, Task, TaskAssignee, User, WorkSession
 
 # --------------------------------------------------------------------------
 # Roles
@@ -134,6 +134,60 @@ def can_see_board(user, board: Board) -> bool:
         return board.archived_at is None or True
     found = db.session.scalar(visible_boards(user).where(Board.id == board.id).limit(1))
     return found is not None
+
+
+# --------------------------------------------------------------------------
+# What a person may add to a task (section 3)
+# --------------------------------------------------------------------------
+
+
+def current_worker_id(task_id: int) -> int | None:
+    """Who holds this task right now, or None.
+
+    Three of section 3's rows turn on this one fact, so it is asked once
+    here rather than in each of them.
+    """
+    return db.session.scalar(
+        select(WorkSession.user_id).where(
+            WorkSession.task_id == task_id, WorkSession.ended_at.is_(None)
+        )
+    )
+
+
+def can_tick_checklist(user, task: Task) -> bool:
+    """Section 3: the admin, or the assignee who is working on it."""
+    if not can_see_task(user, task):
+        return False
+    if is_admin(user):
+        return True
+    return is_assignee(user, task) and current_worker_id(task.id) == user.id
+
+
+def can_upload(user, task: Task) -> bool:
+    """Section 3 gives files the same row as ticking a checklist item."""
+    return can_tick_checklist(user, task)
+
+
+def can_comment(user, task: Task) -> bool:
+    """Section 3 and assumption A2.
+
+    An assignee who is not working may still comment, but only while nobody
+    else holds the task: otherwise a comment would be a way around the lock.
+    """
+    if not can_see_task(user, task):
+        return False
+    if is_admin(user):
+        return True
+    if not is_assignee(user, task):
+        return False
+    worker = current_worker_id(task.id)
+    return worker is None or worker == user.id
+
+
+def can_manage_checklist(user, task: Task) -> bool:
+    """Adding, renaming and removing items, which section 7.5 gives the
+    admin's task form. Ticking is a different question."""
+    return is_admin(user) and can_see_task(user, task)
 
 
 # --------------------------------------------------------------------------

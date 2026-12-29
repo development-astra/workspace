@@ -41,6 +41,7 @@
   <p class="notice notice--error" role="alert" data-board-message hidden></p>
 
   <div data-board data-board-url="{{ url_for('boards.show', board_id=board.id) }}"
+       data-board-id="{{ board.id }}"
        data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
        data-view="{{ view }}">
 

@@ -16,7 +16,50 @@
 {% block scripts %}
   <script type="module" nonce="{{ csp_nonce }}">
     import { initTaskActions } from "{{ url_for('static', filename='js/task-actions.js') }}";
-    const detail = document.querySelector('[data-task]');
-    if (detail) initTaskActions(detail, { onChanged: () => window.location.reload() });
+    import { initTaskExtras } from "{{ url_for('static', filename='js/task-extras.js') }}";
+    import { hasUnsentText, watchUpdates } from "{{ url_for('static', filename='js/live.js') }}";
+
+    const frame = document.querySelector('[data-task]')?.parentElement;
+
+    function wire() {
+      const detail = document.querySelector('[data-task]');
+      if (!detail) return;
+      initTaskActions(detail, { onChanged: () => redraw() });
+      initTaskExtras(detail);
+    }
+
+    /* The task is fetched again and the one element swapped, rather than
+       reloading the page: the scroll position and anything open stay put.
+       Nothing outside [data-task] changes on this page anyway. */
+    async function redraw() {
+      const response = await fetch(window.location.pathname, {
+        headers: { 'X-Requested-With': 'fetch' },
+      });
+      if (!response.ok) {
+        window.location.reload();
+        return;
+      }
+      const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = fresh.querySelector('[data-task]');
+      const here = document.querySelector('[data-task]');
+      if (next && here) {
+        here.replaceWith(next);
+        wire();
+      }
+    }
+
+    wire();
+
+    /* Section 9. A redraw that would take away text somebody is writing
+       waits, and is offered again ten seconds later. */
+    watchUpdates({
+      owners: [{
+        redraw: () => {
+          if (hasUnsentText(frame)) return false;
+          redraw();
+          return true;
+        },
+      }],
+    });
   </script>
 {% endblock %}

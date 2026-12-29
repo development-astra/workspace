@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.extensions import db
 from app.models import (
@@ -170,6 +170,24 @@ def position_between(
     return (Decimal(before.position) + Decimal(after.position)) / 2
 
 
+def touch(task: Task) -> None:
+    """Say that something about this task changed.
+
+    A comment, a ticked checklist item or a new file does not alter the
+    task row, but a card on the board shows all three. One timestamp on the
+    task is what `/api/updates` reads, so everything a card shows writes it
+    (section 9).
+
+    The time comes from the database, not from a `now` handed in, because
+    it has to be comparable with the cursor `/api/updates` gives out, and
+    that is read from the same clock.
+    """
+    db.session.execute(
+        update(Task).where(Task.id == task.id).values(updated_at=func.clock_timestamp())
+    )
+    db.session.expire(task, ["updated_at"])
+
+
 # --------------------------------------------------------------------------
 # Creating and editing
 # --------------------------------------------------------------------------
@@ -225,7 +243,30 @@ def create_task(
         title=task.title,
         assignees=[person.id for person in people],
     )
+
+    # Section 9, first row: the new assignee is told.
+    _tell_new_assignees(task, [person.id for person in people], actor)
     return task
+
+
+def _tell_new_assignees(task: Task, user_ids: list[int], actor: User) -> None:
+    """Section 9: whoever has just been put on a task hears about it.
+
+    The admin who made the change is left out: they already know, and a
+    notification about your own action is noise.
+
+    Deduplicated per task and person, so an admin who saves the same
+    assignee list twice does not send it twice.
+    """
+    from app.services import notifications
+
+    notifications.notify_all(
+        [user_id for user_id in user_ids if user_id != actor.id],
+        kind=notifications.Kind.ASSIGNED,
+        task_id=task.id,
+        data={"title": task.title, "by": actor.name},
+        dedupe_key=f"assigned:{task.id}",
+    )
 
 
 def check_version(task: Task, version) -> None:
@@ -350,6 +391,11 @@ def set_assignees(task: Task, user_ids: list[int], *, actor: User, version, now:
         added=sorted(after - before),
         removed=sorted(before - after),
     )
+
+    # Section 9, first row. Told before the handover service runs, so that
+    # somebody added to a task hears about the task itself before they hear
+    # that it has been released or reserved for them.
+    _tell_new_assignees(task, sorted(after - before), actor)
 
     # Imported here: the handover service imports this module for
     # `record_event`, and only one of the two can be the one that waits.

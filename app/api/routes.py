@@ -25,8 +25,12 @@ from app.api.errors import (
 )
 from app.extensions import db
 from app.models import (
+    Attachment,
     Board,
+    ChecklistItem,
+    Comment,
     Label,
+    Notification,
     Priority,
     Task,
     TaskAssignee,
@@ -35,8 +39,12 @@ from app.models import (
     User,
     WorkSession,
 )
+from app.services import attachments as attachment_service
 from app.services import boards as board_service
+from app.services import checklist as checklist_service
+from app.services import comments as comment_service
 from app.services import handover as handover_service
+from app.services import notifications as notification_service
 from app.services import tasks as task_service
 from app.services.permissions import is_admin, visible_boards, visible_tasks
 
@@ -146,12 +154,43 @@ def _decorate(rows: list[Task]) -> list[dict]:
     ).all()
     workers = dict(worker_rows)
 
+    # Section 7.3: a card shows checklist progress and two counts.
+    checklist: dict[int, tuple[int, int]] = {}
+    for task_id, done, total in db.session.execute(
+        select(
+            ChecklistItem.task_id,
+            func.count().filter(ChecklistItem.is_done.is_(True)),
+            func.count(),
+        )
+        .where(ChecklistItem.task_id.in_(ids))
+        .group_by(ChecklistItem.task_id)
+    ).all():
+        checklist[task_id] = (int(done), int(total))
+
+    comments = dict(
+        db.session.execute(
+            select(Comment.task_id, func.count())
+            .where(Comment.task_id.in_(ids), Comment.deleted_at.is_(None))
+            .group_by(Comment.task_id)
+        ).all()
+    )
+    files = dict(
+        db.session.execute(
+            select(Attachment.task_id, func.count())
+            .where(Attachment.task_id.in_(ids), Attachment.deleted_at.is_(None))
+            .group_by(Attachment.task_id)
+        ).all()
+    )
+
     return [
         serializers.task(
             task,
             worker=workers.get(task.id),
             labels=labels.get(task.id, []),
             assignees=assignees.get(task.id, []),
+            checklist=checklist.get(task.id, (0, 0)),
+            comment_count=comments.get(task.id, 0),
+            attachment_count=files.get(task.id, 0),
         )
         for task in rows
     ]
@@ -565,3 +604,327 @@ def list_members():
 
     rows = db.session.scalars(assignable_members()).all()
     return jsonify({"members": [serializers.person(row) for row in rows]})
+
+
+# --------------------------------------------------------------------------
+# Checklist items (sections 3, 6 and 7.4)
+# --------------------------------------------------------------------------
+
+
+def _checklist_item_or_404(item_id: int) -> ChecklistItem:
+    item = db.session.get(ChecklistItem, item_id)
+    if item is None:
+        raise NotVisible("That checklist item does not exist.")
+    # The task decides: a member who cannot see the task cannot learn that
+    # an item on it exists either (section 3).
+    _task_or_404(item.task_id)
+    return item
+
+
+def _checklist_answer(task: Task):
+    done, total = checklist_service.progress(task.id)
+    return jsonify(
+        {
+            "checklist": [
+                serializers.checklist_item(item) for item in checklist_service.items_of(task.id)
+            ],
+            "progress": {"done": done, "total": total},
+        }
+    )
+
+
+def _checklist(call, task: Task):
+    """Run a checklist change and turn its refusals into section 6 codes."""
+    try:
+        call()
+    except checklist_service.NotAllowed as exc:
+        db.session.rollback()
+        raise Conflict(str(exc), code="not_allowed") from exc
+    except checklist_service.ChecklistError as exc:
+        db.session.rollback()
+        raise BadRequest(str(exc)) from exc
+    db.session.commit()
+    return _checklist_answer(task)
+
+
+@bp.get("/tasks/<int:task_id>/checklist")
+@login_required
+def list_checklist(task_id: int):
+    return _checklist_answer(_task_or_404(task_id))
+
+
+@bp.post("/tasks/<int:task_id>/checklist")
+@login_required
+def add_checklist_item(task_id: int):
+    task = _task_or_404(task_id)
+    data = _body()
+    return _checklist(
+        lambda: checklist_service.add_item(
+            task, data.get("text", ""), actor=current_user, now=now()
+        ),
+        task,
+    )
+
+
+@bp.patch("/checklist/<int:item_id>")
+@login_required
+def edit_checklist_item(item_id: int):
+    item = _checklist_item_or_404(item_id)
+    task = item.task
+    data = _body()
+
+    def change():
+        if "done" in data:
+            checklist_service.set_done(item, bool(data["done"]), actor=current_user, now=now())
+        if "text" in data:
+            checklist_service.rename_item(item, data["text"], actor=current_user, now=now())
+        if "after_id" in data:
+            after = data["after_id"]
+            checklist_service.move_item(
+                item,
+                after_id=int(after) if after is not None else None,
+                actor=current_user,
+                now=now(),
+            )
+
+    return _checklist(change, task)
+
+
+@bp.delete("/checklist/<int:item_id>")
+@login_required
+def delete_checklist_item(item_id: int):
+    item = _checklist_item_or_404(item_id)
+    task = item.task
+    return _checklist(
+        lambda: checklist_service.remove_item(item, actor=current_user, now=now()), task
+    )
+
+
+# --------------------------------------------------------------------------
+# Comments (sections 3, 6, 7.4 and 9)
+# --------------------------------------------------------------------------
+
+
+def _comment_or_404(comment_id: int) -> Comment:
+    row = db.session.get(Comment, comment_id)
+    if row is None or row.deleted_at is not None:
+        raise NotVisible("That comment does not exist.")
+    _task_or_404(row.task_id)
+    return row
+
+
+def _comments_answer(task: Task):
+    return jsonify(
+        {"comments": [serializers.comment(row) for row in comment_service.comments_on(task.id)]}
+    )
+
+
+def _comments(call, task: Task):
+    try:
+        call()
+    except comment_service.NotAllowed as exc:
+        db.session.rollback()
+        raise Conflict(str(exc), code="not_allowed") from exc
+    except comment_service.CommentError as exc:
+        db.session.rollback()
+        raise BadRequest(str(exc)) from exc
+    db.session.commit()
+    return _comments_answer(task)
+
+
+@bp.get("/tasks/<int:task_id>/comments")
+@login_required
+def list_comments(task_id: int):
+    return _comments_answer(_task_or_404(task_id))
+
+
+@bp.post("/tasks/<int:task_id>/comments")
+@login_required
+def add_comment(task_id: int):
+    task = _task_or_404(task_id)
+    data = _body()
+    return _comments(
+        lambda: comment_service.add_comment(
+            task, data.get("body", ""), actor=current_user, now=now()
+        ),
+        task,
+    )
+
+
+@bp.patch("/comments/<int:comment_id>")
+@login_required
+def edit_comment(comment_id: int):
+    row = _comment_or_404(comment_id)
+    data = _body()
+    return _comments(
+        lambda: comment_service.edit_comment(
+            row, data.get("body", ""), actor=current_user, now=now()
+        ),
+        row.task,
+    )
+
+
+@bp.delete("/comments/<int:comment_id>")
+@login_required
+def delete_comment(comment_id: int):
+    row = _comment_or_404(comment_id)
+    task = row.task
+    return _comments(
+        lambda: comment_service.delete_comment(row, actor=current_user, now=now()), task
+    )
+
+
+# --------------------------------------------------------------------------
+# Files (sections 3, 6 and 11)
+# --------------------------------------------------------------------------
+
+
+def _files_answer(task: Task):
+    return jsonify(
+        {
+            "attachments": [
+                serializers.attachment(row) for row in attachment_service.attachments_on(task.id)
+            ]
+        }
+    )
+
+
+@bp.get("/tasks/<int:task_id>/attachments")
+@login_required
+def list_attachments(task_id: int):
+    return _files_answer(_task_or_404(task_id))
+
+
+@bp.post("/tasks/<int:task_id>/attachments")
+@login_required
+def upload_attachment(task_id: int):
+    task = _task_or_404(task_id)
+
+    upload = request.files.get("file")
+    if upload is None or not upload.filename:
+        raise BadRequest("Choose a file first.", fields={"file": "Required."})
+
+    try:
+        attachment_service.add_attachment(
+            task,
+            filename=upload.filename,
+            stream=upload.stream,
+            actor=current_user,
+            now=now(),
+        )
+    except attachment_service.NotAllowed as exc:
+        db.session.rollback()
+        raise Conflict(str(exc), code="not_allowed") from exc
+    except attachment_service.AttachmentError as exc:
+        db.session.rollback()
+        raise BadRequest(str(exc), fields={"file": str(exc)}) from exc
+
+    db.session.commit()
+    return _files_answer(task)
+
+
+@bp.delete("/attachments/<int:attachment_id>")
+@login_required
+def delete_attachment(attachment_id: int):
+    row = db.session.get(Attachment, attachment_id)
+    if row is None or row.deleted_at is not None:
+        raise NotVisible("That file does not exist.")
+    task = _task_or_404(row.task_id)
+
+    try:
+        attachment_service.delete_attachment(row, actor=current_user, now=now())
+    except attachment_service.NotAllowed as exc:
+        db.session.rollback()
+        raise Conflict(str(exc), code="not_allowed") from exc
+
+    db.session.commit()
+    return _files_answer(task)
+
+
+# --------------------------------------------------------------------------
+# Notifications and live updates (section 9)
+# --------------------------------------------------------------------------
+
+
+@bp.get("/notifications")
+@login_required
+def list_notifications():
+    rows = db.session.scalars(
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+        .limit(50)
+    ).all()
+    return jsonify(
+        {
+            "notifications": [serializers.notification(row) for row in rows],
+            "unread": notification_service.unread_count(current_user.id),
+        }
+    )
+
+
+@bp.post("/notifications/read")
+@login_required
+def mark_notifications_read():
+    data = request.get_json(silent=True) or {}
+    ids = _ids(data, "ids") if isinstance(data, dict) else None
+    notification_service.mark_read(current_user.id, now=now(), ids=ids)
+    db.session.commit()
+    return jsonify({"unread": notification_service.unread_count(current_user.id)})
+
+
+@bp.get("/updates")
+@login_required
+def updates():
+    """Section 9: polled every 10 seconds while the tab is visible.
+
+    The answer is deliberately small. Without `since` it carries no tasks
+    at all, only the cursor to ask with next time, so opening a page does
+    not pull the whole board down twice.
+
+    The cursor is a plain number of microseconds rather than a time: it
+    travels in a query string without an escaping question, and it is the
+    browser's job to hand it back, not to read it.
+
+    It is read from the database's clock, not this process's, because that
+    is the clock that stamps `updated_at`, and it is read before the query
+    rather than after. Erring that way means a change can arrive twice,
+    which costs a redraw; erring the other way would lose one.
+    """
+    cursor = db.session.scalar(select(func.clock_timestamp()))
+    since = _since(request.args.get("since"))
+
+    body = {
+        "cursor": _cursor(cursor),
+        "unread": notification_service.unread_count(current_user.id),
+        "tasks": [],
+    }
+
+    if since is None:
+        return jsonify(body)
+
+    query = visible_tasks(current_user).where(Task.updated_at > since)
+    board_id = request.args.get("board", type=int)
+    if board_id is not None:
+        query = query.where(Task.board_id == board_id)
+
+    changed = db.session.scalars(query.order_by(Task.position, Task.id).limit(200)).all()
+    body["tasks"] = _decorate(list(changed))
+    return jsonify(body)
+
+
+def _cursor(moment: datetime) -> str:
+    return str(int(moment.timestamp() * 1_000_000))
+
+
+def _since(raw: str | None) -> datetime | None:
+    if not raw:
+        return None
+    try:
+        microseconds = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise BadRequest(
+            "since must be a cursor from an earlier answer.",
+            fields={"since": "Not a cursor."},
+        ) from exc
+    return datetime.fromtimestamp(microseconds / 1_000_000, tz=UTC)

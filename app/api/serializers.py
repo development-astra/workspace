@@ -61,3 +61,51 @@ def task(
         "checklist": {"done": done, "total": total},
         "counts": {"comments": comment_count, "attachments": attachment_count},
     }
+
+
+def checklist_item(row) -> dict:
+    return {
+        "id": row.id,
+        "task_id": row.task_id,
+        "text": row.text,
+        "done": row.is_done,
+        "done_at": row.done_at.isoformat() if row.done_at else None,
+        "position": float(row.position),
+    }
+
+
+def comment(row) -> dict:
+    """A comment and who wrote it. The body is text; nothing here is HTML."""
+    return {
+        "id": row.id,
+        "task_id": row.task_id,
+        "body": row.body,
+        "author": person(row.user),
+        "created_at": row.created_at.isoformat(),
+        "edited_at": row.edited_at.isoformat() if row.edited_at else None,
+    }
+
+
+def attachment(row) -> dict:
+    """Never the storage key: it is the only thing protecting the object."""
+    return {
+        "id": row.id,
+        "task_id": row.task_id,
+        "filename": row.filename,
+        "uploaded_by": row.uploaded_by,
+        "content_type": row.content_type,
+        "size_bytes": row.size_bytes,
+        "uploaded_at": row.created_at.isoformat(),
+        "url": f"/attachments/{row.id}",
+    }
+
+
+def notification(row) -> dict:
+    return {
+        "id": row.id,
+        "kind": row.kind,
+        "task_id": row.task_id,
+        "data": row.data or {},
+        "created_at": row.created_at.isoformat(),
+        "read": row.read_at is not None,
+    }

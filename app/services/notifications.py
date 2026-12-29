@@ -135,3 +135,50 @@ def mark_read(user_id: int, *, now: datetime, ids: Iterable[int] | None = None) 
             return 0
         query = query.filter(Notification.id.in_(wanted))
     return query.update({Notification.read_at: now}, synchronize_session=False)
+
+
+# --------------------------------------------------------------------------
+# Saying it in words (section 7.1's notifications screen)
+# --------------------------------------------------------------------------
+
+#: One sentence per row of section 9's table. Written as the person reading
+#: it would hear it, in the past tense, with the task's own title alongside
+#: rather than inside, so a long title cannot swallow the sentence.
+SENTENCES = {
+    Kind.ASSIGNED: "{by} put you on this task.",
+    Kind.STARTED: "{worker} started working on this task.",
+    Kind.HANDED_OVER: "{from_} handed this task to you.",
+    Kind.AUTO_HANDOVER: "{from_}'s shift ended, so this task is waiting for someone.",
+    Kind.PAUSED: "{worker} stopped work and this task is paused.",
+    Kind.RELEASED: "This task was released and is free to pick up.",
+    Kind.REASSIGNED: "This task is now reserved for {to}.",
+    Kind.SHIFT_REMINDER: "Your shift ends in 15 minutes. Hand this task over or finish it.",
+    Kind.COMMENTED: "{by} commented on this task.",
+    Kind.COMPLETED: "{by} completed this task.",
+}
+
+FALLBACK = "Something changed on this task."
+
+
+def sentence(row: Notification) -> str:
+    """What one notification says.
+
+    The data was written when the event happened, so names here are the
+    names as they were then. A missing name means the row came from an
+    older version of the data, not that it should be dropped: the sentence
+    falls back to a plain one rather than showing a gap.
+    """
+    data = dict(row.data or {})
+    # `from` and `to` are the words the events use; `from` is a keyword.
+    data["from_"] = data.get("from", "")
+    try:
+        text = SENTENCES.get(row.kind, FALLBACK).format(**data)
+    except (KeyError, IndexError):
+        return FALLBACK
+    return text if text.strip() else FALLBACK
+
+
+def title_of(row: Notification) -> str:
+    """The task's title as it was when the event happened."""
+    data = row.data or {}
+    return data.get("title") or data.get("task_title") or ""

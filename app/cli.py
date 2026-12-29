@@ -207,7 +207,7 @@ def worker(interval: float | None, once: bool) -> None:
         result = background.run_once(now=now())
         click.secho(
             f"Handed over {result.handed_over}, reminded {result.reminded}, "
-            f"failed {result.failed}.",
+            f"swept {result.swept}, failed {result.failed}.",
             fg="green" if not result.failed else "yellow",
         )
         return

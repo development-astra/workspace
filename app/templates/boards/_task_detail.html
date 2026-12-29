@@ -239,10 +239,181 @@
     {% endif %}
   </div>
 
+  {# 6. Checklist with progress ----------------------------------------- #}
   {#
-    6 Checklist, 7 Files and 8 Comments are step 8. They go here, between
-    the description and the history, so the order in section 7.4 holds.
+    Section 3: an admin, or the assignee who is working on it, ticks items.
+    Adding, renaming and removing them is the admin's. Everyone else reads
+    the same list with the inputs gone.
   #}
+  <section class="card stack" data-checklist-section
+           data-may-tick="{{ 'yes' if may_tick else 'no' }}"
+           data-may-manage="{{ 'yes' if may_manage_checklist else 'no' }}"
+           aria-labelledby="checklist-heading-{{ task.id }}">
+    <div class="section-head">
+      <h3 id="checklist-heading-{{ task.id }}">Checklist</h3>
+      <p class="text-small text-muted" data-checklist-progress
+         aria-live="polite">{{ checklist_done }} of {{ checklist_total }} done</p>
+    </div>
+
+    {#
+      The real element, not a div dressed as one: it needs no inline style,
+      which section 12's Content-Security-Policy would refuse anyway, and
+      it already says "progressbar" to a screen reader. The sentence beside
+      it carries the same number in words (section 10).
+    #}
+    <progress class="progress" data-checklist-bar
+              aria-labelledby="checklist-heading-{{ task.id }}"
+              value="{{ checklist_done }}" max="{{ checklist_total or 1 }}"
+              {% if not checklist_total %}hidden{% endif %}></progress>
+
+    <p class="notice notice--error" role="alert" data-checklist-error hidden></p>
+
+    {# The icon for a row the browser adds later, kept once. #}
+    <template data-remove-icon>{{ icon('x', size=16) }}</template>
+
+    <ul class="checklist" data-checklist>
+      {% for item in checklist %}
+        <li class="checklist__item{% if item.is_done %} is-done{% endif %}" data-item="{{ item.id }}">
+          <input class="checklist__tick" type="checkbox" id="item-{{ item.id }}"
+                 {% if item.is_done %}checked{% endif %}
+                 {% if not may_tick %}disabled{% endif %}>
+          <label class="checklist__text" for="item-{{ item.id }}">{{ item.text }}</label>
+          {% if may_manage_checklist %}
+            <button class="icon-button icon-button--small" type="button"
+                    data-remove-item aria-label="Remove &quot;{{ item.text }}&quot;">
+              {{ icon('x', size=16) }}
+            </button>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <p class="text-small text-muted" data-checklist-empty
+       {% if checklist_total %}hidden{% endif %}>Nothing on the checklist yet.</p>
+
+    {% if may_manage_checklist %}
+      <form class="inline-form" data-checklist-form>
+        <label class="visually-hidden" for="new-item-{{ task.id }}">Add a checklist item</label>
+        <input class="input" id="new-item-{{ task.id }}" name="text" maxlength="300"
+               placeholder="Add an item" autocomplete="off">
+        <button class="button" type="submit">Add</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {# 7. Files ------------------------------------------------------------ #}
+  {#
+    Section 11: the link is never the storage key. Each file points at
+    /attachments/<id>, which checks who is asking and then signs a link
+    that lasts five minutes.
+  #}
+  <section class="card stack" data-files-section
+           data-may-upload="{{ 'yes' if may_upload else 'no' }}"
+           data-max-files="{{ max_files }}"
+           aria-labelledby="files-heading-{{ task.id }}">
+    <div class="section-head">
+      <h3 id="files-heading-{{ task.id }}">Files</h3>
+      <p class="text-small text-muted" data-files-count>{{ attachments | length }} of {{ max_files }}</p>
+    </div>
+
+    <p class="notice notice--error" role="alert" data-files-error hidden></p>
+
+    {# The icon for a row the browser adds later, kept once. #}
+    <template data-remove-icon>{{ icon('x', size=16) }}</template>
+
+    <ul class="file-list" data-files>
+      {% for file in attachments %}
+        <li class="file" data-file="{{ file.id }}">
+          {{ icon('paperclip', size=16) }}
+          <a class="file__name" href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
+          <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+          {% if current_user_is_admin or file.uploaded_by == current_user.id %}
+            <button class="icon-button icon-button--small" type="button"
+                    data-remove-file aria-label="Remove {{ file.filename }}">
+              {{ icon('x', size=16) }}
+            </button>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <p class="text-small text-muted" data-files-empty
+       {% if attachments %}hidden{% endif %}>No files yet.</p>
+
+    {% if may_upload %}
+      <form class="inline-form" data-files-form>
+        <label class="visually-hidden" for="file-{{ task.id }}">Add a file</label>
+        <input class="input" id="file-{{ task.id }}" type="file" name="file">
+        <button class="button" type="submit">Upload</button>
+      </form>
+      <p class="text-small text-muted">
+        Up to {{ max_file_mb }} MB each and {{ max_files }} files on a task.
+        Pictures, PDFs, documents, spreadsheets, text and zip files.
+      </p>
+    {% endif %}
+  </section>
+
+  {# 8. Comments --------------------------------------------------------- #}
+  {#
+    Assumption A2: an assignee who is not working may comment, but only
+    while nobody holds the task. The server decides; this only keeps a box
+    off the screen that could not be sent.
+  #}
+  <section class="card stack" data-comments-section
+           data-me="{{ current_user.id }}"
+           data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
+           aria-labelledby="comments-heading-{{ task.id }}">
+    <div class="section-head">
+      <h3 id="comments-heading-{{ task.id }}">Comments</h3>
+      <p class="text-small text-muted" data-comments-count>{{ comments | length }}</p>
+    </div>
+
+    <p class="notice notice--error" role="alert" data-comments-error hidden></p>
+
+    <ol class="comments" data-comments>
+      {% for entry in comments %}
+        <li class="comment" data-comment="{{ entry.id }}">
+          <p class="comment__head text-small">
+            <span class="avatar" aria-hidden="true">{{ entry.user.name[:1] | upper }}</span>
+            <span class="comment__who">{{ entry.user.name }}</span>
+            <time class="text-muted" datetime="{{ entry.created_at.isoformat() }}">
+              {{ entry.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+            </time>
+            {% if entry.edited_at %}<span class="text-muted">&middot; edited</span>{% endif %}
+          </p>
+          <p class="comment__body">{{ entry.body }}</p>
+          {% if current_user_is_admin or entry.user_id == current_user.id %}
+            <p class="comment__actions text-small">
+              {% if entry.user_id == current_user.id %}
+                <button class="link-button" type="button" data-edit-comment>Edit</button>
+              {% endif %}
+              <button class="link-button" type="button" data-remove-comment>Delete</button>
+            </p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+
+    <p class="text-small text-muted" data-comments-empty
+       {% if comments %}hidden{% endif %}>No comments yet.</p>
+
+    {% if may_comment %}
+      <form class="stack" data-comment-form>
+        <div class="field">
+          <label class="visually-hidden" for="comment-{{ task.id }}">Write a comment</label>
+          <textarea id="comment-{{ task.id }}" name="body" rows="3" maxlength="4000"
+                    placeholder="Write a comment"></textarea>
+        </div>
+        <div class="form__actions">
+          <button class="button" type="submit">Comment</button>
+        </div>
+      </form>
+    {% elif i_am_assignee %}
+      <p class="text-small text-muted">
+        You can comment on this task once nobody is working on it.
+      </p>
+    {% endif %}
+  </section>
 
   {# 9. History, closed by default --------------------------------------- #}
   <details class="card history">

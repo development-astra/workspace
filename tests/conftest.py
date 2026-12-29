@@ -29,7 +29,7 @@ def test_database_url() -> str:
 
 
 @pytest.fixture(scope="session")
-def app():
+def app(tmp_path_factory):
     """One application for the whole session, with a migrated schema."""
     from app import create_app
 
@@ -41,6 +41,9 @@ def app():
             "SECRET_KEY": "testing-only",
             "WTF_CSRF_ENABLED": False,
             "RATELIMIT_ENABLED": False,
+            # Section 11: uploads go to a throwaway folder, never the one a
+            # developer's own `flask run` is using.
+            "LOCAL_STORAGE_DIR": str(tmp_path_factory.mktemp("uploads")),
         }
     )
 

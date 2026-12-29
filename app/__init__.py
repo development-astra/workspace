@@ -25,6 +25,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     _configure_logging(app)
     _configure_proxy(app, config)
     _init_extensions(app, config)
+    _init_storage(app, config)
     _register_blueprints(app)
     _register_icons(app)
     _register_template_helpers(app)
@@ -81,10 +82,18 @@ def _init_extensions(app: Flask, config: Config) -> None:
     from app import models  # noqa: F401
 
 
+def _init_storage(app: Flask, config: Config) -> None:
+    """Section 11: one interface, two versions, chosen once at start-up."""
+    from app.services import storage
+
+    app.extensions["astra_storage"] = storage.build(config)
+
+
 def _register_blueprints(app: Flask) -> None:
     from app.api import bp as api_bp
     from app.auth.routes import bp as auth_bp
     from app.boards import bp as boards_bp
+    from app.files import bp as files_bp
     from app.health import bp as health_bp
     from app.people import bp as people_bp
     from app.settings import bp as settings_bp
@@ -94,6 +103,7 @@ def _register_blueprints(app: Flask) -> None:
     app.register_blueprint(api_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(boards_bp)
+    app.register_blueprint(files_bp)
     app.register_blueprint(people_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(shell_bp)
@@ -122,11 +132,13 @@ def _register_template_helpers(app: Flask) -> None:
         """
         return Markup(f'<input type="hidden" name="csrf_token" value="{generate_csrf()}">')
 
+    from app.services.attachments import human_size
     from app.services.boards import event_sentence, status_label
 
     app.jinja_env.globals["csrf_field"] = csrf_field
     app.jinja_env.globals["status_label"] = status_label
     app.jinja_env.globals["event_sentence"] = event_sentence
+    app.jinja_env.globals["file_size"] = human_size
 
 
 def _register_security_headers(app: Flask) -> None:

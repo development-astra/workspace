@@ -58,3 +58,24 @@
   from the server afterwards. Every drag must also be a button in the panel.
 - Browser tests make their own board: board names are unique and nothing
   truncates between them, so name a board after the test's own people.
+
+## Checklists, files, comments and live updates
+- `tasks.touch(task)` whenever something beside the task changes: a comment,
+  a ticked item, a file. `/api/updates` compares `tasks.updated_at` and
+  nothing else, so a card goes stale the moment one of them forgets.
+- `updated_at` is stamped by `clock_timestamp()`, never `now()`, which is
+  the time the transaction began. The `/api/updates` cursor is read from
+  the same clock and is opaque: hand it back unchanged.
+- `live.js` holds one poller per page. The frame starts it; a board or a
+  task adds owners. An owner that is holding unsent text returns `false`
+  and is asked again on the next tick — never redraw over someone's typing.
+- The checklist, files and comments are drawn by the browser from the API's
+  JSON, through `textContent` only. The server still renders them on first
+  paint, so a task reads with no JavaScript.
+- `app/services/filetypes.py` decides what a file is by sniffing the first
+  512 bytes as well as reading the extension. SVG and HTML are refused.
+- A storage key is never sent to a browser. A file is `/attachments/<id>`,
+  which checks who is asking and then signs a link lasting five minutes.
+- `app/services/permissions.py` holds `can_tick_checklist`, `can_upload`,
+  `can_comment` and `can_manage_checklist`. Templates ask those, never the
+  role directly.
