@@ -1,0 +1,42 @@
+[project]
+name = "astra-tasks"
+version = "1.0.0"
+description = "A task board for a team that works in shifts."
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations/versions", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import sorting
+    "B",    # bugbear
+    "C4",   # comprehensions
+    "UP",   # pyupgrade
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+]
+ignore = [
+    "B008",    # Flask and Click idioms call functions in defaults
+    "UP007",   # Optional[...] is clearer in SQLAlchemy Mapped[] annotations
+    "UP045",
+    "RUF012",  # Flask/SQLAlchemy class attributes are not ClassVar
+]
+
+[tool.ruff.lint.per-file-ignores]
+"app/__init__.py" = ["E402"]   # models are imported late, on purpose
+"wsgi.py" = ["E402"]           # .env must load before the app is built
+"tests/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "browser: Playwright browser tests (specification section 14, tests 24 to 27)",
+]
+filterwarnings = ["error::DeprecationWarning:app.*"]

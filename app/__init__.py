@@ -1,0 +1,137 @@
+"""Application factory (specification section 2 and 13)."""
+
+from __future__ import annotations
+
+import logging
+import secrets
+
+from flask import Flask, g
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from app.config import Config, ConfigError
+from app.extensions import csrf, db, limiter, login_manager, migrate
+
+__all__ = ["ConfigError", "create_app"]
+
+
+def create_app(overrides: dict | None = None) -> Flask:
+    """Build and configure the Flask application."""
+    app = Flask(__name__, instance_relative_config=False)
+
+    config = Config(overrides)
+    app.config.from_object(config)
+    app.config["CONFIG_OBJECT"] = config
+
+    _configure_logging(app)
+    _configure_proxy(app, config)
+    _init_extensions(app, config)
+    _register_blueprints(app)
+    _register_security_headers(app)
+    _register_cli(app)
+
+    return app
+
+
+def _configure_logging(app: Flask) -> None:
+    level = logging.DEBUG if app.config.get("DEBUG") else logging.INFO
+    logging.basicConfig(
+        level=level,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    app.logger.setLevel(level)
+
+
+def _configure_proxy(app: Flask, config: Config) -> None:
+    """Trust exactly as many proxies as actually sit in front of the app.
+
+    Section 15 warns against trusting forwarded headers blindly: with a count
+    of zero the headers are ignored entirely.
+    """
+    count = config.TRUSTED_PROXY_COUNT
+    if count > 0:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app, x_for=count, x_proto=count, x_host=count, x_port=count
+        )
+
+
+def _init_extensions(app: Flask, config: Config) -> None:
+    db.init_app(app)
+    migrate.init_app(app, db, directory="migrations")
+    csrf.init_app(app)
+
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.session_protection = "strong"
+
+    # Decision D5: Flask-Limiter counts per process (memory storage), which
+    # section 12 allows. Login attempts are counted in PostgreSQL instead, in
+    # app/services/login_attempts.py, so they are shared and survive a restart.
+    app.config.setdefault("RATELIMIT_STORAGE_URI", "memory://")
+    app.config.setdefault("RATELIMIT_HEADERS_ENABLED", True)
+    limiter.init_app(app)
+
+    # Import models so Alembic's autogenerate and `db.metadata` see every
+    # table. Imported for the side effect only.
+    from app import models  # noqa: F401
+
+
+def _register_blueprints(app: Flask) -> None:
+    from app.health import bp as health_bp
+
+    app.register_blueprint(health_bp)
+
+    # Health endpoints are infrastructure, not user actions: CSRF and rate
+    # limiting would only make the platform's probes fail.
+    csrf.exempt(health_bp)
+    limiter.exempt(health_bp)
+
+
+def _register_security_headers(app: Flask) -> None:
+    """Section 12: CSP with nonces, HSTS, nosniff, referrer policy, framing."""
+
+    @app.before_request
+    def _make_csp_nonce() -> None:
+        g.csp_nonce = secrets.token_urlsafe(16)
+
+    @app.context_processor
+    def _expose_nonce() -> dict:
+        return {"csp_nonce": getattr(g, "csp_nonce", "")}
+
+    @app.after_request
+    def _set_headers(response):
+        nonce = getattr(g, "csp_nonce", "")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "; ".join(
+                [
+                    "default-src 'self'",
+                    f"script-src 'self' 'nonce-{nonce}'",
+                    f"style-src 'self' 'nonce-{nonce}'",
+                    "img-src 'self' data:",
+                    "font-src 'self'",
+                    "connect-src 'self'",
+                    "form-action 'self'",
+                    "frame-ancestors 'none'",
+                    "base-uri 'none'",
+                    "object-src 'none'",
+                ]
+            ),
+        )
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault(
+            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+        )
+        if app.config.get("CONFIG_OBJECT") and app.config["CONFIG_OBJECT"].is_production:
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains; preload",
+            )
+        return response
+
+
+def _register_cli(app: Flask) -> None:
+    from app.cli import register_cli
+
+    register_cli(app)

@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  # Section 2: tests need PostgreSQL. SQLite is never used.
+  DATABASE_URL: postgresql+psycopg://astra:astra@localhost:5432/astra_tasks
+  TEST_DATABASE_URL: postgresql+psycopg://astra:astra@localhost:5432/astra_tasks_test
+  APP_ENV: testing
+  SECRET_KEY: ci-only-not-secret
+  APP_BASE_URL: http://localhost:5000
+  STORAGE_BACKEND: local
+  OFF_SHIFT_LIMIT_HOURS: "4"
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: Tests and migrations
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: astra
+          POSTGRES_PASSWORD: astra
+          POSTGRES_DB: astra_tasks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U astra -d astra_tasks"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Create the test database
+        run: PGPASSWORD=astra psql -h localhost -U astra -d astra_tasks -c 'CREATE DATABASE astra_tasks_test OWNER astra;'
+
+      - name: Migrate from an empty database
+        run: flask --app wsgi db upgrade
+
+      - name: Models and migrations must match
+        # Fails if a model change has no migration behind it.
+        run: flask --app wsgi db check
+
+      - name: Tests
+        run: pytest -q
+
+  summary:
+    name: CI passed
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    if: always()
+    steps:
+      - name: Fail if any job failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "All checks passed."

@@ -1,0 +1,21 @@
+# Local PostgreSQL only. Production uses a DigitalOcean managed cluster.
+services:
+  db:
+    image: postgres:18
+    container_name: astra-tasks-db
+    environment:
+      POSTGRES_USER: astra
+      POSTGRES_PASSWORD: astra
+      POSTGRES_DB: astra_tasks
+    ports:
+      - "5432:5432"
+    volumes:
+      - astra-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U astra -d astra_tasks"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  astra-db-data:
