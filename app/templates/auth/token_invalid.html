@@ -1,0 +1,15 @@
+{% extends "auth/base.html" %}
+{% block title %}Link not usable · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>This link cannot be used</h1>
+  <p>
+    {% if kind == 'invite' %}
+      Invite links last 7 days and work once.
+    {% else %}
+      Password reset links last 1 hour and work once.
+    {% endif %}
+    Ask an admin for a new one.
+  </p>
+  <p><a class="button button--full" href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endblock %}

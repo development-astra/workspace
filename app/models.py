@@ -595,6 +595,31 @@ class Notification(PrimaryKey, Timestamps, db.Model):
     )
 
 
+class LoginAttempt(PrimaryKey, db.Model):
+    """A failed sign-in, counted by account and by address (section 12).
+
+    Not part of section 5: section 12 asks for login counts in PostgreSQL and
+    Flask-Limiter has no PostgreSQL backend, so they are counted here
+    (docs/DECISIONS.md, D5). `created_at` is set by the caller rather than the
+    database, so tests can control time the way section 4.11 requires.
+    """
+
+    __tablename__ = "login_attempts"
+
+    scope: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: An email address, or a client address. Never shown to anyone.
+    scope_key: Mapped[str] = mapped_column(String(254), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("scope IN ('account', 'address')", name="ck_login_attempts_scope"),
+        Index("ix_login_attempts_scope_key_created_at", "scope", "scope_key", "created_at"),
+        Index("ix_login_attempts_created_at", "created_at"),
+    )
+
+
 class TaskEvent(PrimaryKey, Timestamps, db.Model):
     """Append-only history. Never edited (section 5)."""
 

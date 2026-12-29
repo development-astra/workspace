@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>Settings</h1>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="notice notice--{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <form method="post" novalidate class="card stack form--person">
+    <h2>Your profile</h2>
+    {{ form.csrf_token }}
+
+    <div class="field">
+      {{ form.name.label }}
+      {{ form.name(class="input", autocomplete="name") }}
+      <div class="field__error">{% for m in form.name.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      <label for="email-readonly">Email</label>
+      <input id="email-readonly" class="input" type="text" value="{{ user.email }}" readonly
+             aria-describedby="email-note">
+      <p id="email-note" class="field__help text-small">An admin changes this.</p>
+    </div>
+
+    <div class="field">
+      {{ form.timezone.label }}
+      {{ form.timezone(class="input", list="timezones", autocomplete="off") }}
+      <datalist id="timezones">
+        {% for zone in timezones %}<option value="{{ zone }}">{{ zone }}</option>{% endfor %}
+      </datalist>
+      <p class="field__help text-small">Your shifts and handover times follow this.</p>
+      <div class="field__error">{% for m in form.timezone.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      {{ form.theme.label }}
+      {{ form.theme(class="input") }}
+      <p class="field__help text-small">Auto follows your device.</p>
+    </div>
+
+    <div class="form__actions">
+      <button class="button button--primary" type="submit">Save</button>
+    </div>
+  </form>
+
+  <div class="card stack">
+    <h2>Your shifts</h2>
+    {% if user.shifts %}
+      <ul>
+        {% for shift in user.shifts|sort(attribute='weekday,start_time') %}
+          <li>{{ describe_shift(shift) }}</li>
+        {% endfor %}
+      </ul>
+      <p class="text-small text-muted">An admin sets these.</p>
+    {% else %}
+      <p class="text-muted">No shifts set.</p>
+    {% endif %}
+  </div>
+
+  <div class="card stack">
+    <h2>Password</h2>
+    <p class="text-muted">At least 12 characters, and not a common one.</p>
+    <p><a class="button" href="{{ url_for('settings.password') }}">Change password</a></p>
+  </div>
+
+  {% if show_admin_links %}
+    <div class="card stack">
+      <h2>Administration</h2>
+      <p><a class="button" href="{{ url_for('people.index') }}">People</a></p>
+    </div>
+  {% endif %}
+
+  <div class="card stack">
+    <h2>Sign out</h2>
+    <p class="text-muted">This ends your session on every device.</p>
+    <p><a class="button" href="{{ url_for('auth.logout') }}">Sign out</a></p>
+  </div>
+{% endblock %}

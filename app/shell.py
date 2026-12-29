@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from flask import Blueprint, render_template, request
-from flask_login import current_user
+from flask_login import current_user, login_required
 
 from app.services.theme import THEME_COOKIE, theme_for_request
 
@@ -73,15 +73,6 @@ PLACEHOLDERS: tuple[Placeholder, ...] = (
         icon="bell",
     ),
     Placeholder(
-        endpoint="settings",
-        title="Settings",
-        step=3,
-        message="Your profile, password and appearance.",
-        icon="settings",
-        nav=False,
-        footer=True,
-    ),
-    Placeholder(
         endpoint="help",
         title="Help",
         step=9,
@@ -95,18 +86,32 @@ PLACEHOLDERS: tuple[Placeholder, ...] = (
 BY_ENDPOINT = {placeholder.endpoint: placeholder for placeholder in PLACEHOLDERS}
 
 
-def _nav(active_endpoint: str, *, footer: bool) -> list[NavItem]:
+#: The sidebar, in the order section 7.1 gives.
+MAIN_NAV = (
+    ("shell.home", "Dashboard", "layout-dashboard"),
+    ("shell.boards", "Boards", "kanban"),
+    ("shell.handovers", "Handovers", "arrow-left-right"),
+    ("shell.notifications", "Notifications", "bell"),
+)
+
+FOOTER_NAV = (
+    ("settings.profile", "Settings", "settings"),
+    ("shell.help", "Help", "circle-question-mark"),
+)
+
+
+def _nav(active_endpoint: str, items) -> list[NavItem]:
     from flask import url_for
 
     return [
         NavItem(
-            label=placeholder.title,
-            href=url_for(f"shell.{placeholder.endpoint}"),
-            icon=placeholder.icon,
-            active=placeholder.endpoint == active_endpoint,
+            label=label,
+            href=url_for(endpoint),
+            icon=glyph,
+            active=endpoint == active_endpoint
+            or (endpoint.startswith("settings.") and active_endpoint.startswith("settings.")),
         )
-        for placeholder in PLACEHOLDERS
-        if (placeholder.footer if footer else placeholder.nav)
+        for endpoint, label, glyph in items
     ]
 
 
@@ -124,14 +129,14 @@ def frame_context() -> dict:
         # before anything is painted (section 8.5).
         resolved = "light"
 
-    active = (request.endpoint or "").removeprefix("shell.")
+    active = request.endpoint or ""
 
     return {
         "app_name": APP_NAME,
         "theme_choice": choice,
         "resolved_theme": resolved,
-        "nav_items": _nav(active, footer=False),
-        "nav_footer_items": _nav(active, footer=True),
+        "nav_items": _nav(active, MAIN_NAV),
+        "nav_footer_items": _nav(active, FOOTER_NAV),
         "current_user_is_admin": bool(
             getattr(current_user, "is_authenticated", False)
             and getattr(current_user, "is_admin", False)
@@ -144,34 +149,30 @@ def _render(placeholder: Placeholder):
 
 
 @bp.get("/")
+@login_required
 def home():
     return _render(BY_ENDPOINT["home"])
 
 
 @bp.get("/boards")
+@login_required
 def boards():
     return _render(BY_ENDPOINT["boards"])
 
 
 @bp.get("/handovers")
+@login_required
 def handovers():
     return _render(BY_ENDPOINT["handovers"])
 
 
 @bp.get("/notifications")
+@login_required
 def notifications():
     return _render(BY_ENDPOINT["notifications"])
 
 
-@bp.get("/settings")
-def settings():
-    return _render(BY_ENDPOINT["settings"])
-
-
-@bp.get("/help")
+@bp.get("/help", endpoint="help")
+@login_required
 def help_page():
     return _render(BY_ENDPOINT["help"])
-
-
-# The endpoint name must match the placeholder key used for navigation.
-bp.add_url_rule("/help", endpoint="help", view_func=help_page)

@@ -149,3 +149,106 @@ There are three choices, so a two-state switch cannot represent them. Each
 option is a `role="radio"` with its own text label and `aria-checked`, and the
 selected one is filled and bordered rather than merely tinted, so the state is
 never carried by colour alone (section 8.6).
+
+## Step 3 — login, invites, people, shifts, first admin
+
+### D15. A `login_attempts` table, outside section 5
+
+Section 12 asks for login attempts to be counted in PostgreSQL by IP and by
+account (see D5). Section 5 defines no table for it, so one was added in its
+own migration: `scope` (`account` or `address`), `scope_key`, `created_at`.
+
+Two limits, both over a 15-minute window: five failures per account, twenty per
+address. The account limit is the tighter one, because it is what stops someone
+working through a password list against one person; an address is shared by a
+whole office, so its limit is looser. A correct sign-in clears the account's
+failures but not the address's, so one person signing in cannot erase the
+evidence of a sweep.
+
+The check runs before the password is verified, so a held account costs an
+attacker a request rather than an Argon2 verification. `created_at` is passed in
+rather than defaulted by the database, so tests control time.
+
+### D16. Special-use email domains are accepted
+
+`email_validator` rejects addresses in reserved domains such as `.local` and
+`.test`. Version 1 sends no email (assumption A9): an address identifies a
+person and becomes a `mailto:` link on a handover note. An installation on a
+company intranet could legitimately use `name@company.local`, and refusing it
+would lock someone out for no benefit. `app/services/emails.py` therefore
+validates the form of the address and normalises it to lower case (section 5),
+without judging the domain.
+
+### D17. Invite and reset tokens are hashed with SHA-256, not Argon2
+
+Section 12 says to store only hashes of invite and reset tokens. These are 32
+bytes from `secrets.token_urlsafe`, not guessable secrets, so stretching them
+buys nothing and would make every click of a link expensive. What matters — the
+database never holding a usable value — is met by a plain SHA-256. Passwords
+still use Argon2id, as section 12 requires.
+
+Issuing a token spends any unused token of the same kind, so an older link
+someone still holds stops working. Deactivating a person spends their unused
+tokens too, so an invite already sent cannot be used to walk back in.
+
+### D18. Common passwords are matched after being undecorated
+
+Section 12 requires common passwords to be rejected. The 10,000 most common are
+bundled in `app/data/common-passwords.txt` from SecLists (MIT).
+
+A plain membership test would be nearly useless: `password` fails the
+twelve-character rule anyway, while `P@ssw0rd!2026` passes both tests and is no
+better. A candidate is therefore reduced before comparison — lower-cased,
+decoration stripped from both ends, then common character substitutions undone,
+in that order. Undoing substitutions first turns the `0` of a year into an `o`
+and defeats the trimming.
+
+A long passphrase that merely contains a common word, such as "my password is a
+herd of elephants", is accepted: only the whole candidate reduced to its base is
+compared. Passwords that are all digits, one repeated character or a run up the
+alphabet are rejected as well, and so are those containing the person's own name
+or email.
+
+### D19. Step 3 signs out only the simple case
+
+Section 4.5's "Before you go" page collects a handover note for every open work
+session. Work sessions arrive with the handover service in step 5, and the
+logout page is built in step 6, as section 16 orders. Step 3's logout does what
+it can already do correctly: raise `auth_version`, clear the session and sign
+the person out everywhere (assumption A5). The page is a plain confirmation,
+and the POST rule from section 12 is already enforced.
+
+### D20. Settings points at the profile; there is no bare settings page
+
+Section 6 lists `/settings/profile`, `/settings/people` and `/settings/labels`,
+but no `/settings`. The sidebar's Settings item therefore opens the profile,
+which links on to People for admins. `/settings` redirects there rather than
+404ing, since people will type it.
+
+### D21. Every screen inside the frame needs a sign-in
+
+Section 3 gives no permissions to anyone who is not signed in, and section 12
+protects the session. The frame's screens are therefore all behind
+`login_required`. Only the login page, the invite and reset pages, and the two
+health endpoints answer a visitor.
+
+### D22. Tests clear Flask-Login's cached user before each request
+
+Not a product decision, but a trap worth recording.
+
+Flask-Login caches the signed-in user on `g`, which belongs to the application
+context. A real server pushes a fresh application context per request, so the
+cache never outlives one request. The test fixtures hold one application context
+open for a whole test so `db_session` stays usable in the test body, and Flask
+reuses an existing application context rather than pushing another — so the
+cached user survived from one request to the next.
+
+The effect was silent and serious: a test that signed in as a member and then as
+an admin was still the member for every later request, and permission tests
+passed for the wrong reason. `tests/conftest.py` now clears the cache at the
+start of each request, which restores what a real server does. The application
+is unaffected.
+
+The browser fixtures had the matching problem from the other end: one shared
+signed-in user carried profile changes, such as choosing Night, from one test
+into the next. Each browser test now gets its own people.

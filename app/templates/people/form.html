@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ heading }}</h1>
+
+  <form method="post" novalidate class="card stack form--person">
+    {{ form.csrf_token }}
+
+    <div class="field">
+      {{ form.name.label }}
+      {{ form.name(class="input", autocomplete="name") }}
+      <div class="field__error">{% for m in form.name.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      {{ form.email.label }}
+      {{ form.email(class="input", autocomplete="email", inputmode="email") }}
+      <div class="field__error">{% for m in form.email.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      {{ form.whatsapp.label }}
+      {{ form.whatsapp(class="input", inputmode="tel", placeholder="+15550100123",
+                       **{'aria-describedby': 'whatsapp-help'}) }}
+      <p id="whatsapp-help" class="field__help text-small">
+        Include the country code. It is shown on a handover note when someone
+        leaves without one, so the next person can reach them.
+      </p>
+      <div class="field__error">{% for m in form.whatsapp.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      {{ form.role.label }}
+      {{ form.role(class="input") }}
+      <p class="field__help text-small">Admins manage tasks and are not assigned to them.</p>
+      <div class="field__error">{% for m in form.role.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <div class="field">
+      {{ form.timezone.label }}
+      {{ form.timezone(class="input", list="timezones", autocomplete="off") }}
+      <datalist id="timezones">
+        {% for value, label in timezones %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </datalist>
+      <p class="field__help text-small">
+        Shifts are written in this time zone, and handovers happen by it.
+      </p>
+      <div class="field__error">{% for m in form.timezone.errors %}<p>{{ m }}</p>{% endfor %}</div>
+    </div>
+
+    <fieldset class="fieldset">
+      <legend>Weekly shifts</legend>
+      <p class="field__help text-small">
+        Members need at least one. A day can have more than one, and a shift
+        ending at or before it starts finishes the next day.
+      </p>
+
+      <div class="field__error">{% for m in form.shifts.errors %}<p>{{ m }}</p>{% endfor %}</div>
+
+      <ol class="shift-list" data-shift-list>
+        {% for entry in form.shifts %}
+          <li class="shift-row">
+            {{ entry.weekday(class="input", **{'aria-label': 'Day'}) }}
+            {{ entry.start_time(class="input", **{'aria-label': 'Starts'}) }}
+            <span aria-hidden="true">to</span>
+            {{ entry.end_time(class="input", **{'aria-label': 'Ends'}) }}
+            <button class="icon-button" type="button" data-remove-shift
+                    aria-label="Remove this shift">{{ icon('x', size=18) }}</button>
+          </li>
+        {% endfor %}
+      </ol>
+
+      <button class="button" type="button" data-add-shift>
+        {{ icon('plus', size=18) }}<span>Add a shift</span>
+      </button>
+    </fieldset>
+
+    <div class="form__actions">
+      <button class="button button--primary" type="submit">
+        {{ 'Save changes' if person else 'Add person' }}
+      </button>
+      <a class="button" href="{{ url_for('people.index') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initShiftList } from "{{ url_for('static', filename='js/shifts.js') }}";
+    initShiftList();
+  </script>
+{% endblock %}

@@ -27,6 +27,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     _init_extensions(app, config)
     _register_blueprints(app)
     _register_icons(app)
+    _register_template_helpers(app)
     _register_security_headers(app)
     _register_cli(app)
 
@@ -81,10 +82,16 @@ def _init_extensions(app: Flask, config: Config) -> None:
 
 
 def _register_blueprints(app: Flask) -> None:
+    from app.auth.routes import bp as auth_bp
     from app.health import bp as health_bp
+    from app.people import bp as people_bp
+    from app.settings import bp as settings_bp
     from app.shell import bp as shell_bp
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(people_bp)
+    app.register_blueprint(settings_bp)
     app.register_blueprint(shell_bp)
 
     # Health endpoints are infrastructure, not user actions: CSRF and rate
@@ -97,6 +104,21 @@ def _register_icons(app: Flask) -> None:
     from app.icons import register_icons
 
     register_icons(app)
+
+
+def _register_template_helpers(app: Flask) -> None:
+    from flask_wtf.csrf import generate_csrf
+    from markupsafe import Markup
+
+    def csrf_field() -> Markup:
+        """The hidden CSRF input, for forms that are not WTForms.
+
+        Section 12: CSRF protection on every change, including login and
+        logout.
+        """
+        return Markup(f'<input type="hidden" name="csrf_token" value="{generate_csrf()}">')
+
+    app.jinja_env.globals["csrf_field"] = csrf_field
 
 
 def _register_security_headers(app: Flask) -> None:

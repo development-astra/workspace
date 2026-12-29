@@ -76,9 +76,11 @@ a:hover { text-decoration-color: currentColor; }
   color: var(--text);
   font-size: var(--text-body);
   font-weight: var(--weight-semibold);
+  text-decoration: none;
   cursor: pointer;
-  transition: background var(--motion-fast) var(--ease),
-              border-color var(--motion-fast) var(--ease);
+  transition:
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
 }
 .button:hover:not(:disabled) { background: var(--surface-2); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -186,4 +188,112 @@ a:hover { text-decoration-color: currentColor; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---- Forms ------------------------------------------------------------- */
+
+.stack { display: grid; gap: var(--space-4); }
+
+.field { display: grid; gap: var(--space-1); }
+.field label { font-weight: var(--weight-semibold); font-size: var(--text-small); }
+.field__help { color: var(--muted); margin: 0; }
+.field__error { color: var(--danger); font-size: var(--text-small); }
+.field__error:empty { display: none; }
+.field__error p { margin: 0; }
+
+.field--checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+}
+.field--checkbox input { width: 18px; height: 18px; }
+
+.fieldset {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.fieldset legend { padding: 0 var(--space-2); font-weight: var(--weight-semibold); }
+
+.form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.form--person { max-width: 560px; }
+
+.shift-list { display: grid; gap: var(--space-2); }
+.shift-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+@media (max-width: 640px) {
+  .shift-row { grid-template-columns: 1fr 1fr; }
+  .shift-row > span { display: none; }
+}
+
+.copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+
+/* ---- Page furniture ---------------------------------------------------- */
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.notice--error { border-left-color: var(--danger); color: var(--danger); }
+.notice--success { border-left-color: var(--success); }
+.notice--info { border-left-color: var(--focus); }
+
+.pill {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+.pill--accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.pill--muted { color: var(--muted); }
+
+.button--small { min-height: 36px; padding: var(--space-1) var(--space-3); font-size: var(--text-small); }
+
+/* ---- Tables ------------------------------------------------------------ */
+
+.table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.table th, .table td {
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.table thead th { font-size: var(--text-small); color: var(--muted); font-weight: var(--weight-semibold); }
+.table tbody th { font-weight: var(--weight-semibold); }
+.table tbody th span { display: block; font-weight: var(--weight-regular); }
+.table__actions { white-space: nowrap; }
+.table__actions .actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.table tr.is-inactive { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .table, .table tbody, .table tr, .table td, .table th { display: block; }
+  .table thead { display: none; }
+  .table tr { border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: var(--space-3); }
+  .table td, .table th { border-bottom: 0; }
 }

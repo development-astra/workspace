@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}People · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>People</h1>
+    <a class="button button--primary" href="{{ url_for('people.new') }}">
+      {{ icon('plus', size=18) }}<span>Add a person</span>
+    </a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="notice notice--{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  {% if not people %}
+    <div class="empty-state card">
+      {{ icon('user', size=32) }}
+      <h2>Nobody here yet</h2>
+      <p>Add your first team member to get started.</p>
+    </div>
+  {% else %}
+    <table class="table">
+      <caption class="visually-hidden">Everyone in this installation</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Role</th>
+          <th scope="col">Time zone</th>
+          <th scope="col">Shifts</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for person in people %}
+          <tr{% if not person.is_active %} class="is-inactive"{% endif %}>
+            <th scope="row">
+              <a href="{{ url_for('people.edit', person_id=person.id) }}">{{ person.name }}</a>
+              <span class="text-small text-muted">{{ person.email }}</span>
+            </th>
+            <td>{{ 'Admin' if person.is_admin else 'Member' }}</td>
+            <td class="text-small">{{ person.timezone }}</td>
+            <td class="text-small">
+              {% if person.shifts %}
+                <ul>
+                  {% for shift in person.shifts|sort(attribute='weekday,start_time') %}
+                    <li>{{ describe_shift(shift) }}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <span class="text-muted">None</span>
+              {% endif %}
+            </td>
+            <td>
+              {# Status never by colour alone (section 8.6). #}
+              {% if not person.is_active %}
+                <span class="pill pill--muted">Deactivated</span>
+              {% elif person.password_hash is none %}
+                <span class="pill pill--accent">Invited</span>
+              {% else %}
+                <span class="pill">Active</span>
+              {% endif %}
+            </td>
+            <td class="table__actions">
+              <div class="actions">
+              {% if person.is_active %}
+                <form method="post" action="{{ url_for('people.reset_link', person_id=person.id) }}">
+                  {{ csrf_field() }}
+                  <button class="button button--small" type="submit">
+                    {{ 'New invite link' if person.password_hash is none else 'Reset link' }}
+                  </button>
+                </form>
+                <form method="post" action="{{ url_for('people.deactivate', person_id=person.id) }}">
+                  {{ csrf_field() }}
+                  <button class="button button--small" type="submit">Deactivate</button>
+                </form>
+              {% else %}
+                <form method="post" action="{{ url_for('people.reactivate', person_id=person.id) }}">
+                  {{ csrf_field() }}
+                  <button class="button button--small" type="submit">Reactivate</button>
+                </form>
+              {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}

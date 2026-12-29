@@ -1,0 +1,44 @@
+{% extends "auth/base.html" %}
+{% block title %}Sign in · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>Sign in</h1>
+
+  {% if error %}
+    {# Section 12: the same message whether or not the email exists. #}
+    <p class="notice notice--error" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {{ form.csrf_token }}
+
+    <div class="field">
+      {{ form.email.label }}
+      {{ form.email(class="input", autocomplete="username", autofocus=true,
+                    inputmode="email", **{'aria-describedby': 'email-error'}) }}
+      <div id="email-error" class="field__error">
+        {% for message in form.email.errors %}<p>{{ message }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="field">
+      {{ form.password.label }}
+      {{ form.password(class="input", autocomplete="current-password",
+                       **{'aria-describedby': 'password-error'}) }}
+      <div id="password-error" class="field__error">
+        {% for message in form.password.errors %}<p>{{ message }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <label class="field field--checkbox">
+      {{ form.remember() }}
+      <span>{{ form.remember.label.text }}</span>
+    </label>
+
+    <button class="button button--primary button--full" type="submit">Sign in</button>
+  </form>
+
+  <p class="text-small text-muted auth-card__hint">
+    Forgotten your password? Ask an admin for a new link.
+  </p>
+{% endblock %}

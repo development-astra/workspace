@@ -54,27 +54,69 @@ def live_server(app):
 
 
 @pytest.fixture()
-def page_at(live_server, browser):
-    """Open a page with a chosen colour scheme and viewport."""
+def browser_people(app, request):
+    """A member and an admin for this test, with addresses nobody else uses.
+
+    One shared pair would leak state between tests: choosing Night saves the
+    choice on the profile (section 8.5), and the next test would inherit it.
+    """
+    from app.extensions import db
+    from tests.factories import DEFAULT_PASSWORD, make_admin, make_member
+
+    unique = abs(hash(request.node.nodeid)) % 10**9
+
+    with app.app_context():
+        member = make_member(email=f"browser-member-{unique}@example.test", name="Browser Member")
+        admin = make_admin(email=f"browser-admin-{unique}@example.test", name="Browser Admin")
+        db.session.commit()
+        people = {
+            "member": {"email": member.email, "password": DEFAULT_PASSWORD},
+            "admin": {"email": admin.email, "password": DEFAULT_PASSWORD},
+        }
+
+    return people
+
+
+@pytest.fixture()
+def page_at(live_server, browser, browser_people):
+    """Open a page with a chosen colour scheme, viewport and signed-in user.
+
+    Everything inside the frame needs a sign-in, so this signs in first unless
+    a test asks for a visitor. The sign-in goes through the real login form,
+    posted from the browser context, so the session cookie is the real one.
+    """
     contexts = []
 
-    def _open(path="/", *, color_scheme="light", viewport=None, theme_cookie=None):
+    def _open(
+        path="/",
+        *,
+        color_scheme="light",
+        viewport=None,
+        theme_cookie=None,
+        sign_in_as="member",
+    ):
         context = browser.new_context(
             color_scheme=color_scheme,
             viewport=viewport or {"width": 1440, "height": 900},
             base_url=live_server,
         )
+        contexts.append(context)
+
+        if sign_in_as:
+            response = context.request.post(
+                f"{live_server}/login",
+                form=browser_people[sign_in_as],
+                max_redirects=0,
+            )
+            assert response.status in (302, 303), (
+                f"Signing in as {sign_in_as} failed with {response.status}"
+            )
+
         if theme_cookie:
             context.add_cookies(
-                [
-                    {
-                        "name": "astra_theme",
-                        "value": theme_cookie,
-                        "url": live_server,
-                    }
-                ]
+                [{"name": "astra_theme", "value": theme_cookie, "url": live_server}]
             )
-        contexts.append(context)
+
         page = context.new_page()
         page.goto(path, wait_until="networkidle")
         return page

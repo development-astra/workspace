@@ -48,16 +48,19 @@ export function setTheme(theme) {
   writeCookie(next);
   apply(next);
 
-  // Persist to the profile once there is somewhere to persist it to. The
-  // endpoint arrives with the profile screen in step 3; until then the cookie
-  // alone carries the choice.
-  const form = document.querySelector('[data-theme-form]');
-  if (form) {
+  // Save it on the profile too, when somebody is signed in (section 8.5).
+  // The cookie already holds the choice, so a failure here changes nothing
+  // the person can see.
+  const control = document.querySelector('[data-theme-endpoint]');
+  if (control) {
     const body = new FormData();
     body.append('theme', next);
-    body.append('csrf_token', form.dataset.csrfToken || '');
-    fetch(form.dataset.themeForm, { method: 'POST', body, credentials: 'same-origin' })
-      .catch(() => { /* the cookie already holds the choice */ });
+    body.append('csrf_token', control.dataset.csrfToken || '');
+    fetch(control.dataset.themeEndpoint, {
+      method: 'POST',
+      body,
+      credentials: 'same-origin',
+    }).catch(() => {});
   }
   return next;
 }

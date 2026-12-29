@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign out · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>Sign out</h1>
+
+  <div class="card stack">
+    <p>
+      Signing out ends your session on every device, so a task cannot stay
+      active on a tablet you left behind.
+    </p>
+
+    {#
+      Section 4.5's "Before you go" page, which collects a handover note for
+      each open work session, arrives in step 6 with the handover service.
+    #}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      {{ csrf_field() }}
+      <button class="button button--primary" type="submit">Sign out</button>
+      <a class="button" href="{{ url_for('shell.home') }}">Stay signed in</a>
+    </form>
+  </div>
+{% endblock %}

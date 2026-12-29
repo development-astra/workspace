@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ heading }}</h1>
+
+  <div class="card stack">
+    {# Assumption A9: the app sends no email; the admin passes the link on. #}
+    <p>
+      Send this link to {{ invite.user.name }}, for example on WhatsApp. It
+      works once, and expires {{ invite.expires_at.strftime('%d %B %Y at %H:%M') }} UTC.
+    </p>
+
+    <div class="copy-row">
+      <label class="visually-hidden" for="invite-link">Invite link</label>
+      <input id="invite-link" class="input" type="text" readonly
+             value="{{ invite.url }}" data-copy-source>
+      <button class="button button--primary" type="button"
+              data-copy-button data-copy-for="invite-link">Copy</button>
+    </div>
+
+    <p class="text-small text-muted">
+      This is the only time the link is shown. If it is lost, issue a new one
+      from the People list.
+    </p>
+
+    <p>
+      <a class="button" href="{{ url_for('people.index') }}">Back to People</a>
+    </p>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initCopyButtons } from "{{ url_for('static', filename='js/copy.js') }}";
+    initCopyButtons();
+  </script>
+{% endblock %}

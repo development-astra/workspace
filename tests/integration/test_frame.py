@@ -6,7 +6,36 @@ import re
 
 import pytest
 
-FRAME_PATHS = ["/", "/boards", "/handovers", "/notifications", "/settings", "/help"]
+FRAME_PATHS = ["/", "/boards", "/handovers", "/notifications", "/settings/profile", "/help"]
+
+
+@pytest.fixture()
+def client(app, db_session):
+    """Every screen inside the frame needs a sign-in."""
+    from tests.factories import DEFAULT_PASSWORD, make_member
+
+    member = make_member(email="frame@example.test")
+    db_session.commit()
+
+    signed_in_client = app.test_client()
+    response = signed_in_client.post(
+        "/login", data={"email": member.email, "password": DEFAULT_PASSWORD}
+    )
+    assert response.status_code == 302
+    return signed_in_client
+
+
+@pytest.fixture()
+def client_in_night_mode(app, db_session):
+    """A signed-in member whose profile says Night."""
+    from tests.factories import DEFAULT_PASSWORD, make_member
+
+    member = make_member(email="night@example.test", theme="dark")
+    db_session.commit()
+
+    signed_in_client = app.test_client()
+    signed_in_client.post("/login", data={"email": member.email, "password": DEFAULT_PASSWORD})
+    return signed_in_client
 
 
 @pytest.mark.parametrize("path", FRAME_PATHS)
@@ -47,13 +76,30 @@ class TestTheHeadScript:
     def test_the_theme_script_reads_the_cookie(self, client):
         assert b"astra_theme" in client.get("/").data
 
-    def test_the_server_renders_the_cookie_theme(self, client):
-        client.set_cookie("astra_theme", "dark")
-        assert b'data-theme="dark"' in client.get("/").data
+    def test_the_server_renders_the_chosen_theme(self, client_in_night_mode):
+        assert b'data-theme="dark"' in client_in_night_mode.get("/").data
+
+    def test_the_cookie_carries_the_theme_for_a_visitor(self, app):
+        """Nobody is signed in on the login page, so the cookie decides."""
+        visitor = app.test_client()
+        visitor.set_cookie("astra_theme", "dark")
+        assert b'data-theme="dark"' in visitor.get("/login").data
 
     def test_an_unknown_cookie_value_falls_back_to_auto(self, client):
         client.set_cookie("astra_theme", "sepia")
         assert b'data-theme-choice="auto"' in client.get("/").data
+
+    def test_the_profile_theme_wins_over_the_cookie(self, app, db_session):
+        """Section 8.5: saved on the profile and in a cookie."""
+        from tests.factories import DEFAULT_PASSWORD, make_member
+
+        member = make_member(email="dark@example.test", theme="dark")
+        db_session.commit()
+
+        signed_in_client = app.test_client()
+        signed_in_client.set_cookie("astra_theme", "light")
+        signed_in_client.post("/login", data={"email": member.email, "password": DEFAULT_PASSWORD})
+        assert b'data-theme="dark"' in signed_in_client.get("/").data
 
 
 class TestTheLogo:
@@ -69,9 +115,8 @@ class TestTheLogo:
         body = client.get("/").data.decode()
         assert 'src="/static/brand/astra-logo-day.png"' in body
 
-    def test_the_night_logo_is_served_in_night_mode(self, client):
-        client.set_cookie("astra_theme", "dark")
-        body = client.get("/").data.decode()
+    def test_the_night_logo_is_served_in_night_mode(self, client_in_night_mode):
+        body = client_in_night_mode.get("/").data.decode()
         assert 'src="/static/brand/astra-logo-night.png"' in body
 
     @pytest.mark.parametrize(
@@ -142,5 +187,13 @@ class TestNavigation:
         assert b'aria-current="page"' in client.get("/boards").data
 
     def test_members_never_see_the_new_task_button(self, client):
-        """Section 7.1: admins only. Nobody is signed in here."""
+        """Section 7.1: admins only."""
         assert b"New task" not in client.get("/").data
+
+    def test_signing_in_is_required(self, app):
+        """Nothing inside the frame is visible to a visitor."""
+        visitor = app.test_client()
+        for path in FRAME_PATHS:
+            response = visitor.get(path)
+            assert response.status_code == 302, path
+            assert "/login" in response.headers["Location"], path

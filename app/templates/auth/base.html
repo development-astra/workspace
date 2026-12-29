@@ -1,0 +1,54 @@
+{#
+  A frameless layout for signing in: there is no navigation to show yet.
+  The theme still applies, so the login page matches the person's choice
+  (section 8.5).
+#}
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ resolved_theme }}" data-theme-choice="{{ theme_choice }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <script nonce="{{ csp_nonce }}">
+    (function () {
+      var valid = ['light', 'dark', 'auto'];
+      var match = document.cookie.match(/(?:^|; )astra_theme=([^;]*)/);
+      var choice = match && valid.indexOf(match[1]) !== -1 ? match[1] : 'auto';
+      var resolved = choice;
+      if (choice === 'auto') {
+        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themeChoice = choice;
+    })();
+  </script>
+  <link rel="icon" href="{{ url_for('static', filename='brand/favicon.ico') }}" sizes="any">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body class="auth-page">
+  <main class="auth-card" id="main">
+    <img data-logo
+         data-logo-day="{{ url_for('static', filename='brand/astra-logo-day.png') }}"
+         data-logo-night="{{ url_for('static', filename='brand/astra-logo-night.png') }}"
+         src="{{ url_for('static', filename='brand/astra-logo-' ~ ('night' if resolved_theme == 'dark' else 'day') ~ '.png') }}"
+         alt="{{ app_name }}" class="auth-card__logo" width="107" height="44">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="notice notice--{{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initTheme } from "{{ url_for('static', filename='js/theme.js') }}";
+    initTheme();
+  </script>
+</body>
+</html>
