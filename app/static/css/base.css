@@ -1,0 +1,189 @@
+/* Reset, typography and shared controls — specification section 8.4 and 8.6. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p, figure, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+h1 { font-size: var(--text-page-title); font-weight: var(--weight-bold); letter-spacing: -0.01em; }
+h2 { font-size: var(--text-section-title); font-weight: var(--weight-semibold); }
+h3 { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
+small, .text-small { font-size: var(--text-small); }
+.text-muted { color: var(--muted); }
+
+a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+
+/* ---- Focus (8.6): always visible, never removed ----------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-2);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  transform: translateY(-200%);
+  transition: transform var(--motion-fast) var(--ease);
+}
+.skip-link:focus { transform: translateY(0); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Controls --------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease),
+              border-color var(--motion-fast) var(--ease);
+}
+.button:hover:not(:disabled) { background: var(--surface-2); }
+.button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.button--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+.button--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, var(--text));
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+}
+.icon-button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.icon-button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.input {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+}
+.input::placeholder { color: var(--muted); }
+.input:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+/* Gold draws attention: unread counts, "Ready for you", the current worker
+   (section 8.2). It always carries navy text, never white. */
+.badge--accent { background: var(--accent); color: var(--on-accent); }
+
+/* ---- Labels (8.3): always show their text ----------------------------- */
+
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+.label-chip--slate  { background: var(--label-slate-bg);  color: var(--label-slate-text); }
+.label-chip--blue   { background: var(--label-blue-bg);   color: var(--label-blue-text); }
+.label-chip--teal   { background: var(--label-teal-bg);   color: var(--label-teal-text); }
+.label-chip--green  { background: var(--label-green-bg);  color: var(--label-green-text); }
+.label-chip--olive  { background: var(--label-olive-bg);  color: var(--label-olive-text); }
+.label-chip--orange { background: var(--label-orange-bg); color: var(--label-orange-text); }
+.label-chip--red    { background: var(--label-red-bg);    color: var(--label-red-text); }
+.label-chip--plum   { background: var(--label-plum-bg);   color: var(--label-plum-text); }
+
+/* ---- Surfaces --------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state h2 { color: var(--text); }
+
+/* ---- Motion (8.4): off when the device asks ---------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,116 @@
+/* Design tokens — specification section 8.
+ *
+ * Navy and gold come from the logo. Navy leads in day mode, gold leads at
+ * night. Gold is never used for text on white: it is unreadable there.
+ */
+
+/* ---- Type (8.4) ------------------------------------------------------- */
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../fonts/manrope-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---- Day (8.2) -------------------------------------------------------- */
+
+:root {
+  --bg: #F6F6F3;        --surface: #FFFFFF;   --surface-2: #EEEEE9;
+  --text: #000326;      --muted: #565B73;     --border: #DCDCD4;
+  --primary: #000326;   --on-primary: #FFFFFF;
+  --accent: #FFC627;    --on-accent: #000326;
+  --focus: #2F4BD8;     --danger: #B42318;    --success: #176B45;
+
+  /* Labels (8.3). Each pair is at least 4.5:1; tests/unit/test_design_tokens.py
+     checks every one of them. */
+  --label-slate-bg: #E3E5EC;   --label-slate-text: #333A4F;
+  --label-blue-bg: #DBE7FB;    --label-blue-text: #1B4486;
+  --label-teal-bg: #D2ECE9;    --label-teal-text: #0E5750;
+  --label-green-bg: #DAEDDC;   --label-green-text: #1B5B28;
+  --label-olive-bg: #E6E9D1;   --label-olive-text: #474F15;
+  --label-orange-bg: #FAE5D1;  --label-orange-text: #853F08;
+  --label-red-bg: #F9DDDB;     --label-red-text: #912219;
+  --label-plum-bg: #EEDEEF;    --label-plum-text: #672970;
+
+  /* Type scale (8.4) */
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --text-page-title: 1.5rem;     /* 24px */
+  --text-section-title: 1.125rem;/* 18px */
+  --text-card-title: 0.9375rem;  /* 15px */
+  --text-body: 0.9375rem;        /* 15px */
+  --text-small: 0.8125rem;       /* 13px, the smallest allowed */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing: multiples of 4px (8.4) */
+  --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
+  --space-4: 1rem;    --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem;    --space-10: 2.5rem; --space-12: 3rem;
+
+  /* Shape (8.4) */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  /* One soft shadow: panel, menus, and a card being dragged (8.4) */
+  --shadow-soft: 0 8px 24px rgba(0, 3, 38, 0.12), 0 2px 6px rgba(0, 3, 38, 0.08);
+
+  /* Motion: 150–200ms, switched off under prefers-reduced-motion (8.4) */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+
+  /* Frame (7.1) */
+  --sidebar-width: 232px;
+  --sidebar-collapsed-width: 64px;
+  --topbar-height: 56px;
+  --bottombar-height: 60px;
+  --panel-width: 480px;
+
+  /* Touch targets are at least 44px (8.6) */
+  --touch-target: 44px;
+
+  color-scheme: light;
+}
+
+/* ---- Night (8.2) ------------------------------------------------------ */
+
+[data-theme="dark"] {
+  --bg: #070A1F;        --surface: #10142E;   --surface-2: #1A1F3D;
+  --text: #F4F4F0;      --muted: #A9AEC6;     --border: #2B3154;
+  --primary: #FFC627;   --on-primary: #000326;
+  --accent: #FFC627;    --on-accent: #000326;
+  --focus: #9DB0FF;     --danger: #FF9A8F;    --success: #7BD6A6;
+
+  --label-slate-bg: #262B40;   --label-slate-text: #C4C9DB;
+  --label-blue-bg: #1A2A4D;    --label-blue-text: #A3C2F6;
+  --label-teal-bg: #0F322E;    --label-teal-text: #81D7CC;
+  --label-green-bg: #14311B;   --label-green-text: #90D39C;
+  --label-olive-bg: #2A2E12;   --label-olive-text: #CCD480;
+  --label-orange-bg: #392310;  --label-orange-text: #F1B486;
+  --label-red-bg: #391917;     --label-red-text: #F3A79E;
+  --label-plum-bg: #2E1932;    --label-plum-text: #DEA9E4;
+
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
+}

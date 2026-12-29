@@ -1,0 +1,20 @@
+{#
+  Day, Night and Auto (section 8.5). A radio group rather than a toggle,
+  because there are three states and status is never carried by colour alone
+  (section 8.6): each option keeps its text label for screen readers.
+#}
+<div class="theme-control" role="radiogroup" aria-label="Appearance">
+  {% for option, label, glyph in [
+      ('light', 'Day', 'sun'),
+      ('dark', 'Night', 'moon'),
+      ('auto', 'Auto', 'monitor')] %}
+    <button class="theme-control__option{% if theme_choice == option %} is-selected{% endif %}"
+            type="button"
+            role="radio"
+            data-theme-option="{{ option }}"
+            aria-checked="{{ 'true' if theme_choice == option else 'false' }}">
+      {{ icon(glyph, size=16) }}
+      <span class="theme-control__label">{{ label }}</span>
+    </button>
+  {% endfor %}
+</div>

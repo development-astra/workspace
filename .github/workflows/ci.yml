@@ -67,6 +67,16 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
+
+      - name: Install the browser for the Playwright tests
+        run: python -m playwright install --with-deps chromium
+
       - name: Create the test database
         run: PGPASSWORD=astra psql -h localhost -U astra -d astra_tasks -c 'CREATE DATABASE astra_tasks_test OWNER astra;'
 

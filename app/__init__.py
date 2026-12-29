@@ -26,6 +26,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     _configure_proxy(app, config)
     _init_extensions(app, config)
     _register_blueprints(app)
+    _register_icons(app)
     _register_security_headers(app)
     _register_cli(app)
 
@@ -63,6 +64,10 @@ def _init_extensions(app: Flask, config: Config) -> None:
     login_manager.login_view = "auth.login"
     login_manager.session_protection = "strong"
 
+    from app.auth import register_auth
+
+    register_auth(app)
+
     # Decision D5: Flask-Limiter counts per process (memory storage), which
     # section 12 allows. Login attempts are counted in PostgreSQL instead, in
     # app/services/login_attempts.py, so they are shared and survive a restart.
@@ -77,13 +82,21 @@ def _init_extensions(app: Flask, config: Config) -> None:
 
 def _register_blueprints(app: Flask) -> None:
     from app.health import bp as health_bp
+    from app.shell import bp as shell_bp
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(shell_bp)
 
     # Health endpoints are infrastructure, not user actions: CSRF and rate
     # limiting would only make the platform's probes fail.
     csrf.exempt(health_bp)
     limiter.exempt(health_bp)
+
+
+def _register_icons(app: Flask) -> None:
+    from app.icons import register_icons
+
+    register_icons(app)
 
 
 def _register_security_headers(app: Flask) -> None:

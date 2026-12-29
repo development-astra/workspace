@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ resolved_theme }}" data-theme-choice="{{ theme_choice }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+
+  {#
+    Section 8.5: set the theme before the first paint, so there is no flash of
+    the wrong one. This runs before any stylesheet is applied and reads the
+    cookie, which is the only thing available this early.
+  #}
+  <script nonce="{{ csp_nonce }}">
+    (function () {
+      var valid = ['light', 'dark', 'auto'];
+      var match = document.cookie.match(/(?:^|; )astra_theme=([^;]*)/);
+      var choice = match && valid.indexOf(match[1]) !== -1 ? match[1] : 'auto';
+      var resolved = choice;
+      if (choice === 'auto') {
+        resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      var root = document.documentElement;
+      root.dataset.theme = resolved;
+      root.dataset.themeChoice = choice;
+    })();
+  </script>
+
+  <link rel="icon" href="{{ url_for('static', filename='brand/favicon.ico') }}" sizes="any">
+  <link rel="icon" href="{{ url_for('static', filename='brand/favicon.png') }}" type="image/png">
+
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/frame.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  {# Section 8.6: updates are announced through a polite live region. #}
+  <div id="live-region" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="frame">
+    {% include "partials/sidebar.html" %}
+
+    <div class="frame__main">
+      {% include "partials/topbar.html" %}
+
+      <main id="main" class="frame__content" tabindex="-1">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    {% include "partials/bottombar.html" %}
+  </div>
+
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initTheme } from "{{ url_for('static', filename='js/theme.js') }}";
+    import { initFrame } from "{{ url_for('static', filename='js/frame.js') }}";
+    initTheme();
+    initFrame();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

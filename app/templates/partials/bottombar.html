@@ -1,0 +1,16 @@
+{# Under 640px the sidebar becomes a bottom bar: four items and More (7.1). #}
+<nav class="bottombar" aria-label="Main">
+  {% for item in nav_items[:4] %}
+    <a class="bottombar__item{% if item.active %} is-active{% endif %}"
+       href="{{ item.href }}"
+       {% if item.active %}aria-current="page"{% endif %}>
+      {{ icon(item.icon) }}
+      <span class="bottombar__label">{{ item.label }}</span>
+      {% if item.count %}<span class="badge badge--accent badge--dot">{{ item.count }}</span>{% endif %}
+    </a>
+  {% endfor %}
+  <button class="bottombar__item" type="button" data-more-toggle aria-expanded="false">
+    {{ icon('ellipsis') }}
+    <span class="bottombar__label">More</span>
+  </button>
+</nav>

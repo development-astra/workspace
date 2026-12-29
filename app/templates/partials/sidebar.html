@@ -1,0 +1,47 @@
+{#
+  Left sidebar, 232px (section 7.1). Under 900px it collapses to icons; under
+  640px it is hidden entirely and the bottom bar takes over.
+#}
+<aside class="sidebar" aria-label="Main">
+  <a class="sidebar__brand" href="{{ url_for('shell.home') }}">
+    <img data-logo
+         data-logo-day="{{ url_for('static', filename='brand/astra-logo-day.png') }}"
+         data-logo-night="{{ url_for('static', filename='brand/astra-logo-night.png') }}"
+         src="{{ url_for('static', filename='brand/astra-logo-' ~ ('night' if resolved_theme == 'dark' else 'day') ~ '.png') }}"
+         alt="{{ app_name }}"
+         width="107" height="44">
+  </a>
+
+  <nav class="sidebar__nav" aria-label="Sections">
+    <ul class="sidebar__list">
+      {% for item in nav_items %}
+        <li>
+          <a class="sidebar__item{% if item.active %} is-active{% endif %}"
+             href="{{ item.href }}"
+             {% if item.active %}aria-current="page"{% endif %}>
+            {{ icon(item.icon) }}
+            <span class="sidebar__label">{{ item.label }}</span>
+            {% if item.count %}
+              <span class="badge badge--accent">{{ item.count }}</span>
+            {% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="sidebar__foot">
+    <ul class="sidebar__list">
+      {% for item in nav_footer_items %}
+        <li>
+          <a class="sidebar__item{% if item.active %} is-active{% endif %}"
+             href="{{ item.href }}"
+             {% if item.active %}aria-current="page"{% endif %}>
+            {{ icon(item.icon) }}
+            <span class="sidebar__label">{{ item.label }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</aside>

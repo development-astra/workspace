@@ -71,3 +71,81 @@ Section 15 requires `postgres://` and `postgresql://` addresses to be converted
 to `postgresql+psycopg://` with SSL settings preserved. This happens once, in
 `app/config.py`, so every process (web, worker, migrate job, tests) gets the
 same treatment.
+
+## Step 2 — design tokens, frame, logo, three theme modes
+
+### D8. The logo files are placeholders
+
+Section 8.1 expects `astra-logo-night.png` and `astra-logo-day.png`, supplied
+by the owner (section 19 step 2). They had not arrived, and the owner asked for
+a placeholder so the build could continue.
+
+`tools/make_placeholder_logo.py` generates both variants at the specified
+213 by 87, plus a favicon cropped to the star. They are deliberately plain and
+carry the words "placeholder logo" so no one mistakes one for the finished
+mark. Nothing refers to anything but the two filenames, so replacing them is a
+file copy.
+
+`tests/integration/test_frame.py` checks both files are exactly 213 by 87, so a
+replacement of the wrong size fails the suite rather than the layout.
+
+The real artwork is still needed before version 1 is complete: test 26 asks for
+"the correct logo", and section 8.1 says not to redraw, stretch or recolor the
+star.
+
+### D9. Manrope ships as Latin and Latin Extended only
+
+Section 8.4 asks for Manrope self-hosted as WOFF2 with its license. The
+variable font (weights 400 to 800) is included for the Latin and Latin
+Extended ranges, about 40 KB in total. Greek, Cyrillic and Vietnamese exist
+upstream and are not shipped.
+
+Each `@font-face` carries its `unicode-range`, so a browser downloads a file
+only when the page needs those characters. Adding a subset later means dropping
+the file in and adding one rule. `OFL.txt` ships beside the fonts.
+
+### D10. Icons are inlined, not linked
+
+Section 2 requires Lucide SVGs for the icons actually used, stored in the
+repository. They are inlined into the HTML by `app/icons.py` rather than
+referenced with `<img>` or a sprite, for two reasons: they inherit
+`currentColor`, so one file serves both themes, and the Content-Security-Policy
+needs no additional source. Icons are `aria-hidden` by default, since the text
+beside them carries the meaning (section 8.6).
+
+### D11. Placeholder screens until each step builds its own
+
+Step 2 delivers the frame, but the screens inside it belong to later steps. The
+navigation would otherwise point at dead links. `app/shell.py` serves one
+placeholder per section, each naming the step that replaces it.
+
+These are not the half-finished controls section 18 warns against: every one is
+a screen the specification requires, and each is replaced by its real blueprint
+at its own step.
+
+### D12. The theme cookie is readable by JavaScript
+
+The before-paint script in `<head>` must know the theme before any stylesheet
+applies, and the only thing it can read that early is a cookie. So the
+`astra_theme` cookie is not `HttpOnly`. It holds one of three display values
+and nothing identifying, and it is not a credential: the session cookie remains
+`HttpOnly`, `Secure` and `SameSite=Lax` as section 12 requires.
+
+### D13. `auto` is rendered as day on the server, then corrected before paint
+
+The server cannot know a device's colour scheme, and section 8.5 forbids a
+flash of the wrong theme. The markup is rendered with the day palette, and the
+`<head>` script resolves `auto` through `prefers-color-scheme` and sets
+`data-theme` while the document is still parsing — before the first paint and
+before any stylesheet applies.
+
+`tests/browser/test_theme.py` proves it: the theme attribute is already correct
+at `readyState === 'interactive'`, and the inline script sits before the
+stylesheet links in `<head>`.
+
+### D14. The theme control is a radio group, not a toggle
+
+There are three choices, so a two-state switch cannot represent them. Each
+option is a `role="radio"` with its own text label and `aria-checked`, and the
+selected one is filled and bordered rather than merely tinted, so the state is
+never carried by colour alone (section 8.6).
