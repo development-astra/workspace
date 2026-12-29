@@ -65,13 +65,27 @@ def browser_people(app, request):
 
     unique = abs(hash(request.node.nodeid)) % 10**9
 
+    # The names are unique too, not only the addresses: a browser test picks
+    # people out of a form by the name beside the checkbox, and an earlier
+    # test's people are still in the database.
     with app.app_context():
-        member = make_member(email=f"browser-member-{unique}@example.test", name="Browser Member")
-        admin = make_admin(email=f"browser-admin-{unique}@example.test", name="Browser Admin")
+        member = make_member(email=f"browser-member-{unique}@example.test", name=f"Member {unique}")
+        # Test 24 needs two members on one task, so there is always a second.
+        other = make_member(email=f"browser-second-{unique}@example.test", name=f"Second {unique}")
+        admin = make_admin(email=f"browser-admin-{unique}@example.test", name=f"Admin {unique}")
         db.session.commit()
         people = {
-            "member": {"email": member.email, "password": DEFAULT_PASSWORD},
-            "admin": {"email": admin.email, "password": DEFAULT_PASSWORD},
+            "member": {
+                "email": member.email,
+                "password": DEFAULT_PASSWORD,
+                "name": member.name,
+            },
+            "member_two": {
+                "email": other.email,
+                "password": DEFAULT_PASSWORD,
+                "name": other.name,
+            },
+            "admin": {"email": admin.email, "password": DEFAULT_PASSWORD, "name": admin.name},
         }
 
     return people
@@ -103,9 +117,10 @@ def page_at(live_server, browser, browser_people):
         contexts.append(context)
 
         if sign_in_as:
+            person = browser_people[sign_in_as]
             response = context.request.post(
                 f"{live_server}/login",
-                form=browser_people[sign_in_as],
+                form={"email": person["email"], "password": person["password"]},
                 max_redirects=0,
             )
             assert response.status in (302, 303), (

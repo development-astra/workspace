@@ -412,3 +412,168 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* Long prose wants a readable measure, not the whole of a wide screen. */
 .stack--measure { max-width: 72ch; }
 textarea[aria-invalid="true"] { border-color: var(--danger); }
+
+/* ---- Board, List and Grid (section 7.3) -------------------------------- */
+
+.page-head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+/* The segmented control. Three submit buttons, so the choice is saved for
+   this person whether or not any JavaScript ran (section 7.3). */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.segmented__option {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.segmented__option:hover { color: var(--text); }
+/* The chosen one is filled, and says so to a screen reader with
+   aria-current, never by colour alone (section 8.6). */
+.segmented__option.is-current { background: var(--surface); color: var(--text); box-shadow: var(--shadow-soft); }
+
+.card-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-items: start;
+}
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+.board-table tbody th a { text-decoration: none; font-weight: var(--weight-semibold); }
+.board-table tbody th a:hover { text-decoration: underline; }
+.board-table td .icon { vertical-align: text-bottom; }
+
+/* ---- Cards: counts, people and the drag handle ------------------------- */
+
+.task-card { position: relative; }
+.task-card__grip {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+}
+.task-card__grip:active { cursor: grabbing; }
+/* Nothing to drag: a locked card stays put (section 7.3). */
+.task-card.is-locked .task-card__grip { display: none; }
+.task-card--ghost { opacity: 0.4; }
+
+.task-card__title { padding-right: var(--space-5); }
+.task-card__numbers { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.task-card__numbers > span { display: inline-flex; align-items: center; gap: 4px; }
+
+.task-card__people { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---- The task panel (section 7.4) -------------------------------------- */
+
+.panel {
+  width: min(var(--panel-width), 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  /* Opens from the right; the browser dims the page behind it. */
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+.panel::backdrop { background: rgb(0 0 0 / 50%); }
+.panel__inner { display: flex; flex-direction: column; height: 100%; }
+.panel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.panel__crumb { flex: 1; margin: 0; }
+.panel__body { overflow-y: auto; padding: var(--space-5); }
+.panel__body > .task-detail { display: grid; gap: var(--space-4); }
+
+.button--icon {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 640px) {
+  /* Full screen on phones (section 7.4). */
+  .panel { width: 100vw; border-left: 0; }
+}
+
+/* ---- One task, panel or page (section 7.4) ----------------------------- */
+
+.task-detail { display: grid; gap: var(--space-4); }
+.task-detail__lead { display: grid; gap: var(--space-3); }
+.task-detail__title { font-size: var(--text-section-title); }
+.task-detail__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.task-detail__locked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.task-actions:empty { display: none; }
+
+.people-line { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.people-line li { display: flex; align-items: center; gap: var(--space-2); }
+
+.history summary { cursor: pointer; font-weight: var(--weight-semibold); }
+.history__list { margin: var(--space-3) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.history__who { font-weight: var(--weight-semibold); }
+
+/* The grid card carries the column name, because there are no headings. */
+.task-card__column { display: flex; }
+/* "Working now" is a name beside a lock, not two lines. */
+.board-table td:last-child { white-space: nowrap; }
+
+@media (max-width: 640px) {
+  /* A 140px label column leaves too little for a name on a phone. */
+  .detail-list > div { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* On its own page a task is prose, so it keeps a readable measure; in the
+   panel the 480px is already the measure. */
+.frame__content > .task-detail { max-width: 80ch; }
+h1.task-detail__title { font-size: var(--text-page-title); }

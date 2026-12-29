@@ -1,10 +1,44 @@
 {#
-  One task card (section 7.3): labels, title, due date, assignees, and one
-  status line where relevant. A locked card is muted but stays readable.
+  One task card (section 7.3): labels, title, due date, checklist progress,
+  file and comment counts, assignee avatars, and one status line where
+  relevant. A locked card is muted, stays readable, and cannot be dragged.
+
+  "Locked" here means locked for the person reading it. The worker's own
+  card is not locked to them: they are the one who can move it.
 #}
 {% set worker = workers.get(task.id) %}
-<article class="task-card{% if worker %} is-locked{% endif %}"
+{% set mine = worker and worker.id == current_user.id %}
+{% set locked = worker and not mine %}
+{% set numbers = counts.get(task.id, {}) %}
+{#
+  Only the Board view has columns to drag between, and only some moves are
+  ever allowed, so the handle appears only where a drag could do something.
+  Admins can always reorder a column (section 7.3).
+#}
+{% set reserved_elsewhere = task.reserved_for_id and task.reserved_for_id != current_user.id %}
+{% set can_drag = view == 'board' and (
+     current_user_is_admin
+     or (mine and task.status == 'in_progress')
+     or (
+       not worker
+       and (
+         task.status in ('todo', 'paused')
+         or (task.status == 'waiting' and not reserved_elsewhere)
+       )
+     )
+   ) %}
+<article class="task-card{% if locked %} is-locked{% endif %}{% if mine %} is-mine{% endif %}"
          data-task-id="{{ task.id }}" data-status="{{ task.status }}">
+
+  {#
+    The drag handle. Not a control: dragging is a shortcut for an action
+    that is also a button in the task panel (section 7.3), so there is
+    nothing here for a keyboard or a screen reader to miss.
+  #}
+  {% if can_drag %}
+    <span class="task-card__grip" data-drag-handle aria-hidden="true"
+          >{{ icon('grip-vertical', size=16) }}</span>
+  {% endif %}
 
   {% if labels.get(task.id) %}
     <p class="task-card__labels">
@@ -15,7 +49,8 @@
   {% endif %}
 
   <h3 class="task-card__title">
-    <a href="{{ url_for('boards.task_page', task_id=task.id) }}">{{ task.title }}</a>
+    <a class="task-card__open" href="{{ url_for('boards.task_page', task_id=task.id) }}"
+       data-open-task="{{ task.id }}">{{ task.title }}</a>
   </h3>
 
   <p class="task-card__meta text-small">
@@ -32,18 +67,51 @@
     {% endif %}
   </p>
 
+  {% if numbers.checklist_total or numbers.files or numbers.comments %}
+    <p class="task-card__numbers text-small text-muted">
+      {% if numbers.checklist_total %}
+        <span>
+          {{ icon('square-check-big', size=14) }}
+          <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
+          <span class="visually-hidden">checklist items done</span>
+        </span>
+      {% endif %}
+      {% if numbers.files %}
+        <span>
+          {{ icon('paperclip', size=14) }}<span>{{ numbers.files }}</span>
+          <span class="visually-hidden">files</span>
+        </span>
+      {% endif %}
+      {% if numbers.comments %}
+        <span>
+          {{ icon('message-square', size=14) }}<span>{{ numbers.comments }}</span>
+          <span class="visually-hidden">comments</span>
+        </span>
+      {% endif %}
+    </p>
+  {% endif %}
+
+  {% if view == 'grid' %}
+    {# No column headings here, so the card carries its own. #}
+    <p class="task-card__column">
+      <span class="pill">{{ status_label(task.status) }}</span>
+    </p>
+  {% endif %}
+
   {# Section 7.3: one status line where relevant. #}
   {% if worker %}
     <p class="task-card__status">
       {{ icon('lock', size=14) }}
       <span>
-        {% if worker.id == current_user.id %}
+        {% if mine %}
           You are working on this
         {% else %}
           {{ worker.name }} is working on this
         {% endif %}
       </span>
     </p>
+  {% elif task.status == 'paused' %}
+    <p class="task-card__status"><span class="pill pill--muted">Paused, no other assignee</span></p>
   {% elif task.status == 'waiting' and task.reserved_for %}
     <p class="task-card__status">
       {% if task.reserved_for_id == current_user.id %}
@@ -54,11 +122,14 @@
     </p>
   {% elif task.status == 'waiting' %}
     <p class="task-card__status"><span class="pill pill--accent">Ready for you</span></p>
-  {% elif task.status == 'paused' %}
-    <p class="task-card__status"><span class="pill pill--muted">Paused, no other assignee</span></p>
   {% endif %}
 
-  <p class="task-card__people text-small text-muted">
-    {{ task.assignees | map(attribute='user') | map(attribute='name') | join(', ') }}
-  </p>
+  <ul class="task-card__people" aria-label="Assignees">
+    {% for assignee in task.assignees %}
+      <li class="avatar" title="{{ assignee.user.name }}">
+        <span aria-hidden="true">{{ assignee.user.name[:1]|upper }}</span>
+        <span class="visually-hidden">{{ assignee.user.name }}</span>
+      </li>
+    {% endfor %}
+  </ul>
 </article>

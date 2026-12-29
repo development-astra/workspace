@@ -1,0 +1,346 @@
+{#
+  One task, in the order section 7.4 lays down. The panel and the full page
+  both render this, so there is exactly one description of a task in the
+  whole app and the two can never disagree.
+
+  Expects the context that boards._task_context builds, plus:
+    panel  - true inside the sliding panel, false on the full page.
+#}
+{% set panel = panel | default(false) %}
+{% set title_tag = 'h2' if panel else 'h1' %}
+{% set i_am_worker = worker and worker.id == current_user.id %}
+{% set i_am_assignee = assignees | selectattr('id', 'equalto', current_user.id) | list | length > 0 %}
+{# Section 7.4: an assignee who is not the worker sees the same content with
+   the inputs removed, and is told how to get it back. #}
+{% set locked_out = worker and not i_am_worker and i_am_assignee %}
+{#
+  Section 4.2: a waiting task is started by the person it is reserved for,
+  or by any assignee when it is open to all. The server refuses the rest
+  with 409 either way; this keeps a button off the screen that could only
+  ever say no.
+#}
+{% set reserved_for_someone_else = (
+     task.reserved_for_id and task.reserved_for_id != current_user.id
+   ) %}
+{% set can_start = i_am_assignee and not worker and (
+     task.status in ('todo', 'paused')
+     or (task.status == 'waiting' and not reserved_for_someone_else)
+   ) %}
+
+<div class="task-detail" data-task="{{ task.id }}" data-status="{{ task.status }}">
+
+  {# 1. Status and main action ------------------------------------------ #}
+  <div class="task-detail__lead">
+    <p class="task-detail__tags">
+      <span class="pill">{{ status_label(task.status) }}</span>
+      {% if task.status == 'paused' %}
+        <span class="pill pill--muted">Paused</span>
+      {% endif %}
+      {% if worker %}
+        <span class="task-card__status">
+          {{ icon('lock', size=14) }}
+          <span>
+            {% if i_am_worker %}
+              You are working on this
+            {% else %}
+              {{ worker.name }} is working on this
+            {% endif %}
+          </span>
+        </span>
+      {% elif task.status == 'waiting' and task.reserved_for %}
+        <span class="pill pill--accent">
+          {% if task.reserved_for_id == current_user.id %}
+            Ready for you
+          {% else %}
+            Reserved for {{ task.reserved_for.name }}
+          {% endif %}
+        </span>
+      {% endif %}
+    </p>
+
+    <p class="notice" role="status" data-task-message hidden></p>
+
+    {% if locked_out %}
+      <p class="task-detail__locked">
+        {{ icon('lock', size=16) }}
+        <span>
+          {{ worker.name }} is working on this task. You can start it once it is
+          handed over.
+        </span>
+      </p>
+    {% else %}
+      {#
+        Section 4.2 decides which of these can be used; the server refuses
+        anything else with 409, so a button here is a shortcut rather than
+        the rule. Every drag on the board is also one of these buttons.
+      #}
+      <div class="task-actions" data-task-actions>
+        {% if can_start %}
+          <button class="button button--primary" data-action="start">
+            {{ icon('play', size=18) }}
+            <span>{% if task.status == 'paused' %}Resume{% else %}Start{% endif %}</span>
+          </button>
+        {% endif %}
+
+        {% if i_am_worker %}
+          <button class="button button--primary" data-action="open-handover">
+            {{ icon('arrow-left-right', size=18) }}
+            <span>{% if hand_to %}Hand over{% else %}Stop and leave a note{% endif %}</span>
+          </button>
+          <button class="button" data-action="complete">
+            {{ icon('check', size=18) }}<span>Complete</span>
+          </button>
+        {% endif %}
+
+        {% if current_user_is_admin %}
+          {% if worker %}
+            <button class="button" data-action="release">Release</button>
+            {% if not i_am_worker %}
+              <button class="button" data-action="complete">Complete</button>
+            {% endif %}
+          {% endif %}
+          {% if task.status == 'waiting' and task.reserved_for_id %}
+            <button class="button" data-action="open-to-all">Open to everyone</button>
+          {% endif %}
+          {% if task.status == 'done' %}
+            <button class="button" data-action="reopen">Reopen</button>
+          {% endif %}
+          <a class="button" href="{{ url_for('boards.edit_task', task_id=task.id) }}">Edit</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  {# 2. The latest handover note ----------------------------------------- #}
+  {#
+    Section 4.8: the newest note sits at the top of the task until the next
+    person starts, because it is the first thing they need.
+  #}
+  {% if note %}
+    <section class="card handover-note handover-note--{{ note.kind }}"
+             aria-labelledby="handover-heading-{{ task.id }}">
+      <h2 id="handover-heading-{{ task.id }}" class="handover-note__head">
+        {{ icon('arrow-left-right', size=18) }}
+        <span>
+          {% if note.kind == 'system' %}
+            No handover note
+          {% elif note.kind == 'draft' %}
+            Handover note, saved before leaving
+          {% else %}
+            Handover note from {{ note.contact_name }}
+          {% endif %}
+        </span>
+      </h2>
+
+      {% if note.kind == 'system' %}
+        <p>{{ system_sentence(note) }}</p>
+      {% endif %}
+
+      {% if note.done_text %}
+        <div>
+          <h3 class="text-small text-muted">What is done</h3>
+          <p class="handover-note__text">{{ note.done_text }}</p>
+        </div>
+      {% endif %}
+      {% if note.not_done_text %}
+        <div>
+          <h3 class="text-small text-muted">What is not done</h3>
+          <p class="handover-note__text">{{ note.not_done_text }}</p>
+        </div>
+      {% endif %}
+
+      {#
+        Section 4.8: only admins and this task's assignees see these, which
+        is why the server decides it rather than hiding them with CSS.
+      #}
+      {% if may_see_contacts and note.kind == 'system' %}
+        <p class="handover-note__contact text-small">
+          <a class="button button--small" href="mailto:{{ note.contact_email }}">
+            {{ icon('mail', size=16) }}<span>Email {{ note.contact_name }}</span>
+          </a>
+          <a class="button button--small" href="{{ whatsapp_link(note.contact_whatsapp) }}"
+             rel="noopener noreferrer" target="_blank">
+            {{ icon('message-circle', size=16) }}<span>WhatsApp {{ note.contact_whatsapp }}</span>
+          </a>
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {# 3. Title, labels, priority, due date -------------------------------- #}
+  <div class="card stack">
+    <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
+
+    {% if labels %}
+      <p class="task-detail__labels">
+        {% for label in labels %}
+          <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+        {% endfor %}
+      </p>
+    {% endif %}
+
+    <dl class="detail-list">
+      <div><dt>Priority</dt><dd>{{ task.priority|capitalize }}</dd></div>
+      <div>
+        <dt>Due</dt>
+        <dd>
+          {% if not task.due_date %}
+            No date
+          {% elif task.status != 'done' and task.due_date < today %}
+            {# The word, never the colour alone (section 10). #}
+            <span class="task-card__due is-overdue">
+              Overdue &middot; {{ task.due_date.strftime('%d %B %Y') }}
+            </span>
+          {% else %}
+            {{ task.due_date.strftime('%d %B %Y') }}
+          {% endif %}
+        </dd>
+      </div>
+
+      {# 4. Assignees, showing the current worker ------------------------- #}
+      <div>
+        <dt>Assignees</dt>
+        <dd>
+          <ul class="people-line">
+            {% for person in assignees %}
+              <li>
+                <span class="avatar" aria-hidden="true">{{ person.name[:1]|upper }}</span>
+                <span>{{ person.name }}</span>
+                {% if worker and person.id == worker.id %}
+                  <span class="pill pill--accent">Working now</span>
+                {% elif task.reserved_for_id == person.id %}
+                  <span class="pill pill--muted">Reserved</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </dd>
+      </div>
+
+      <div><dt>Board</dt>
+        <dd><a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a></dd>
+      </div>
+
+      {% if task.completed_at %}
+        <div>
+          <dt>Finished</dt>
+          <dd>{{ task.completed_at.strftime('%d %B %Y') }}</dd>
+        </div>
+      {% endif %}
+    </dl>
+
+    {# 5. Description --------------------------------------------------- #}
+    {% if task.description %}
+      <div>
+        <h3>Description</h3>
+        {# Plain text with line breaks; escaped by Jinja (section 12). #}
+        <p class="task-detail__description">{{ task.description }}</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {#
+    6 Checklist, 7 Files and 8 Comments are step 8. They go here, between
+    the description and the history, so the order in section 7.4 holds.
+  #}
+
+  {# 9. History, closed by default --------------------------------------- #}
+  <details class="card history">
+    <summary>History</summary>
+    {% if history %}
+      <ol class="history__list">
+        {% for event in history %}
+          <li>
+            <span class="history__who">{{ event.actor.name if event.actor else 'Astra Tasks' }}</span>
+            <span>{{ event_sentence(event.kind) }}</span>
+            <time class="text-small text-muted" datetime="{{ event.created_at.isoformat() }}">
+              {{ event.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+            </time>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-small text-muted">Nothing has happened to this task yet.</p>
+    {% endif %}
+  </details>
+
+  {#
+    Section 4.4. A dialog, so the two notes are asked for together and the
+    task cannot move until both are answered.
+  #}
+  {% if i_am_worker %}
+    <dialog class="dialog" data-handover-dialog>
+      <form method="dialog" class="stack" data-handover-form>
+        <h2>{% if hand_to %}Hand this task over{% else %}Stop work on this task{% endif %}</h2>
+        <p class="text-small text-muted">
+          The next person starts from what you write here, so both answers are needed.
+        </p>
+
+        <p class="notice notice--error" role="alert" data-handover-error hidden></p>
+
+        <div class="field">
+          <label for="handover-done-{{ task.id }}">What is done</label>
+          <textarea id="handover-done-{{ task.id }}" name="done" rows="4" maxlength="4000"
+                    required>{{ draft_done or '' }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="handover-not-done-{{ task.id }}">What is not done</label>
+          <textarea id="handover-not-done-{{ task.id }}" name="not_done" rows="4" maxlength="4000"
+                    required>{{ draft_not_done or '' }}</textarea>
+        </div>
+
+        {% if hand_to %}
+          <div class="field">
+            <label for="handover-to-{{ task.id }}">Hand over to</label>
+            <select id="handover-to-{{ task.id }}" name="to_member_id" class="input" required>
+              {% for person in hand_to %}
+                <option value="{{ person.id }}">
+                  {{ person.name }} &middot;
+                  {{ 'On shift' if person.on_shift else 'Off shift' }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        {% else %}
+          <p class="text-small text-muted">
+            You are the only person on this task, so it pauses and waits for you.
+          </p>
+        {% endif %}
+
+        <div class="form__actions">
+          <button class="button button--primary" type="submit" value="send">
+            {% if hand_to %}Hand over{% else %}Stop{% endif %}
+          </button>
+          <button class="button" type="button" data-handover-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+
+  {% if current_user_is_admin and worker %}
+    <dialog class="dialog" data-reassign-dialog>
+      <form method="dialog" class="stack" data-reassign-form>
+        <h2>Release this task</h2>
+        <p class="text-small text-muted">
+          {{ worker.name }} stops working on it. Choose a person to reserve it for,
+          or leave it open to every assignee.
+        </p>
+        <div class="field">
+          <label for="reassign-to-{{ task.id }}">Reserve for</label>
+          <select id="reassign-to-{{ task.id }}" name="to_member_id" class="input">
+            <option value="">Open to everyone</option>
+            {% for person in assignees if person.id != worker.id %}
+              <option value="{{ person.id }}">{{ person.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form__actions">
+          <button class="button button--primary" type="submit">Release</button>
+          <button class="button" type="button" data-reassign-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+
+</div>

@@ -122,10 +122,11 @@ def _register_template_helpers(app: Flask) -> None:
         """
         return Markup(f'<input type="hidden" name="csrf_token" value="{generate_csrf()}">')
 
-    from app.services.boards import status_label
+    from app.services.boards import event_sentence, status_label
 
     app.jinja_env.globals["csrf_field"] = csrf_field
     app.jinja_env.globals["status_label"] = status_label
+    app.jinja_env.globals["event_sentence"] = event_sentence
 
 
 def _register_security_headers(app: Flask) -> None:

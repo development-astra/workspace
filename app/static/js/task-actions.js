@@ -1,29 +1,27 @@
 /*
-  The work actions on a task page (specification sections 4 and 6).
+  The work actions on a task (specification sections 4, 6 and 7.4).
 
   Every rule is on the server: this file only sends the request and shows
   what came back. A button here is a shortcut to an action section 4.2
   allows, not the thing that decides whether it is allowed - if the page is
   a few seconds stale, the server answers 409 and the person reads why.
 
+  The same code runs on the full task page and inside the sliding panel,
+  which is why it takes the element to work on rather than looking the
+  whole document up.
+
   The handover dialog autosaves a draft one second after typing stops
   (section 4.4), so a closed browser or a shift that ends first does not
   throw the half-written note away.
 */
 
-const root = document.querySelector('[data-task-actions]');
-const detail = document.querySelector('[data-task]');
-if (root && detail) {
-  setUp(root, detail.dataset.task);
-}
-
-function csrfToken() {
+export function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content || '';
 }
 
-async function send(path, body) {
+export async function send(path, body, method = 'POST') {
   const response = await fetch(path, {
-    method: body === undefined ? 'POST' : 'POST',
+    method,
     headers: {
       'Content-Type': 'application/json',
       'X-CSRFToken': csrfToken(),
@@ -40,23 +38,34 @@ async function send(path, body) {
   return { ok: response.ok, status: response.status, payload };
 }
 
-function setUp(root, taskId) {
-  const message = document.querySelector('[data-task-message]');
-  const handoverDialog = document.querySelector('[data-handover-dialog]');
-  const reassignDialog = document.querySelector('[data-reassign-dialog]');
+/* Section 8.6: a change is announced politely, not just drawn. */
+export function announce(text) {
+  const region = document.getElementById('live-region');
+  if (region) region.textContent = text;
+}
+
+/*
+  Wire up one task's buttons and dialogs.
+
+  detail    - the [data-task] element holding this task.
+  onChanged - called after the server has accepted an action, so the caller
+              can redraw whatever it owns.
+
+  Returns the few things a board needs to drive from a drag.
+*/
+export function initTaskActions(detail, { onChanged } = {}) {
+  const taskId = detail.dataset.task;
+  const root = detail.querySelector('[data-task-actions]');
+  const message = detail.querySelector('[data-task-message]');
+  const handoverDialog = detail.querySelector('[data-handover-dialog]');
+  const reassignDialog = detail.querySelector('[data-reassign-dialog]');
 
   function say(text, tone) {
     if (!message) return;
     message.textContent = text;
     message.className = `notice notice--${tone}`;
     message.hidden = false;
-  }
-
-  /* The page is rebuilt from the server rather than patched here: the
-     status, the buttons and the note at the top all change together, and
-     one reload cannot show half of a handover. */
-  function refresh() {
-    window.location.reload();
+    if (tone === 'error') announce(text);
   }
 
   async function act(path, body, busy) {
@@ -65,7 +74,7 @@ function setUp(root, taskId) {
     if (busy) busy.disabled = false;
 
     if (ok) {
-      refresh();
+      if (onChanged) onChanged();
       return true;
     }
     const text = payload?.error?.message || 'That did not work. Try again.';
@@ -73,40 +82,54 @@ function setUp(root, taskId) {
     return false;
   }
 
-  root.addEventListener('click', async (event) => {
-    const button = event.target.closest('[data-action]');
-    if (!button) return;
-    event.preventDefault();
+  function openHandover() {
+    if (!handoverDialog) return false;
+    handoverDialog.showModal();
+    handoverDialog.querySelector('textarea')?.focus();
+    return true;
+  }
 
-    switch (button.dataset.action) {
-      case 'start':
-        await act('/start', {}, button);
-        break;
-      case 'complete':
-        await act('/complete', {}, button);
-        break;
-      case 'open-to-all':
-        await act('/open-to-all', {}, button);
-        break;
-      case 'reopen':
-        await act('/reopen', {}, button);
-        break;
-      case 'release':
-        if (reassignDialog) reassignDialog.showModal();
-        break;
-      case 'open-handover':
-        if (handoverDialog) {
-          handoverDialog.showModal();
-          handoverDialog.querySelector('textarea')?.focus();
-        }
-        break;
-      default:
-        break;
-    }
-  });
+  function openRelease() {
+    if (!reassignDialog) return false;
+    reassignDialog.showModal();
+    return true;
+  }
+
+  if (root) {
+    root.addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      event.preventDefault();
+
+      switch (button.dataset.action) {
+        case 'start':
+          await act('/start', {}, button);
+          break;
+        case 'complete':
+          await act('/complete', {}, button);
+          break;
+        case 'open-to-all':
+          await act('/open-to-all', {}, button);
+          break;
+        case 'reopen':
+          await act('/reopen', {}, button);
+          break;
+        case 'release':
+          openRelease();
+          break;
+        case 'open-handover':
+          openHandover();
+          break;
+        default:
+          break;
+      }
+    });
+  }
 
   if (handoverDialog) setUpHandover(handoverDialog, taskId, act);
   if (reassignDialog) setUpReassign(reassignDialog, act);
+
+  return { taskId, openHandover, openRelease, say };
 }
 
 function setUpHandover(dialog, taskId, act) {
@@ -125,14 +148,8 @@ function setUpHandover(dialog, taskId, act) {
   const autosave = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      fetch(`/api/tasks/${taskId}/handover-draft`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': csrfToken(),
-        },
-        body: JSON.stringify({ done: done.value, not_done: notDone.value }),
-      }).catch(() => {
+      send(`/api/tasks/${taskId}/handover-draft`, { done: done.value, not_done: notDone.value },
+        'PUT').catch(() => {
         /* A failed autosave is not worth interrupting anyone over: the
            note is still in the box, and submitting sends it in full. */
       });
@@ -149,6 +166,7 @@ function setUpHandover(dialog, taskId, act) {
       error.textContent =
         'Say what is done and what is not done, so the next person can pick this up.';
       error.hidden = false;
+      announce(error.textContent);
       return;
     }
 

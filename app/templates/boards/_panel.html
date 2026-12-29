@@ -1,0 +1,17 @@
+{#
+  Section 7.4: the task panel's contents, fetched on its own so the panel
+  and the full page are the same markup from the same place.
+#}
+<div class="panel__head">
+  <p class="panel__crumb text-small">
+    <a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a>
+  </p>
+  <a class="panel__full text-small"
+     href="{{ url_for('boards.task_page', task_id=task.id) }}">Open as a page</a>
+  <button class="button button--icon" type="button" data-panel-close
+          aria-label="Close this task">{{ icon('x', size=20) }}</button>
+</div>
+
+<div class="panel__body stack">
+  {% include "boards/_task_detail.html" %}
+</div>

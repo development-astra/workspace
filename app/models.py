@@ -65,6 +65,14 @@ class TokenKind(enum.StrEnum):
     RESET = "reset"
 
 
+class BoardView(enum.StrEnum):
+    """Section 7.3: Board, List or Grid, remembered per person."""
+
+    BOARD = "board"
+    LIST = "list"
+    GRID = "grid"
+
+
 class TaskStatus(enum.StrEnum):
     """Specification section 4.1. The column a task appears in."""
 
@@ -162,6 +170,10 @@ class User(PrimaryKey, EditedTimestamps, db.Model):
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=Role.MEMBER.value)
     timezone: Mapped[str] = mapped_column(String(64), nullable=False)
     theme: Mapped[str] = mapped_column(String(8), nullable=False, default=Theme.AUTO.value)
+    # Section 7.3: "Remember the last choice per person."
+    board_view: Mapped[str] = mapped_column(
+        String(8), nullable=False, default=BoardView.BOARD.value, server_default="board"
+    )
     avatar_key: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Section 5: bumped on logout, password change and deactivation. Stored in
@@ -179,6 +191,7 @@ class User(PrimaryKey, EditedTimestamps, db.Model):
     __table_args__ = (
         CheckConstraint(_in_check("role", Role), name="ck_users_role"),
         CheckConstraint(_in_check("theme", Theme), name="ck_users_theme"),
+        CheckConstraint(_in_check("board_view", BoardView), name="ck_users_board_view"),
         CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),
         # E.164: a plus sign, a non-zero first digit, then up to 14 more.
         CheckConstraint(r"whatsapp ~ '^\+[1-9][0-9]{1,14}$'", name="ck_users_whatsapp_e164"),

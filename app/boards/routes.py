@@ -1,8 +1,13 @@
 """Board and task pages (specification sections 6, 7.3, 7.4 and 7.5).
 
-Step 4 builds the data and the permissions. The Board, List and Grid views,
-the task panel and dragging are step 7, so the pages here show the four
-columns plainly and the task page shows a task's details.
+A board is shown as Board, List or Grid, and each person's last choice is
+remembered. A task opens as a panel over the board, or as a full page when
+its link is followed on its own: both render the same partial, so there is
+one place where a task's details are written down.
+
+Dragging a card is a shortcut for an action, never a fourth way of changing
+a status: the card's new column decides which of section 4.2's actions the
+browser asks the API for, and the API decides whether it is allowed.
 """
 
 from __future__ import annotations
@@ -11,14 +16,18 @@ from datetime import UTC, datetime
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.extensions import db
 from app.models import (
+    Attachment,
     Board,
+    ChecklistItem,
+    Comment,
     HandoverNote,
     Label,
     Task,
+    TaskEvent,
     TaskLabel,
     TaskStatus,
     User,
@@ -51,6 +60,70 @@ def _board_or_404(board_id: int) -> Board:
     return board
 
 
+def _workers(task_ids: list[int]) -> dict[int, User]:
+    """Who holds each task right now (section 4.3)."""
+    return dict(
+        db.session.execute(
+            select(WorkSession.task_id, User)
+            .join(User, User.id == WorkSession.user_id)
+            .where(WorkSession.task_id.in_(task_ids or [0]), WorkSession.ended_at.is_(None))
+        ).all()
+    )
+
+
+def _labels(task_ids: list[int]) -> dict[int, list[Label]]:
+    found: dict[int, list[Label]] = {}
+    for task_id, label in db.session.execute(
+        select(TaskLabel.task_id, Label)
+        .join(Label, Label.id == TaskLabel.label_id)
+        .where(TaskLabel.task_id.in_(task_ids or [0]))
+        .order_by(Label.name)
+    ).all():
+        found.setdefault(task_id, []).append(label)
+    return found
+
+
+def _counts(task_ids: list[int]) -> dict[int, dict[str, int]]:
+    """Checklist progress, file and comment counts for a card (section 7.3).
+
+    The checklist, files and comments themselves are step 8; the numbers
+    come from the tables that already hold them, so a card is complete the
+    moment that step fills them in.
+    """
+    ids = task_ids or [0]
+    blank = {"checklist_done": 0, "checklist_total": 0, "files": 0, "comments": 0}
+    totals: dict[int, dict[str, int]] = {task_id: dict(blank) for task_id in task_ids}
+
+    rows = db.session.execute(
+        select(
+            ChecklistItem.task_id,
+            func.count(),
+            func.count().filter(ChecklistItem.is_done.is_(True)),
+        )
+        .where(ChecklistItem.task_id.in_(ids))
+        .group_by(ChecklistItem.task_id)
+    ).all()
+    for task_id, total, done in rows:
+        totals[task_id]["checklist_total"] = total
+        totals[task_id]["checklist_done"] = done
+
+    for task_id, count in db.session.execute(
+        select(Attachment.task_id, func.count())
+        .where(Attachment.task_id.in_(ids), Attachment.deleted_at.is_(None))
+        .group_by(Attachment.task_id)
+    ).all():
+        totals[task_id]["files"] = count
+
+    for task_id, count in db.session.execute(
+        select(Comment.task_id, func.count())
+        .where(Comment.task_id.in_(ids), Comment.deleted_at.is_(None))
+        .group_by(Comment.task_id)
+    ).all():
+        totals[task_id]["comments"] = count
+
+    return totals
+
+
 @bp.get("/boards")
 @login_required
 def index():
@@ -73,46 +146,52 @@ def show(board_id: int):
         .where(Task.board_id == board.id)
         .order_by(Task.position, Task.id)
     ).all()
+    task_ids = [task.id for task in tasks]
 
-    workers = dict(
-        db.session.execute(
-            select(WorkSession.task_id, User)
-            .join(User, User.id == WorkSession.user_id)
-            .where(
-                WorkSession.task_id.in_([task.id for task in tasks] or [0]),
-                WorkSession.ended_at.is_(None),
-            )
-        ).all()
-    )
-
-    labels: dict[int, list[Label]] = {}
-    for task_id, label in db.session.execute(
-        select(TaskLabel.task_id, Label)
-        .join(Label, Label.id == TaskLabel.label_id)
-        .where(TaskLabel.task_id.in_([task.id for task in tasks] or [0]))
-        .order_by(Label.name)
-    ).all():
-        labels.setdefault(task_id, []).append(label)
-
-    by_column = {status: [] for status, _ in COLUMNS}
+    # Section 4.1: paused has no column of its own. It sits in Handover
+    # with a badge, so nobody has to go looking for stopped work.
+    by_column: dict[str, list[Task]] = {status: [] for status, _ in COLUMNS}
     for task in tasks:
-        by_column[task.status].append(task)
+        by_column[board_service.column_of(task.status)].append(task)
+
+    # Section 7.3: an unknown ?view= is ignored rather than remembered, so a
+    # shared link cannot change what somebody usually sees.
+    view = board_service.clean_view(request.args.get("view"), fallback=current_user.board_view)
 
     return render_template(
         "boards/show.html",
         board=board,
         columns=COLUMNS,
+        views=board_service.VIEWS,
+        view=view,
+        tasks=tasks,
         by_column=by_column,
-        workers=workers,
-        labels=labels,
-        view=request.args.get("view", "board"),
+        workers=_workers(task_ids),
+        labels=_labels(task_ids),
+        counts=_counts(task_ids),
     )
 
 
-@bp.get("/tasks/<int:task_id>")
+@bp.post("/boards/<int:board_id>/view")
 @login_required
-def task_page(task_id: int):
-    """Section 6: a full-page task, for links and phones."""
+def choose_view(board_id: int):
+    """Section 7.3: remember Board, List or Grid for this person.
+
+    A form rather than a link, so the choice is never made by something
+    following a URL, and so it still works with no JavaScript at all.
+    """
+    board = _board_or_404(board_id)
+    board_service.remember_view(current_user, request.form.get("view"))
+    db.session.commit()
+    return redirect(url_for("boards.show", board_id=board.id))
+
+
+# --------------------------------------------------------------------------
+# One task: the full page (section 6) and the panel (section 7.4)
+# --------------------------------------------------------------------------
+
+
+def _task_or_404(task_id: int) -> Task:
     task = db.session.scalar(
         visible_tasks(current_user, include_archived=is_admin(current_user)).where(
             Task.id == task_id
@@ -127,7 +206,11 @@ def task_page(task_id: int):
     if handover.settle_if_due(task.id, now=now()):
         db.session.commit()
         db.session.refresh(task)
+    return task
 
+
+def _task_context(task: Task) -> dict:
+    """Everything both the panel and the full page show (section 7.4)."""
     worker = db.session.scalar(
         select(User)
         .join(WorkSession, WorkSession.user_id == User.id)
@@ -149,20 +232,25 @@ def task_page(task_id: int):
         select(WorkSession).where(WorkSession.task_id == task.id, WorkSession.ended_at.is_(None))
     )
 
-    return render_template(
-        "boards/task.html",
-        task=task,
-        worker=worker,
-        labels=labels,
-        assignees=assignees,
-        note=latest_note(task),
-        system_sentence=handover.system_sentence,
-        whatsapp_link=handover.whatsapp_link,
-        may_see_contacts=is_admin(current_user)
+    return {
+        "task": task,
+        "worker": worker,
+        "labels": labels,
+        "assignees": assignees,
+        "note": latest_note(task),
+        "system_sentence": handover.system_sentence,
+        "whatsapp_link": handover.whatsapp_link,
+        "may_see_contacts": is_admin(current_user)
         or any(person.id == current_user.id for person in assignees),
-        draft_done=open_session.draft_done if open_session else None,
-        draft_not_done=open_session.draft_not_done if open_session else None,
-        hand_to=[
+        "draft_done": open_session.draft_done if open_session else None,
+        "draft_not_done": open_session.draft_not_done if open_session else None,
+        "history": db.session.scalars(
+            select(TaskEvent)
+            .where(TaskEvent.task_id == task.id)
+            .order_by(TaskEvent.created_at.desc(), TaskEvent.id.desc())
+            .limit(50)
+        ).all(),
+        "hand_to": [
             {
                 "id": person.id,
                 "name": person.name,
@@ -172,7 +260,27 @@ def task_page(task_id: int):
             for person in assignees
             if worker is not None and person.id != worker.id
         ],
-    )
+    }
+
+
+@bp.get("/tasks/<int:task_id>")
+@login_required
+def task_page(task_id: int):
+    """Section 6: a full-page task, for links and phones."""
+    task = _task_or_404(task_id)
+    return render_template("boards/task.html", panel=False, **_task_context(task))
+
+
+@bp.get("/tasks/<int:task_id>/panel")
+@login_required
+def task_panel(task_id: int):
+    """Section 7.4: the same task as a fragment, for the sliding panel.
+
+    The panel is the page's content and nothing else: one answer feeds both
+    the panel and a full page reload, so the two can never drift apart.
+    """
+    task = _task_or_404(task_id)
+    return render_template("boards/_panel.html", panel=True, **_task_context(task))
 
 
 def latest_note(task: Task):

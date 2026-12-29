@@ -44,3 +44,17 @@
 - Service tests choose `now`. Tests that go through HTTP cannot: the routes
   read the real clock, so start work through the API and move
   `auto_handover_at` into the past to mean "their shift ended".
+
+## The board and the task panel
+- `app/services/boards.py` owns the four columns, `column_of(status)` and the
+  three view names. A `paused` task belongs in the Handover column, so group
+  and count by column, never by status.
+- `boards/_task_detail.html` is the only description of a task. The full page
+  and the panel both render it, from the same `_task_context`.
+- The panel is a `<dialog>` opened with `showModal()`, and opening pushes
+  `/tasks/<id>`. Closing goes back, so the address and the focus both return
+  to the card.
+- A drag puts the card back before it asks the API, and the board is redrawn
+  from the server afterwards. Every drag must also be a button in the panel.
+- Browser tests make their own board: board names are unique and nothing
+  truncates between them, so name a board after the test's own people.

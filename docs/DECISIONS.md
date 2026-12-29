@@ -454,3 +454,92 @@ the member looked as though they had no shifts at all, so every open session
 was given the four-hour off-shift limit instead of the new shift end. The
 rows are now appended to the relationship, which keeps the collection and
 the table saying the same thing.
+
+## Step 7: Board, List and Grid, the task panel, dragging
+
+### D40. The chosen view is a column on `users`
+
+Section 7.3 says "Remember the last choice per person", and section 5 has
+nowhere to put it. A cookie would forget on a new laptop and would not
+survive a password reset, so `users.board_view` holds `board`, `list` or
+`grid`, with a check constraint and a new migration. Existing people get
+`board`, which is what they have been looking at.
+
+This follows the precedent set by `login_attempts` in D15: the schema in
+section 5 is the shape of the product, not a ban on the one extra field a
+later section asks for.
+
+### D41. `?view=` shows a view without remembering it
+
+Switching view is a POST from the segmented control, so the choice is a
+change the person makes on purpose. A `?view=` in the address still works,
+for a shared link or a screenshot, but it does not change what that person
+usually sees. A link somebody follows should never quietly rewrite their
+settings, and a GET that writes is also the easier thing to abuse.
+
+### D42. Paused tasks live in the Handover column, and the counts follow
+
+Section 4.1 gives `paused` the Handover column with a badge, so the board
+groups by column rather than by status: `boards.column_of(status)` is the
+one place that mapping lives, and `task_counts` is keyed by column too, so
+the number on the Boards page matches what is under it.
+
+Without this, a paused task had no column at all and the board page would
+have failed on it.
+
+### D43. The panel is a native `<dialog>`, and the URL is pushed
+
+Section 7.4 asks for a panel that dims the page, traps focus, closes on
+Escape, hands focus back to the card, and changes the address so it can be
+shared. `showModal()` on a `<dialog>` gives the first four for nothing, and
+the browser's own `::backdrop` does the dimming.
+
+Opening pushes `/tasks/<id>`; closing goes back, which restores the board's
+address. A deep link to `/tasks/<id>` lands on the full page, which is the
+same content, so a shared link works for somebody who never opened the
+board.
+
+### D44. The panel and the full page are one partial
+
+`boards/_task_detail.html` is rendered by `GET /tasks/<id>` and by
+`GET /tasks/<id>/panel`, both from the same `_task_context`. A task's
+details are written down once, so the panel cannot quietly fall behind the
+page it is meant to mirror, and the no-JavaScript path is the same code.
+
+### D45. A drag puts the card back first, then asks
+
+`onEnd` returns the card to where it came from before anything is sent.
+Only the server knows where a task really is, so the board shows a move
+only after the API has accepted it and the columns have been fetched again.
+A refusal then needs no unwinding: the card is already home, and the reason
+appears in the board's notice and in the polite live region.
+
+### D46. The drag handle is not a control
+
+Every drag is also a button in the task panel, which section 7.3 requires.
+The handle is therefore a `<span>` with `aria-hidden`, not a focusable
+button: a keyboard or screen reader user has the buttons, and a second,
+pointer-only route to the same action would only be noise in the tab order.
+
+### D47. Completing by drag is confirmed; the button is not
+
+Section 7.3 says a card dragged into Done "completes the task after
+confirmation". A press of the Complete button is already deliberate and
+section 7.4 lists it as a main action with no such step, so only the drag
+asks. A drag is easy to make by accident; a button is not.
+
+### D48. The history is in, the checklist, files and comments wait for step 8
+
+Section 7.4 numbers nine things in the panel. Items 6 to 8 are the
+checklist, files and comments, which section 16 puts in step 8; item 9, the
+history, is built from `task_events`, which already exist, so it is here
+now. The card already shows the three counts, read from the tables that
+step 8 will fill, so a card does not change shape when it does.
+
+### D49. SortableJS 1.15.6, vendored as an ES module
+
+Section 2 says dragging uses SortableJS "stored in the repository rather
+than loaded from a CDN". `app/static/js/vendor/sortable.esm.js` is the
+module build, with its MIT licence beside it. The Content-Security-Policy
+in section 12 only allows scripts from this origin anyway, so a CDN was
+never an option.

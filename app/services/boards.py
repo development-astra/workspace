@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 
 from app.extensions import db
-from app.models import Board, Label, LabelColor, Task, TaskStatus, User
+from app.models import Board, BoardView, Label, LabelColor, Task, TaskStatus, User
 
 BOARD_NAME_MAX = 120
 LABEL_NAME_MAX = 60
@@ -88,15 +88,19 @@ def restore_board(board: Board) -> Board:
 
 
 def task_counts(board_id: int) -> dict[str, int]:
-    """How many tasks sit in each of the four columns (section 7.3)."""
+    """How many tasks sit in each of the four columns (section 7.3).
+
+    Keyed by column, not by status, so a paused task is counted in Handover
+    where a person will actually find it (section 4.1).
+    """
     rows = db.session.execute(
         select(Task.status, func.count())
         .where(Task.board_id == board_id, Task.archived_at.is_(None))
         .group_by(Task.status)
     ).all()
-    counts = dict.fromkeys((status.value for status in TaskStatus), 0)
+    counts = dict.fromkeys((status for status, _ in COLUMNS), 0)
     for status, count in rows:
-        counts[status] = count
+        counts[column_of(status)] += count
     return counts
 
 
@@ -121,6 +125,70 @@ STATUS_LABELS = dict(COLUMNS)
 def status_label(status: str) -> str:
     """What a column is called where a person can read it."""
     return STATUS_LABELS.get(status, status.replace("_", " ").capitalize())
+
+
+def column_of(status: str) -> str:
+    """Which of the four columns a status is shown in (section 4.1).
+
+    ``paused`` has no column of its own: it sits in Handover with a Paused
+    badge, because it is stopped work that nobody else can pick up.
+    """
+    if status == TaskStatus.PAUSED.value:
+        return TaskStatus.WAITING.value
+    return status
+
+
+#: Section 7.3: the segmented control, and the only values ``board_view``
+#: may hold. Board first, because it is what a new person starts on.
+VIEWS = (
+    (BoardView.BOARD.value, "Board"),
+    (BoardView.LIST.value, "List"),
+    (BoardView.GRID.value, "Grid"),
+)
+VIEW_NAMES = tuple(name for name, _ in VIEWS)
+
+
+def clean_view(value: str | None, *, fallback: str = BoardView.BOARD.value) -> str:
+    """A view name from a person, or the fallback if it is not one of ours."""
+    choice = (value or "").strip().lower()
+    return choice if choice in VIEW_NAMES else fallback
+
+
+#: Section 7.4 item 9: the history, in words rather than field names.
+#: ``record_event`` is the only thing that writes these kinds.
+EVENT_SENTENCES = {
+    "created": "created this task",
+    "edited": "edited this task",
+    "moved": "moved this task in its column",
+    "archived": "archived this task",
+    "restored": "restored this task",
+    "started": "started work",
+    "handed_over": "handed this task over",
+    "auto_handover": "left this task when their shift ended",
+    "paused": "stopped work, with nobody else to take it",
+    "released": "released this task",
+    "reserved": "reserved this task for somebody",
+    "opened_to_all": "opened this task to every assignee",
+    "completed": "completed this task",
+    "reopened": "reopened this task",
+    "assignees_changed": "changed who this task is for",
+}
+
+
+def event_sentence(kind: str) -> str:
+    """What an entry in the history says. Unknown kinds read plainly."""
+    return EVENT_SENTENCES.get(kind, kind.replace("_", " "))
+
+
+def remember_view(person: User, value: str | None) -> str:
+    """Section 7.3: "Remember the last choice per person."
+
+    An unknown name leaves the choice alone rather than resetting it, so a
+    stale link or a typed URL cannot quietly change what somebody sees.
+    """
+    person.board_view = clean_view(value, fallback=person.board_view)
+    db.session.flush()
+    return person.board_view
 
 
 def clean_label_name(value: str | None, *, excluding: int | None = None) -> str:
