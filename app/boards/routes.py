@@ -14,8 +14,18 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import Board, Label, Task, TaskLabel, User, WorkSession
+from app.models import (
+    Board,
+    HandoverNote,
+    Label,
+    Task,
+    TaskLabel,
+    TaskStatus,
+    User,
+    WorkSession,
+)
 from app.services import boards as board_service
+from app.services import handover, schedule
 from app.services.permissions import (
     admin_required,
     assignable_members,
@@ -112,6 +122,12 @@ def task_page(task_id: int):
         # Section 3: 404, never 403.
         abort(404)
 
+    # Section 4.6: check for expiry before any read, so nobody is looking at
+    # a lock that ran out while the background worker was down.
+    if handover.settle_if_due(task.id, now=now()):
+        db.session.commit()
+        db.session.refresh(task)
+
     worker = db.session.scalar(
         select(User)
         .join(WorkSession, WorkSession.user_id == User.id)
@@ -124,12 +140,55 @@ def task_page(task_id: int):
         .order_by(Label.name)
     ).all()
 
+    assignees = [assignee.user for assignee in task.assignees if assignee.user.is_active]
+    moment = now()
+
+    # Section 4.4: the worker can write the note early, so the dialog opens
+    # with whatever they have already said.
+    open_session = db.session.scalar(
+        select(WorkSession).where(WorkSession.task_id == task.id, WorkSession.ended_at.is_(None))
+    )
+
     return render_template(
         "boards/task.html",
         task=task,
         worker=worker,
         labels=labels,
-        assignees=[assignee.user for assignee in task.assignees],
+        assignees=assignees,
+        note=latest_note(task),
+        system_sentence=handover.system_sentence,
+        whatsapp_link=handover.whatsapp_link,
+        may_see_contacts=is_admin(current_user)
+        or any(person.id == current_user.id for person in assignees),
+        draft_done=open_session.draft_done if open_session else None,
+        draft_not_done=open_session.draft_not_done if open_session else None,
+        hand_to=[
+            {
+                "id": person.id,
+                "name": person.name,
+                # Section 4.4: each marked "On shift" or "Off shift".
+                "on_shift": schedule.is_on_shift(person, now=moment),
+            }
+            for person in assignees
+            if worker is not None and person.id != worker.id
+        ],
+    )
+
+
+def latest_note(task: Task):
+    """Section 4.8: the newest note, until the next person starts.
+
+    Once somebody has picked the task up the note belongs to the history
+    rather than the top of the page, so it is only shown while the task is
+    waiting, paused or back in To do.
+    """
+    if task.status in (TaskStatus.IN_PROGRESS.value, TaskStatus.DONE.value):
+        return None
+    return db.session.scalar(
+        select(HandoverNote)
+        .where(HandoverNote.task_id == task.id)
+        .order_by(HandoverNote.id.desc())
+        .limit(1)
     )
 
 

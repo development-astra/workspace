@@ -13,8 +13,62 @@
     {% endif %}
   </div>
 
-  <div class="card stack task-detail">
-    {# The main action, the handover note and the history arrive in step 5. #}
+  <p class="notice" role="status" data-task-message hidden></p>
+
+  {#
+    Section 4.8: the newest note sits at the top of the task until the next
+    person starts, because it is the first thing they need.
+  #}
+  {% if note %}
+    <section class="card handover-note handover-note--{{ note.kind }}"
+             aria-labelledby="handover-heading">
+      <h2 id="handover-heading" class="handover-note__head">
+        {{ icon('arrow-left-right', size=18) }}
+        <span>
+          {% if note.kind == 'system' %}
+            No handover note
+          {% elif note.kind == 'draft' %}
+            Handover note, saved before leaving
+          {% else %}
+            Handover note from {{ note.contact_name }}
+          {% endif %}
+        </span>
+      </h2>
+
+      {% if note.kind == 'system' %}
+        <p>{{ system_sentence(note) }}</p>
+      {% endif %}
+
+      {% if note.done_text %}
+        <div>
+          <h3 class="text-small text-muted">What is done</h3>
+          <p class="handover-note__text">{{ note.done_text }}</p>
+        </div>
+      {% endif %}
+      {% if note.not_done_text %}
+        <div>
+          <h3 class="text-small text-muted">What is not done</h3>
+          <p class="handover-note__text">{{ note.not_done_text }}</p>
+        </div>
+      {% endif %}
+
+      {#
+        Section 4.8: only admins and this task's assignees see these, which
+        is why the server decides it rather than hiding them with CSS.
+      #}
+      {% if may_see_contacts and note.kind == 'system' %}
+        <p class="handover-note__contact text-small">
+          <a href="mailto:{{ note.contact_email }}">{{ note.contact_email }}</a>
+          <a href="{{ whatsapp_link(note.contact_whatsapp) }}"
+             rel="noopener noreferrer" target="_blank">
+            WhatsApp {{ note.contact_whatsapp }}
+          </a>
+        </p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <div class="card stack task-detail" data-task="{{ task.id }}">
     <p class="task-detail__tags">
       <span class="pill">{{ status_label(task.status) }}</span>
       {% for label in labels %}
@@ -30,6 +84,14 @@
               {{ worker.name }} is working on this
             {% endif %}
           </span>
+        </span>
+      {% elif task.status == 'waiting' and task.reserved_for %}
+        <span class="pill pill--accent">
+          {% if task.reserved_for_id == current_user.id %}
+            Ready for you
+          {% else %}
+            Reserved for {{ task.reserved_for.name }}
+          {% endif %}
         </span>
       {% endif %}
     </p>
@@ -52,6 +114,12 @@
         </dd>
       </div>
       <div><dt>Assignees</dt><dd>{{ assignees | map(attribute='name') | join(', ') }}</dd></div>
+      {% if task.completed_at %}
+        <div>
+          <dt>Finished</dt>
+          <dd>{{ task.completed_at.strftime('%d %B %Y') }}</dd>
+        </div>
+      {% endif %}
     </dl>
 
     {% if task.description %}
@@ -62,4 +130,128 @@
       </div>
     {% endif %}
   </div>
+
+  {#
+    Section 4.2 decides which of these can be used; the server refuses
+    anything else with 409, so a button here is a shortcut rather than the
+    rule. The panel with drag and drop arrives at step 7.
+  #}
+  <div class="task-actions" data-task-actions>
+    {% set i_am_worker = worker and worker.id == current_user.id %}
+    {% set i_am_assignee = assignees | selectattr('id', 'equalto', current_user.id) | list %}
+
+    {% if i_am_assignee and not worker and task.status in ('todo', 'waiting', 'paused') %}
+      <button class="button button--primary" data-action="start">
+        {{ icon('play', size=18) }}
+        <span>{% if task.status == 'paused' %}Resume{% else %}Start{% endif %}</span>
+      </button>
+    {% endif %}
+
+    {% if i_am_worker %}
+      <button class="button button--primary" data-action="open-handover">
+        {{ icon('arrow-left-right', size=18) }}
+        <span>{% if hand_to %}Hand over{% else %}Stop and leave a note{% endif %}</span>
+      </button>
+      <button class="button" data-action="complete">
+        {{ icon('check', size=18) }}<span>Complete</span>
+      </button>
+    {% endif %}
+
+    {% if current_user_is_admin %}
+      {% if worker %}
+        <button class="button" data-action="release">Release</button>
+        <button class="button" data-action="complete">Complete</button>
+      {% endif %}
+      {% if task.status == 'waiting' and task.reserved_for_id %}
+        <button class="button" data-action="open-to-all">Open to everyone</button>
+      {% endif %}
+      {% if task.status == 'done' %}
+        <button class="button" data-action="reopen">Reopen</button>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {#
+    Section 4.4. A dialog, so the two notes are asked for together and the
+    task cannot move until both are answered.
+  #}
+  {% if worker and worker.id == current_user.id %}
+    <dialog class="dialog" data-handover-dialog>
+      <form method="dialog" class="stack" data-handover-form>
+        <h2>{% if hand_to %}Hand this task over{% else %}Stop work on this task{% endif %}</h2>
+        <p class="text-small text-muted">
+          The next person starts from what you write here, so both answers are needed.
+        </p>
+
+        <p class="notice notice--error" role="alert" data-handover-error hidden></p>
+
+        <div class="field">
+          <label for="handover-done">What is done</label>
+          <textarea id="handover-done" name="done" rows="4" maxlength="4000"
+                    required>{{ draft_done or '' }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="handover-not-done">What is not done</label>
+          <textarea id="handover-not-done" name="not_done" rows="4" maxlength="4000"
+                    required>{{ draft_not_done or '' }}</textarea>
+        </div>
+
+        {% if hand_to %}
+          <div class="field">
+            <label for="handover-to">Hand over to</label>
+            <select id="handover-to" name="to_member_id" class="input" required>
+              {% for person in hand_to %}
+                <option value="{{ person.id }}">
+                  {{ person.name }} &middot;
+                  {{ 'On shift' if person.on_shift else 'Off shift' }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        {% else %}
+          <p class="text-small text-muted">
+            You are the only person on this task, so it pauses and waits for you.
+          </p>
+        {% endif %}
+
+        <div class="form__actions">
+          <button class="button button--primary" type="submit" value="send">
+            {% if hand_to %}Hand over{% else %}Stop{% endif %}
+          </button>
+          <button class="button" type="button" data-handover-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+
+  {% if current_user_is_admin and worker %}
+    <dialog class="dialog" data-reassign-dialog>
+      <form method="dialog" class="stack" data-reassign-form>
+        <h2>Release this task</h2>
+        <p class="text-small text-muted">
+          {{ worker.name }} stops working on it. Choose a person to reserve it for,
+          or leave it open to every assignee.
+        </p>
+        <div class="field">
+          <label for="reassign-to">Reserve for</label>
+          <select id="reassign-to" name="to_member_id" class="input">
+            <option value="">Open to everyone</option>
+            {% for person in assignees if person.id != worker.id %}
+              <option value="{{ person.id }}">{{ person.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form__actions">
+          <button class="button button--primary" type="submit">Release</button>
+          <button class="button" type="button" data-reassign-cancel>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}"
+          src="{{ url_for('static', filename='js/task-actions.js') }}"></script>
 {% endblock %}

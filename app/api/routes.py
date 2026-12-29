@@ -15,7 +15,14 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import selectinload
 
 from app.api import serializers
-from app.api.errors import BadRequest, Conflict, Forbidden, NotVisible, register_api_errors
+from app.api.errors import (
+    BadRequest,
+    Conflict,
+    Forbidden,
+    NotVisible,
+    TaskLocked,
+    register_api_errors,
+)
 from app.extensions import db
 from app.models import (
     Board,
@@ -29,6 +36,7 @@ from app.models import (
     WorkSession,
 )
 from app.services import boards as board_service
+from app.services import handover as handover_service
 from app.services import tasks as task_service
 from app.services.permissions import is_admin, visible_boards, visible_tasks
 
@@ -398,6 +406,142 @@ def move_task(task_id: int):
 
     db.session.commit()
     return jsonify({"task": _decorate([task])[0]})
+
+
+# --------------------------------------------------------------------------
+# Doing the work (specification sections 4 and 6)
+#
+# Every one of these is a thin wrapper. The rules, the row lock and the
+# handover note all live in `app.services.handover`, which is the only code
+# allowed to change a task's status or close a work session (section 4.11).
+# What belongs here is the translation between HTTP and that service:
+# 404 for a task the person cannot see, 400 for a missing note, 409 for a
+# rule conflict.
+# --------------------------------------------------------------------------
+
+
+def _work(task_id: int, call, *, include_archived: bool = False):
+    """Run one handover action and answer with the task as it now stands."""
+    task = _task_or_404(task_id, include_archived=include_archived)
+    try:
+        call(task)
+    except handover_service.NoteRequired as exc:
+        db.session.rollback()
+        raise BadRequest(str(exc), fields={"done": str(exc), "not_done": str(exc)}) from exc
+    except handover_service.Conflict as exc:
+        db.session.rollback()
+        raise TaskLocked(str(exc)) from exc
+
+    db.session.commit()
+    db.session.refresh(task)
+    return jsonify({"task": _decorate([task])[0]})
+
+
+@bp.post("/tasks/<int:task_id>/start")
+@login_required
+def start_task(task_id: int):
+    """Section 4.3. Start or resume; the loser of a race gets 409."""
+    return _work(
+        task_id,
+        lambda task: handover_service.start_task(task.id, current_user.id, now=now()),
+    )
+
+
+@bp.put("/tasks/<int:task_id>/handover-draft")
+@login_required
+def save_handover_draft(task_id: int):
+    """Section 4.4: autosaved a second after typing stops."""
+    data = _body()
+    return _work(
+        task_id,
+        lambda task: handover_service.save_draft(
+            task.id,
+            current_user.id,
+            done=data.get("done"),
+            not_done=data.get("not_done"),
+            now=now(),
+        ),
+    )
+
+
+@bp.post("/tasks/<int:task_id>/handover")
+@login_required
+def hand_over(task_id: int):
+    """Section 4.4, or section 4.9 when there is nobody to hand to."""
+    data = _body()
+    to_member_id = data.get("to_member_id")
+
+    def act(task):
+        if to_member_id is None:
+            return handover_service.stop_as_sole_assignee(
+                task.id,
+                current_user.id,
+                done=data.get("done"),
+                not_done=data.get("not_done"),
+                now=now(),
+            )
+        return handover_service.hand_over(
+            task.id,
+            current_user.id,
+            to_member_id=int(to_member_id),
+            done=data.get("done"),
+            not_done=data.get("not_done"),
+            now=now(),
+        )
+
+    return _work(task_id, act)
+
+
+@bp.post("/tasks/<int:task_id>/complete")
+@login_required
+def complete_task(task_id: int):
+    """Section 4.2: the worker or an admin, and no handover note."""
+    return _work(
+        task_id,
+        lambda task: handover_service.complete_task(task.id, current_user.id, now=now()),
+    )
+
+
+@bp.post("/tasks/<int:task_id>/release")
+@login_required
+def release_task(task_id: int):
+    """Section 4.7. With `to_member_id` this is Reassign, without it Release."""
+    _admin_only()
+    data = _body()
+    to_member_id = data.get("to_member_id")
+    return _work(
+        task_id,
+        lambda task: handover_service.release_task(
+            task.id,
+            current_user.id,
+            to_member_id=int(to_member_id) if to_member_id is not None else None,
+            now=now(),
+        ),
+        include_archived=True,
+    )
+
+
+@bp.post("/tasks/<int:task_id>/open-to-all")
+@login_required
+def open_to_all(task_id: int):
+    """Section 4.2: an admin clears a reservation."""
+    _admin_only()
+    return _work(
+        task_id,
+        lambda task: handover_service.open_to_all(task.id, current_user.id, now=now()),
+    )
+
+
+@bp.post("/tasks/<int:task_id>/reopen")
+@login_required
+def reopen_task(task_id: int):
+    """Section 4.2: an admin sends a finished task back to To do."""
+    _admin_only()
+    return _work(
+        task_id,
+        lambda task: handover_service.reopen_task(task.id, current_user.id, now=now()),
+        include_archived=True,
+    )
 
 
 # --------------------------------------------------------------------------

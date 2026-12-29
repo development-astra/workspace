@@ -111,7 +111,9 @@ a:hover { text-decoration-color: currentColor; }
 .icon-button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 .icon-button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.input {
+/* A textarea gets the same treatment whether or not anyone remembered the
+   class, because forgetting it leaves an unstyled box in Night mode. */
+.input, textarea {
   width: 100%;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-3);
@@ -120,8 +122,9 @@ a:hover { text-decoration-color: currentColor; }
   background: var(--surface);
   color: var(--text);
 }
-.input::placeholder { color: var(--muted); }
-.input:disabled { opacity: 0.6; cursor: not-allowed; }
+.input::placeholder, textarea::placeholder { color: var(--muted); }
+.input:disabled, textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 
 .badge {
   display: inline-flex;
@@ -375,3 +378,26 @@ a:hover { text-decoration-color: currentColor; }
   .column { flex: 0 0 min(84vw, 320px); scroll-snap-align: start; }
   .column__body { max-height: none; }
 }
+
+/* ---- The handover note and its actions (sections 4.8 and 7.4) ---------- */
+
+.handover-note { display: grid; gap: var(--space-3); border-left: 4px solid var(--accent); }
+/* A missing note is a problem to solve, not a note to read. */
+.handover-note--system { border-left-color: var(--danger); }
+.handover-note__head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-card-title); }
+.handover-note__text { white-space: pre-wrap; }
+.handover-note__contact { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+.task-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+
+.dialog {
+  width: min(560px, calc(100vw - var(--space-6)));
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 50%); }
+.dialog textarea { width: 100%; }

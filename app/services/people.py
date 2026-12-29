@@ -1,9 +1,10 @@
 """Creating and changing people (specification sections 7.7, 12 and 4.7).
 
 Section 4.7's task-related guards — releasing a worker's open tasks before
-removing or deactivating them — belong to the handover service in step 5.
-This module owns the rules that stand on their own, including the one in
-section 12 that there must always be an active admin.
+removing or deactivating them — are rules about a task's status, so the
+decisions belong to `app.services.handover`. This module calls it at the two
+moments that matter, and otherwise owns the rules that stand on their own,
+including the one in section 12 that there must always be an active admin.
 """
 
 from __future__ import annotations
@@ -120,6 +121,10 @@ def create_person(
     )
 
 
+def _shift_set(user: User) -> set[tuple[int, object, object]]:
+    return {(shift.weekday, shift.start_time, shift.end_time) for shift in user.shifts}
+
+
 def update_person(
     user: User,
     *,
@@ -129,6 +134,7 @@ def update_person(
     role: str,
     timezone: str,
     shifts: list[ShiftSpec],
+    now: datetime | None = None,
 ) -> None:
     email = email.strip().lower()
     if email_taken(email, excluding=user.id):
@@ -138,6 +144,9 @@ def update_person(
         assert_not_last_admin(user, action="change their role")
 
     timezone_changed = user.timezone != timezone
+    shifts_changed = _shift_set(user) != {
+        (spec.weekday, spec.start_time, spec.end_time) for spec in shifts
+    }
 
     user.name = name.strip()
     user.email = email
@@ -147,22 +156,71 @@ def update_person(
 
     _apply_shifts(user, shifts)
 
-    if timezone_changed:
-        # Section 4.6: recalculate open sessions when an admin edits that
-        # member's shifts or time zone. The recalculation lives in the
-        # handover service, which arrives in step 6.
-        pass
+    # Section 4.6: recalculate open sessions when an admin edits that
+    # member's shifts or time zone, so a deadline set under the old pattern
+    # does not hand the task over at the wrong moment.
+    from app.services import handover
+
+    if timezone_changed or shifts_changed:
+        handover.recalculate_open_sessions(user.id, now=now)
 
 
-def deactivate(user: User, *, now: datetime) -> None:
-    """Section 7.7 and 12.
+def sole_assignee_of(user: User) -> list[str]:
+    """Unfinished tasks this person is the only assignee of (section 4.7).
 
-    Section 4.7 also requires the person's open tasks to be released first,
-    and a replacement chosen when they are a sole assignee. That is part of
-    the handover service and is wired in at step 5; until tasks exist there is
-    nothing to release.
+    Deactivating them would leave the task with nobody who can work on it,
+    so the admin is asked to choose a replacement first.
+    """
+    from app.models import Task, TaskAssignee, TaskStatus
+
+    others = (
+        select(func.count())
+        .select_from(TaskAssignee)
+        .join(User, User.id == TaskAssignee.user_id)
+        .where(
+            TaskAssignee.task_id == Task.id,
+            TaskAssignee.user_id != user.id,
+            User.is_active.is_(True),
+        )
+        .scalar_subquery()
+    )
+    return list(
+        db.session.scalars(
+            select(Task.title)
+            .join(TaskAssignee, TaskAssignee.task_id == Task.id)
+            .where(
+                TaskAssignee.user_id == user.id,
+                Task.status != TaskStatus.DONE.value,
+                Task.archived_at.is_(None),
+                others == 0,
+            )
+            .order_by(Task.title)
+        )
+    )
+
+
+def deactivate(user: User, *, actor: User | None = None, now: datetime) -> None:
+    """Section 7.7, 12 and 4.7, all in one transaction.
+
+    Section 4.7 asks for the person's open tasks to be released before they
+    go, and for a replacement to be chosen when they are a sole assignee.
+    Both happen here so a half-done deactivation cannot leave a task locked
+    to somebody who can no longer sign in.
     """
     assert_not_last_admin(user, action="deactivate them")
+
+    stranded = sole_assignee_of(user)
+    if stranded:
+        listed = ", ".join(stranded[:3])
+        more = f" and {len(stranded) - 3} more" if len(stranded) > 3 else ""
+        raise PeopleError(
+            f"Assign someone else to {listed}{more} first, "
+            f"so the work does not stop when {user.name} goes."
+        )
+
+    from app.services import handover
+
+    handover.release_open_tasks_of(user.id, actor_id=actor.id if actor else None, now=now)
 
     user.is_active = False
     # Section 5: deactivation ends every session they have open.

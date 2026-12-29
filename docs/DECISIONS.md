@@ -301,3 +301,96 @@ anything outside `app/services/handover.py` assigns to `status` — could not
 tell the two apart. Renaming it to `http_status` keeps the guard sharp. That
 guard matters more than the shorter name: it is the only automatic check that
 the single rule section 4 rests on has not been quietly worked around.
+
+### D28. Shifts become instants in `app/services/schedule.py`
+
+`app/services/shifts.py` treats the week as a circle of minutes, which is
+enough to reject overlaps but says nothing about any particular Tuesday.
+Section 4.6 needs the other half: a real UTC instant for a shift's end, with
+daylight saving handled.
+
+The method is to build the *local* wall-clock start, add the shift's length
+in wall-clock minutes, and only then attach the member's zone and convert to
+UTC. That order is what keeps 09:00 to 17:00 meaning 09:00 to 17:00 for the
+person working it: a night shift across the spring change is genuinely seven
+hours and across the autumn change nine, which is what they will actually
+work. Doing it the other way - converting first, then adding hours - would
+have kept the duration and moved the finishing time, so a member would be
+handed over an hour early or late twice a year.
+
+Back-to-back shifts are merged as instants rather than as local times, so a
+pair that meets exactly at a clock change still counts as one stretch.
+
+### D29. A rule conflict is 409, a missing note is 400
+
+Section 6 gives 400 for bad input and 409 for a rule conflict, and section
+4.2 says to "reject every other change with 409". A handover with an empty
+"what is done" sits between the two.
+
+Astra treats it as 400: the request was understood and permitted, the person
+simply has not filled the form in, and 400 with `fields` is what a form can
+show next to the box. Everything about *state or who you are* - the task is
+locked, you are not an assignee, the person you chose was never assigned,
+you cannot take back a task you just handed over - is 409, because the
+request was well formed and the rules said no. The API error code for all of
+those is `task_locked`, which is the code section 6's own example uses.
+
+### D30. `settle_if_due` runs on reads, not only in the worker
+
+Section 4.6 asks for a check "before any read, start or edit of that task,
+so the lock is never stale". Astra puts that call in three places: the task
+page, `start_task` and `complete_task`. The effect is that a member whose
+colleague closed their laptop at the end of a shift can pick the task up
+immediately, even with the background worker stopped, and sees the right
+thing on the page rather than a lock that expired hours ago.
+
+The session is recorded as having ended at its scheduled `auto_handover_at`,
+never at the moment somebody noticed. A worker that was down for an hour
+must not make it look as though the member stayed an hour longer.
+
+### D31. The previous worker is blocked until a shift that starts after they left
+
+Assumption A8 says the previous worker "may start it again" on "their next
+shift", which needs a precise meaning for the case where somebody logs out
+in the middle of one.
+
+Astra blocks them until the start of the first shift that begins *after* the
+handover moment. Reading it as "the next time they are on shift" would let
+someone log out at 11:00 and retake the task at 11:01, which defeats the
+handover entirely. The block lifts early in the two cases section 4.10
+names: an admin reserving the task for them, or their becoming the only
+assignee left. It never applies to a deliberate handover, which was their
+own choice and came with a note.
+
+### D32. Deactivating a sole assignee is refused, with the task named
+
+Section 4.7 says to "ask the admin to choose a replacement first" when
+deactivating a sole assignee. There is no dialog for that yet, so
+`people.deactivate` refuses and the message names up to three of the tasks
+that would be stranded. The admin assigns somebody else and tries again.
+
+Refusing is the safe half of the rule and the half that cannot be got wrong.
+The dialog that offers to do the reassignment in the same step belongs with
+the rest of the admin screens at step 9.
+
+### D33. The handover service owns the consequences of an assignee change
+
+`app.services.tasks` owns the `task_assignees` rows, but three of the
+consequences are section 4 rules: removing the current worker releases the
+task, removing the person a reservation is for opens it to everyone left,
+and adding somebody to a paused task turns it into an open handover.
+
+`set_assignees` therefore calls `handover.after_assignees_changed` at the
+end. The import is inside the function because the handover service already
+imports `tasks` for `record_event`, and only one of the two can be the one
+that waits. The guard test in `tests/unit/test_layering.py` is what makes
+this worth doing properly: without it, the easy fix would have been to set
+`task.status` in `tasks.py` and lose the single implementation section 4.11
+asks for.
+
+### D34. The CSRF token is a meta tag
+
+Section 6 wants `X-CSRFToken` on every JSON change. The pages that make
+those calls have no form to read a hidden field from, so `base.html` carries
+`<meta name="csrf-token">` for signed-in people, and the scripts read it
+from there. It is the same token Flask-WTF issues for forms.

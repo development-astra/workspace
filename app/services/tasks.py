@@ -108,11 +108,17 @@ def clean_due_date(value) -> date | None:
         raise TaskError("Use a date like 2027-01-31.") from exc
 
 
-def resolve_assignees(user_ids: list[int]) -> list[User]:
-    """Section 7.5: assignees are required, and more than one is allowed."""
+def resolve_assignees(user_ids: list[int], *, require_one: bool = True) -> list[User]:
+    """Section 7.5: assignees are required, and more than one is allowed.
+
+    `require_one` is relaxed only for a finished task, which section 4.7
+    allows to have nobody left on it.
+    """
     unique = list(dict.fromkeys(user_ids or []))
     if not unique:
-        raise TaskError("Assign the task to at least one person.")
+        if require_one:
+            raise TaskError("Assign the task to at least one person.")
+        return []
 
     people = db.session.scalars(select(User).where(User.id.in_(unique))).all()
     found = {person.id: person for person in people}
@@ -309,15 +315,19 @@ def set_assignees(task: Task, user_ids: list[int], *, actor: User, version, now:
     """Admins replace the assignee list (section 6).
 
     Section 4.7: a task always has at least one active assignee, and the last
-    one cannot be removed from a task that is not done. Releasing a current
-    worker who is removed is part of the handover service, step 5.
+    one cannot be removed from a task that is not done.
+
+    Changing who is assigned can also change where the task belongs - the
+    current worker may have just been removed, or a paused task may now have
+    somebody else who could take it. Those are section 4 rules, so the
+    handover service decides them; this function only owns the rows.
     """
     check_version(task, version)
 
-    people = resolve_assignees(user_ids)
-
-    if task.status != TaskStatus.DONE.value and not people:
-        raise TaskError("A task needs at least one active assignee.")
+    # Section 4.7: a finished task may end up with nobody on it; anything
+    # unfinished must keep at least one person who can work on it.
+    unfinished = task.status != TaskStatus.DONE.value
+    people = resolve_assignees(user_ids, require_one=unfinished)
 
     before = {assignee.user_id for assignee in task.assignees}
     after = {person.id for person in people}
@@ -340,6 +350,12 @@ def set_assignees(task: Task, user_ids: list[int], *, actor: User, version, now:
         added=sorted(after - before),
         removed=sorted(before - after),
     )
+
+    # Imported here: the handover service imports this module for
+    # `record_event`, and only one of the two can be the one that waits.
+    from app.services import handover
+
+    handover.after_assignees_changed(task.id, actor_id=actor.id, removed=before - after, now=now)
     return task
 
 

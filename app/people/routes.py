@@ -116,6 +116,7 @@ def edit(person_id: int):
                 role=form.role.data,
                 timezone=form.timezone.data,
                 shifts=form.shift_specs(),
+                now=now(),
             )
             db.session.commit()
         except people.LastAdmin as exc:
@@ -147,9 +148,9 @@ def deactivate(person_id: int):
         abort(404)
 
     try:
-        people.deactivate(person, now=now())
+        people.deactivate(person, actor=current_user, now=now())
         db.session.commit()
-    except people.LastAdmin as exc:
+    except people.PeopleError as exc:
         db.session.rollback()
         flash(str(exc), "error")
     else:
