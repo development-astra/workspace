@@ -139,13 +139,13 @@
       {% if note.done_text %}
         <div>
           <h3 class="text-small text-muted">What is done</h3>
-          <p class="handover-note__text">{{ note.done_text }}</p>
+          <p class="handover-note__text">{{ note.done_text | linked }}</p>
         </div>
       {% endif %}
       {% if note.not_done_text %}
         <div>
           <h3 class="text-small text-muted">What is not done</h3>
-          <p class="handover-note__text">{{ note.not_done_text }}</p>
+          <p class="handover-note__text">{{ note.not_done_text | linked }}</p>
         </div>
       {% endif %}
 
@@ -234,7 +234,7 @@
       <div>
         <h3>Description</h3>
         {# Plain text with line breaks; escaped by Jinja (section 12). #}
-        <p class="task-detail__description">{{ task.description }}</p>
+        <p class="task-detail__description">{{ task.description | linked }}</p>
       </div>
     {% endif %}
   </div>
@@ -381,7 +381,7 @@
             </time>
             {% if entry.edited_at %}<span class="text-muted">&middot; edited</span>{% endif %}
           </p>
-          <p class="comment__body">{{ entry.body }}</p>
+          <p class="comment__body">{{ entry.body | linked }}</p>
           {% if current_user_is_admin or entry.user_id == current_user.id %}
             <p class="comment__actions text-small">
               {% if entry.user_id == current_user.id %}

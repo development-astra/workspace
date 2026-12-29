@@ -196,11 +196,13 @@ def _register_template_helpers(app: Flask) -> None:
 
     from app.services.attachments import human_size
     from app.services.boards import event_sentence, status_label
+    from app.services.text import register_text_filters
 
     app.jinja_env.globals["csrf_field"] = csrf_field
     app.jinja_env.globals["status_label"] = status_label
     app.jinja_env.globals["event_sentence"] = event_sentence
     app.jinja_env.globals["file_size"] = human_size
+    register_text_filters(app)
 
 
 def _register_security_headers(app: Flask) -> None:

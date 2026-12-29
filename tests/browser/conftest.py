@@ -53,17 +53,9 @@ def live_server(app):
     thread.join(timeout=5)
 
 
-@pytest.fixture()
-def browser_people(app, request):
-    """A member and an admin for this test, with addresses nobody else uses.
-
-    One shared pair would leak state between tests: choosing Night saves the
-    choice on the profile (section 8.5), and the next test would inherit it.
-    """
+def _make_people(app, unique: int) -> dict:
     from app.extensions import db
     from tests.factories import DEFAULT_PASSWORD, make_admin, make_member
-
-    unique = abs(hash(request.node.nodeid)) % 10**9
 
     # The names are unique too, not only the addresses: a browser test picks
     # people out of a form by the name beside the checkbox, and an earlier
@@ -89,6 +81,28 @@ def browser_people(app, request):
         }
 
     return people
+
+
+@pytest.fixture()
+def browser_people(app, request):
+    """A member and an admin for this test, with addresses nobody else uses.
+
+    One shared pair would leak state between tests: choosing Night saves the
+    choice on the profile (section 8.5), and the next test would inherit it.
+    """
+    return _make_people(app, abs(hash(request.node.nodeid)) % 10**9)
+
+
+@pytest.fixture(scope="module")
+def module_browser_people(app, request):
+    """One set of people for a whole module, for tests that only look.
+
+    Test 27 measures the width of fifty-odd screens. Rebuilding a board and
+    its tasks for each one would take minutes and prove nothing, so a module
+    that never changes a profile may share its people. A module that does
+    must use `browser_people` instead.
+    """
+    return _make_people(app, abs(hash(request.node.nodeid)) % 10**9)
 
 
 @pytest.fixture()

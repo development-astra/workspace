@@ -130,3 +130,46 @@ def test_a_comment_can_be_written_edited_and_removed(page_at, browser_people):
     member.goto(f"/tasks/{task_id}")
     member.get_by_role("button", name="Delete").click()
     expect(member.locator("[data-comments-empty]")).to_be_visible()
+
+
+def test_a_pasted_address_becomes_a_safe_link_both_times_it_is_drawn(page_at, browser_people):
+    """Section 12: plain text with line breaks and safe links.
+
+    The server renders a comment on first paint and the browser redraws
+    it from the API afterwards. Both have to agree, or a link would
+    appear or vanish as somebody typed the next one.
+    """
+    admin = page_at("/boards", sign_in_as="admin")
+    _, task_id = make_board_and_task(admin, browser_people, "Links")
+
+    member = page_at(f"/tasks/{task_id}", sign_in_as="member")
+    member.locator("[data-comment-form] textarea").fill(
+        "The invoice is at https://example.test/invoice and javascript:alert(1) is not a link."
+    )
+    member.get_by_role("button", name="Comment").click()
+    expect(member.locator(".comment__body a")).to_have_count(1)
+
+    drawn = member.locator(".comment__body a")
+    expect(drawn).to_have_attribute("href", "https://example.test/invoice")
+    expect(drawn).to_have_attribute("rel", "noopener noreferrer nofollow")
+    expect(drawn).to_have_attribute("target", "_blank")
+    assert "javascript:alert(1)" in member.locator(".comment__body").inner_text()
+
+    # And again from the server, on a fresh load.
+    member.reload()
+    from_server = member.locator(".comment__body a")
+    expect(from_server).to_have_count(1)
+    expect(from_server).to_have_attribute("href", "https://example.test/invoice")
+    expect(from_server).to_have_attribute("rel", "noopener noreferrer nofollow")
+
+
+def test_a_tag_in_a_comment_is_never_markup(page_at, browser_people):
+    admin = page_at("/boards", sign_in_as="admin")
+    _, task_id = make_board_and_task(admin, browser_people, "Tags")
+
+    member = page_at(f"/tasks/{task_id}", sign_in_as="member")
+    member.locator("[data-comment-form] textarea").fill("<b>bold</b> <img src=x onerror=x>")
+    member.get_by_role("button", name="Comment").click()
+    expect(member.locator(".comment__body")).to_contain_text("<b>bold</b>")
+    assert member.locator(".comment__body b").count() == 0
+    assert member.locator(".comment__body img").count() == 0

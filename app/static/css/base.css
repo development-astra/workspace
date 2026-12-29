@@ -13,6 +13,11 @@ body {
   font-weight: var(--weight-regular);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+
+  /* Test 27: nothing a person types may push the page sideways. A task
+     called after a reference number, or a pasted link with no spaces in
+     it, has nowhere to break, so it is allowed to break anywhere. */
+  overflow-wrap: anywhere;
 }
 
 h1, h2, h3, h4, p, figure, ul, ol { margin: 0; }
@@ -686,7 +691,9 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .dash {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  /* `min()` so the track gives way on a phone rather than keeping 320px
+     and pushing the page sideways. */
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   align-items: start;
 }
 .dash-group__head { margin: 0; font-size: var(--text-section-title); }
@@ -785,4 +792,64 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 @keyframes loading-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Touch screens (section 8.6)                                         */
+/* ------------------------------------------------------------------ */
+
+/* "Controls are at least 44 px on touch screens." A fingertip is about
+   that wide, and unlike a pointer it cannot be aimed at a 21 px link.
+   The query asks about the input device, not the width: a narrow window
+   on a laptop is still driven with a mouse and keeps the compact sizes. */
+@media (pointer: coarse) {
+  button,
+  a.button,
+  summary,
+  select,
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  .menu__item,
+  .skip-link,
+  [role="radio"],
+  [role="tab"] {
+    min-height: 44px;
+  }
+
+  /* A link in a menu, a list or a table cell is a target as much as a
+     button is: it is the one thing in its row worth pressing. */
+  .menu a,
+  .segmented a,
+  .board-list h2 a,
+  .notice-row__task a,
+  .table td a,
+  .table th a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Small is a matter of width and weight, not of how hard it is to hit. */
+  .button--small { min-height: 44px; }
+
+  /* A task title on the dashboard or the feed is the thing you reach
+     for, so it is a target like any other. */
+  .task-line__title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* What you press for a checkbox or a radio is the label around it. */
+  label.field--checkbox {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Inline links inside a sentence are left alone: giving them 44 px
+     would open gaps in the middle of the prose. */
+  .prose a,
+  .comment a {
+    min-height: 0;
+  }
 }

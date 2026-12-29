@@ -764,3 +764,86 @@ An error page keeps the frame so somebody can get back, but it answers at
 the address of the page that failed. A sort control there would submit to
 the same address and fetch the same error, so `g.showing_error` turns it
 off. The board picker stays: it is a way out.
+
+## Step 10 — accessibility, the phone, and the security review
+
+### D75. Anything typed may break anywhere
+
+Test 27 forbids sideways scroll, and a task named after a reference
+number or a pasted link has no space in it to break at. `body` therefore
+carries `overflow-wrap: anywhere`. The alternative, letting one long word
+widen the page, hides the right-hand end of every other line on it.
+
+### D76. 44 px is asked of touch screens, not of narrow ones
+
+Section 8.6 says controls are at least 44 px on touch screens, so the
+rule is written as `@media (pointer: coarse)` rather than against a
+width. A narrow window on a laptop is still driven with a mouse and keeps
+the compact sizes; a tablet at 1024 px gets the larger targets. What is
+measured for a checkbox or a radio is the label around it, which is what
+a finger lands on.
+
+### D77. A table cell's link is a target, a link in a sentence is not
+
+Under a coarse pointer a link in a menu, a list row or a table cell is
+given 44 px, because it is the one thing in its row worth pressing. A
+link inside a paragraph of prose keeps its line height: stretching it
+would open gaps in the middle of a sentence, and WCAG 2.2 exempts a
+link in a block of text for exactly that reason.
+
+### D78. Focus passing through the document is not focus escaping
+
+Chromium moves focus through the document itself once per lap round a
+modal dialog. The panel is opened with `showModal()`, so nothing behind
+it can be reached; the test says that, rather than demanding focus never
+leave the dialog's own subtree, which no browser does.
+
+### D79. A web address in a comment becomes a link, and only an address
+
+Section 12 asks for "plain text with line breaks and safe links".
+`app/services/text.py` escapes every character, leaves the line breaks to
+`white-space: pre-wrap`, and wraps `http` and `https` addresses in an
+anchor with `rel="noopener noreferrer nofollow"` and `target="_blank"`.
+`javascript:`, `data:`, `file:` and the rest stay as the words somebody
+typed. There is no markup language and no sanitiser, so there is nothing
+to get wrong.
+
+### D80. The browser draws the same link the server does
+
+`app/static/js/text.js` repeats `text.py` in the browser, building the
+anchor as a DOM node rather than as a string, so nothing goes near
+`innerHTML`. Without it a comment would gain or lose its links the moment
+the live poller redrew the list.
+
+### D81. `.env.example` keeps the local defaults that are not secrets
+
+Section 12 says to commit `.env.example` with empty values. Every value
+that could be a credential — `SECRET_KEY`, `SPACES_KEY`, `SPACES_SECRET`
+— is empty, and the test enforces that by name. The local database
+address and `APP_ENV=development` stay, because a new checkout should run
+after one copy, and neither is a secret. `test_security_review.py` also
+refuses any address in that file that is not `localhost`.
+
+### D82. A placeholder in the source has to say so in its own value
+
+The review refuses a hard-coded secret anywhere in `app/`. The one
+exception is a value that announces itself — `development-only-not-secret`
+— so that reading the line is enough to know it is not a real key.
+
+### D83. HSTS is sent in production and nowhere else
+
+A development server speaks plain HTTP. A browser that had been pinned to
+HTTPS by a stray header from `localhost` would then be unable to reach any
+other local project on that port. The header is attached when
+`APP_ENV=production`, which is also the only place it does anything.
+
+### D84. The security review is a file, not a claim
+
+`tests/integration/test_security_review.py` walks section 12 bullet by
+bullet, with the bullet quoted above each class. Where a rule already had
+a suite — logins, CSRF, tokens, passwords — the review asserts the
+headline fact and points at the detail. The two rules that had nothing
+behind them before step 10, "never log passwords, tokens, WhatsApp
+numbers or handover text" and the `.env.example` rule, are proved here in
+full, and the logging one ends with a test that the logs are being
+captured at all, so the other four cannot pass by silence.

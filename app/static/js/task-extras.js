@@ -15,10 +15,13 @@
 
   Nothing here builds HTML from a string. Every value from the server goes
   in through textContent or setAttribute, so a filename or a comment cannot
-  become markup (section 12).
+  become markup (section 12). The one element the browser adds around what
+  somebody typed is the anchor `text.js` puts around a web address, built
+  as a node like everything else.
 */
 
 import { announce, csrfToken, send } from './task-actions.js';
+import { writeText } from './text.js';
 
 const DAY_MONTH = { day: '2-digit', month: 'short', year: 'numeric' };
 
@@ -304,7 +307,7 @@ function drawComments(section, comments, me, admin, editing) {
         return row;
       }
 
-      row.append(el('p', 'comment__body', entry.body));
+      row.append(writeText(el('p', 'comment__body'), entry.body));
 
       if (mine || admin) {
         const actions = el('p', 'comment__actions text-small');

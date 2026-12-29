@@ -100,3 +100,20 @@
   answering JSON.
 - `offline.js` disables senders and leaves text alone; `live.js` tells it
   when the server is unreachable and when it is back.
+
+## Accessibility, the phone and section 12
+- `body` has `overflow-wrap: anywhere`. Test 27 (`tests/browser/test_responsive.py`)
+  walks every screen at 375, 768 and 1440 px and fails with the name of
+  whatever is sticking out.
+- The 44 px rule is `@media (pointer: coarse)`, not a width. What is measured
+  for a checkbox is the label around it.
+- `tests/browser/test_accessibility.py` holds the rest of section 8.6: one
+  `h1` and one `main` per screen, heading levels that do not skip, a name on
+  every control, icons hidden or named, the panel's focus trap, and motion
+  off under `prefers-reduced-motion`.
+- User text goes through `app/services/text.py` (`| linked`) and its twin
+  `app/static/js/text.js`. Everything is escaped; only `http` and `https`
+  become anchors. Never render a description, a comment or a handover note
+  any other way.
+- `tests/integration/test_security_review.py` is section 12 read bullet by
+  bullet. Add to it when a rule changes; it is where a reviewer looks.

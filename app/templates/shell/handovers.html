@@ -57,13 +57,13 @@
           {% if row.note.done_text %}
             <div>
               <h3 class="text-small text-muted">What is done</h3>
-              <p class="handover-note__text">{{ row.note.done_text }}</p>
+              <p class="handover-note__text">{{ row.note.done_text | linked }}</p>
             </div>
           {% endif %}
           {% if row.note.not_done_text %}
             <div>
               <h3 class="text-small text-muted">What is not done</h3>
-              <p class="handover-note__text">{{ row.note.not_done_text }}</p>
+              <p class="handover-note__text">{{ row.note.not_done_text | linked }}</p>
             </div>
           {% endif %}
 

@@ -242,3 +242,9 @@
   .bottombar__label { line-height: 1.2; }
   .bottombar .badge--dot { position: absolute; top: 4px; transform: translateX(14px); }
 }
+
+/* Section 8.6: a fingertip needs 44px, and a class beats the element
+   rule in base.css, so the segmented control says so itself. */
+@media (pointer: coarse) {
+  .theme-control__option { min-height: 44px; }
+}
