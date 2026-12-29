@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ board.name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>{{ board.name }}</h1>
+      {% if board.description %}<p class="text-muted">{{ board.description }}</p>{% endif %}
+    </div>
+    {% if current_user_is_admin %}
+      <div class="form__actions">
+        <a class="button" href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a>
+      </div>
+    {% endif %}
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="notice notice--{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  {# Assumption A3: every board has the same four columns, because they are
+     the lock. The Board, List and Grid switch arrives in step 7. #}
+  <div class="columns">
+    {% for status, label in columns %}
+      <section class="column" aria-labelledby="column-{{ status }}">
+        <h2 class="column__head" id="column-{{ status }}">
+          {{ label }}
+          <span class="badge">{{ by_column[status]|length }}</span>
+        </h2>
+
+        <div class="column__body">
+          {% for task in by_column[status] %}
+            {% include "boards/_card.html" %}
+          {% else %}
+            <p class="column__empty text-small text-muted">
+              {% if status == 'waiting' %}
+                Nothing waiting for pickup.
+              {% elif status == 'todo' %}
+                Nothing to start.
+              {% elif status == 'in_progress' %}
+                Nobody is working on anything here.
+              {% else %}
+                Nothing finished yet.
+              {% endif %}
+            </p>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+{% endblock %}

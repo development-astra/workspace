@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Labels · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>Labels</h1>
+  <p class="text-muted">
+    Eight colours, each readable in both themes. Labels always show their text.
+  </p>
+
+  {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" class="card stack form--person">
+    {{ csrf_field() }}
+    <input type="hidden" name="action" value="create">
+    <h2>Add a label</h2>
+
+    <div class="field">
+      <label for="new-name">Name</label>
+      <input id="new-name" class="input" name="name" maxlength="60" required>
+    </div>
+
+    <fieldset class="fieldset">
+      <legend>Colour</legend>
+      <ul class="colour-list">
+        {% for colour in colors %}
+          <li>
+            <label class="field--checkbox">
+              <input type="radio" name="color" value="{{ colour }}"
+                     {% if loop.first %}checked{% endif %}>
+              <span class="label-chip label-chip--{{ colour }}">{{ colour }}</span>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+
+    <div class="form__actions">
+      <button class="button button--primary" type="submit">Add label</button>
+    </div>
+  </form>
+
+  {% if labels %}
+    <table class="table">
+      <caption class="visually-hidden">Labels</caption>
+      <thead>
+        <tr>
+          <th scope="col">Label</th>
+          <th scope="col">Colour</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for label in labels %}
+          <tr>
+            <th scope="row">
+              <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+            </th>
+            <td>{{ label.color }}</td>
+            <td class="table__actions">
+              <div class="actions">
+                <form method="post">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="action" value="delete">
+                  <input type="hidden" name="label_id" value="{{ label.id }}">
+                  <button class="button button--small" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state card">
+      <h2>No labels yet</h2>
+      <p>Add one above to start grouping tasks.</p>
+    </div>
+  {% endif %}
+{% endblock %}

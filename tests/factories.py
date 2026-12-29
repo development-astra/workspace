@@ -65,3 +65,76 @@ def make_admin(**kwargs) -> User:
 def make_member(**kwargs) -> User:
     kwargs.setdefault("shifts", [(0, "09:00", "17:00")])
     return make_user(**kwargs)
+
+
+def make_board(
+    *,
+    name: str = "Operations",
+    description: str | None = None,
+    actor: User | None = None,
+    **kwargs,
+):
+    from app.models import Board
+
+    creator = actor or make_admin(
+        name="Board Maker", email=f"maker-{name.lower().replace(' ', '-')}@example.test"
+    )
+    board = Board(name=name, description=description, created_by=creator.id, **kwargs)
+    db.session.add(board)
+    db.session.flush()
+    return board
+
+
+def make_label(*, name: str = "Billing", color: str = "blue"):
+    from app.models import Label
+
+    label = Label(name=name, color=color)
+    db.session.add(label)
+    db.session.flush()
+    return label
+
+
+def make_task(
+    *,
+    board,
+    title: str = "Chase the invoice",
+    assignees: list[User] | None = None,
+    actor: User | None = None,
+    status: str | None = None,
+    labels: list | None = None,
+    **kwargs,
+):
+    """A task straight into the database, so tests do not depend on the API.
+
+    ``status`` is here only to set up a starting point. Nothing but
+    ``app.services.handover`` may change a status once a test is running.
+    """
+    from app.models import Task, TaskAssignee, TaskLabel, TaskStatus
+
+    creator_id = actor or (assignees[0] if assignees else None)
+    creator_id = creator_id.id if creator_id is not None else board.created_by
+    task = Task(
+        board_id=board.id,
+        title=title,
+        status=status or TaskStatus.TODO.value,
+        priority=kwargs.pop("priority", "normal"),
+        position=kwargs.pop("position", 1024),
+        created_by=creator_id,
+        version=1,
+        **kwargs,
+    )
+    db.session.add(task)
+    db.session.flush()
+
+    for person in assignees or []:
+        db.session.add(
+            TaskAssignee(
+                task_id=task.id,
+                user_id=person.id,
+                assigned_by=creator_id,
+            )
+        )
+    for label in labels or []:
+        db.session.add(TaskLabel(task_id=task.id, label_id=label.id))
+    db.session.flush()
+    return task

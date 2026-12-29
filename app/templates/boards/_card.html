@@ -1,0 +1,64 @@
+{#
+  One task card (section 7.3): labels, title, due date, assignees, and one
+  status line where relevant. A locked card is muted but stays readable.
+#}
+{% set worker = workers.get(task.id) %}
+<article class="task-card{% if worker %} is-locked{% endif %}"
+         data-task-id="{{ task.id }}" data-status="{{ task.status }}">
+
+  {% if labels.get(task.id) %}
+    <p class="task-card__labels">
+      {% for label in labels[task.id] %}
+        <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+      {% endfor %}
+    </p>
+  {% endif %}
+
+  <h3 class="task-card__title">
+    <a href="{{ url_for('boards.task_page', task_id=task.id) }}">{{ task.title }}</a>
+  </h3>
+
+  <p class="task-card__meta text-small">
+    {% if task.due_date %}
+      {% if task.status != 'done' and task.due_date < today %}
+        {# Overdue uses the danger colour and the word, never colour alone. #}
+        <span class="task-card__due is-overdue">Overdue {{ task.due_date.strftime('%d %b') }}</span>
+      {% else %}
+        <span class="task-card__due">Due {{ task.due_date.strftime('%d %b') }}</span>
+      {% endif %}
+    {% endif %}
+    {% if task.priority in ('high', 'urgent') %}
+      <span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span>
+    {% endif %}
+  </p>
+
+  {# Section 7.3: one status line where relevant. #}
+  {% if worker %}
+    <p class="task-card__status">
+      {{ icon('lock', size=14) }}
+      <span>
+        {% if worker.id == current_user.id %}
+          You are working on this
+        {% else %}
+          {{ worker.name }} is working on this
+        {% endif %}
+      </span>
+    </p>
+  {% elif task.status == 'waiting' and task.reserved_for %}
+    <p class="task-card__status">
+      {% if task.reserved_for_id == current_user.id %}
+        <span class="pill pill--accent">Ready for you</span>
+      {% else %}
+        <span>Reserved for {{ task.reserved_for.name }}</span>
+      {% endif %}
+    </p>
+  {% elif task.status == 'waiting' %}
+    <p class="task-card__status"><span class="pill pill--accent">Ready for you</span></p>
+  {% elif task.status == 'paused' %}
+    <p class="task-card__status"><span class="pill pill--muted">Paused, no other assignee</span></p>
+  {% endif %}
+
+  <p class="task-card__people text-small text-muted">
+    {{ task.assignees | map(attribute='user') | map(attribute='name') | join(', ') }}
+  </p>
+</article>

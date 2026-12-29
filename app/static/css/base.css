@@ -281,7 +281,8 @@ a:hover { text-decoration-color: currentColor; }
 }
 .table thead th { font-size: var(--text-small); color: var(--muted); font-weight: var(--weight-semibold); }
 .table tbody th { font-weight: var(--weight-semibold); }
-.table tbody th span { display: block; font-weight: var(--weight-regular); }
+/* The second line of a row heading, e.g. an address under a name. */
+.table tbody th .text-small { display: block; font-weight: var(--weight-regular); }
 .table__actions { white-space: nowrap; }
 .table__actions .actions {
   display: flex;
@@ -296,4 +297,81 @@ a:hover { text-decoration-color: currentColor; }
   .table thead { display: none; }
   .table tr { border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: var(--space-3); }
   .table td, .table th { border-bottom: 0; }
+}
+
+/* ---- Boards and cards (section 7.3) ------------------------------------ */
+
+.board-list { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.board-card h2 { margin-bottom: var(--space-1); }
+.board-card__counts { display: flex; gap: var(--space-4); margin-top: var(--space-3); }
+.board-card__counts dt { font-size: var(--text-small); color: var(--muted); }
+.board-card__counts dd { margin: 0; font-weight: var(--weight-semibold); }
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.column {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+}
+
+.column__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-card-title);
+}
+
+/* Columns scroll separately on wide screens (section 7.3). */
+.column__body { display: grid; gap: var(--space-2); align-content: start; max-height: calc(100vh - 260px); overflow-y: auto; }
+.column__empty { padding: var(--space-4) var(--space-2); text-align: center; }
+
+.task-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+/* A locked card is muted but keeps its edge, so it still reads as a card. */
+.task-card.is-locked { background: var(--surface-2); border-style: dashed; }
+.task-card__title { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
+.task-card__title a { text-decoration: none; }
+.task-card__title a:hover { text-decoration: underline; }
+.task-card__labels, .task-card__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.task-card__status { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-small); }
+.task-card__due.is-overdue { color: var(--danger); font-weight: var(--weight-semibold); }
+
+.pill--high { border-color: var(--muted); }
+.pill--urgent { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+
+.checkbox-list, .colour-list { display: grid; gap: var(--space-1); }
+.colour-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+
+.task-detail__tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.detail-list { display: grid; gap: var(--space-2); }
+.detail-list > div { display: grid; grid-template-columns: 140px 1fr; gap: var(--space-2); }
+.detail-list dt { color: var(--muted); font-size: var(--text-small); }
+.detail-list dd { margin: 0; }
+.task-detail__description { white-space: pre-wrap; }
+
+/* Columns swipe sideways on phones (section 7.3). */
+@media (max-width: 900px) {
+  .columns {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: var(--space-2);
+  }
+  .column { flex: 0 0 min(84vw, 320px); scroll-snap-align: start; }
+  .column__body { max-height: none; }
 }

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit board' if board else 'New board' }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ 'Edit board' if board else 'New board' }}</h1>
+
+  {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+
+  <form method="post" class="card stack form--person">
+    {{ csrf_field() }}
+
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" class="input" name="name" maxlength="120" required
+             value="{{ board.name if board else '' }}">
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" class="input" name="description" rows="3">{{ board.description or '' if board else '' }}</textarea>
+    </div>
+
+    <div class="form__actions">
+      <button class="button button--primary" type="submit">
+        {{ 'Save board' if board else 'Create board' }}
+      </button>
+      <a class="button" href="{{ url_for('boards.index') }}">Cancel</a>
+    </div>
+  </form>
+
+  {% if board %}
+    <form method="post" action="{{ url_for('boards.archive', board_id=board.id) }}"
+          class="card stack">
+      {{ csrf_field() }}
+      <h2>Archive this board</h2>
+      <p class="text-muted">
+        Only possible once every task on it is done or archived.
+      </p>
+      <p><button class="button" type="submit">Archive board</button></p>
+    </form>
+  {% endif %}
+{% endblock %}

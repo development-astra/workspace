@@ -314,6 +314,9 @@ class Task(PrimaryKey, EditedTimestamps, db.Model):
     assignees: Mapped[list[TaskAssignee]] = relationship(
         back_populates="task", cascade="all, delete-orphan"
     )
+    labels: Mapped[list[TaskLabel]] = relationship(
+        back_populates="task", cascade="all, delete-orphan"
+    )
     checklist_items: Mapped[list[ChecklistItem]] = relationship(
         back_populates="task",
         cascade="all, delete-orphan",
@@ -370,6 +373,9 @@ class TaskLabel(Timestamps, db.Model):
     label_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("labels.id", ondelete="CASCADE"), primary_key=True
     )
+
+    task: Mapped[Task] = relationship(back_populates="labels")
+    label: Mapped[Label] = relationship()
 
     __table_args__ = (Index("ix_task_labels_label_id", "label_id"),)
 

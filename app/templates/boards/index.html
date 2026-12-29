@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Boards · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <h1>Boards</h1>
+    {% if current_user_is_admin %}
+      <a class="button button--primary" href="{{ url_for('boards.new') }}">
+        {{ icon('plus', size=18) }}<span>New board</span>
+      </a>
+    {% endif %}
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p class="notice notice--{{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  {% if not boards %}
+    <div class="empty-state card">
+      {{ icon('kanban', size=32) }}
+      <h2>No boards yet</h2>
+      {% if current_user_is_admin %}
+        <p>Create a board, then add tasks and assign them.</p>
+      {% else %}
+        {# Section 3: a member sees a board only if a task on it is theirs. #}
+        <p>No tasks assigned to you yet. New ones appear here.</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <ul class="board-list">
+      {% for board in boards %}
+        <li class="card board-card">
+          <h2><a href="{{ url_for('boards.show', board_id=board.id) }}">{{ board.name }}</a></h2>
+          {% if board.description %}<p class="text-muted">{{ board.description }}</p>{% endif %}
+          <dl class="board-card__counts">
+            {% for status, label in columns %}
+              <div>
+                <dt>{{ label }}</dt>
+                <dd>{{ counts[board.id][status] }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

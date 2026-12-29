@@ -1,11 +1,11 @@
 """The JSON error shape every API route uses (specification section 6).
 
-    {"error": {"code": "task_locked",
-               "message": "Maria is working on this task.",
-               "fields": {}}}
+{"error": {"code": "task_locked",
+           "message": "Maria is working on this task.",
+           "fields": {}}}
 
-    Use 400 for bad input, 401 when logged out, 403 for an admin-only action,
-    404 when not visible, 409 for a rule conflict and 429 for a rate limit.
+Use 400 for bad input, 401 when logged out, 403 for an admin-only action,
+404 when not visible, 409 for a rule conflict and 429 for a rate limit.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from flask import jsonify
 class ApiError(Exception):
     """Raised anywhere under /api; turned into the shape above."""
 
-    status = 400
+    http_status = 400
     code = "bad_request"
 
     def __init__(
@@ -26,7 +26,7 @@ class ApiError(Exception):
         message: str,
         *,
         code: str | None = None,
-        status: int | None = None,
+        http_status: int | None = None,
         fields: dict[str, Any] | None = None,
         extra: dict[str, Any] | None = None,
     ) -> None:
@@ -34,38 +34,38 @@ class ApiError(Exception):
         self.message = message
         if code is not None:
             self.code = code
-        if status is not None:
-            self.status = status
+        if http_status is not None:
+            self.http_status = http_status
         self.fields = fields or {}
         self.extra = extra or {}
 
     def to_response(self):
         body = {"error": {"code": self.code, "message": self.message, "fields": self.fields}}
         body["error"].update(self.extra)
-        return jsonify(body), self.status
+        return jsonify(body), self.http_status
 
 
 class BadRequest(ApiError):
-    status = 400
+    http_status = 400
     code = "bad_request"
 
 
 class NotSignedIn(ApiError):
-    status = 401
+    http_status = 401
     code = "not_signed_in"
 
 
 class Forbidden(ApiError):
     """Section 3: an admin-only action is 403."""
 
-    status = 403
+    http_status = 403
     code = "forbidden"
 
 
 class NotVisible(ApiError):
     """Section 3: unassigned members get 404, so a task's existence is hidden."""
 
-    status = 404
+    http_status = 404
     code = "not_found"
 
     def __init__(self, message: str = "That task does not exist.", **kwargs) -> None:
@@ -75,7 +75,7 @@ class NotVisible(ApiError):
 class Conflict(ApiError):
     """Section 4.2: reject every other change with 409."""
 
-    status = 409
+    http_status = 409
     code = "conflict"
 
 
@@ -110,16 +110,16 @@ def register_api_errors(blueprint) -> None:
             415: "unsupported_media_type",
             429: "rate_limited",
         }
-        status = error.code or 500
+        http_status = error.code or 500
         return (
             jsonify(
                 {
                     "error": {
-                        "code": codes.get(status, "error"),
+                        "code": codes.get(http_status, "error"),
                         "message": error.description or "Something went wrong.",
                         "fields": {},
                     }
                 }
             ),
-            status,
+            http_status,
         )

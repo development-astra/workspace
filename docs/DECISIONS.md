@@ -252,3 +252,52 @@ is unaffected.
 The browser fixtures had the matching problem from the other end: one shared
 signed-in user carried profile changes, such as choosing Night, from one test
 into the next. Each browser test now gets its own people.
+
+### D23. "Today" is the reader's own date, from one clock service
+
+Overdue is a judgement about a calendar day, and section 11 says to store UTC
+and show the reader's time zone. Two readers in different zones can therefore
+disagree about whether the same task is overdue, and both are right.
+
+`app/services/clock.py` holds `utc_now`, `zone_for`, `to_local` and
+`today_for`. The frame's context processor puts `today` in every template, so
+a card and a task page cannot disagree. A bad or missing time zone falls back
+to UTC rather than raising, because a profile should never be able to break a
+page.
+
+### D24. An admin-only route refuses by role before it looks for the task
+
+Section 3 asks for 404 when a member cannot see a task, and 403 when a member
+asks for something only an admin may do. On a route that is admin-only
+whatever the task is — edit, assign, archive, restore — the two rules could
+both apply, and the order decides which.
+
+Astra checks the role first, so a member gets the same 403 for a task that is
+theirs, a task that is not, and a task that does not exist. That is both the
+honest answer (the refusal really is about the role) and the quiet one: the
+reply cannot be used to probe which tasks exist. The 404 rule still governs
+every route a member may legitimately use — reading a task, its board, the
+listings, search and the counts — which is what specification test 1 checks.
+
+### D25. One "New task" button, in the top bar
+
+The top bar already carried a "New task" button from section 7.1, and the
+board page had grown its own. Two buttons with the same words on one screen
+is a question, not an affordance. The top bar's button is now the only one; on
+a board page it carries that board, so it lands where you were looking.
+
+### D26. Labels are managed under Settings, not per board
+
+Section 8.3 fixes eight label colours for the whole application, and section 6
+treats labels as a shared vocabulary rather than board furniture. They are
+therefore managed once, at `/settings/labels`, alongside People. Deleting a
+label takes it off its tasks and leaves the tasks alone.
+
+### D27. The API error carries `http_status`, not `status`
+
+A plain `status` attribute on the error class reads like a task status, and
+the guard test in `tests/unit/test_layering.py` — which fails the build if
+anything outside `app/services/handover.py` assigns to `status` — could not
+tell the two apart. Renaming it to `http_status` keeps the guard sharp. That
+guard matters more than the shorter name: it is the only automatic check that
+the single rule section 4 rests on has not been quietly worked around.

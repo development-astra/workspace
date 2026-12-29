@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit task' if task else 'New task' }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ 'Edit task' if task else 'New task' }}</h1>
+
+  {# Section 7.5. Saved through the JSON API, so the version check in
+     section 6 applies to this form as well as to dragging. #}
+  <form class="card stack form--person" data-task-form
+        data-task-id="{{ task.id if task else '' }}"
+        data-version="{{ task.version if task else '' }}"
+        data-csrf-token="{{ csrf_token() }}">
+
+    <div class="field__error" data-form-error role="alert"></div>
+
+    <div class="field">
+      <label for="title">Title</label>
+      <input id="title" class="input" name="title" maxlength="200" required
+             value="{{ task.title if task else '' }}">
+    </div>
+
+    <div class="field">
+      <label for="board_id">Board</label>
+      <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
+        {% for board in boards %}
+          <option value="{{ board.id }}"
+            {% if board.id == board_id %}selected{% endif %}>{{ board.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" class="input" name="description" rows="5"
+                maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
+    </div>
+
+    <fieldset class="fieldset">
+      <legend>Assignees</legend>
+      <p class="field__help text-small">
+        At least one. Admins run the board rather than take shifts, so they are not listed.
+      </p>
+      {% if not members %}
+        <p class="text-muted">
+          No active members yet. Add one in <a href="{{ url_for('people.index') }}">People</a>.
+        </p>
+      {% endif %}
+      <ul class="checkbox-list">
+        {% for member in members %}
+          <li>
+            <label class="field--checkbox">
+              <input type="checkbox" name="assignee_ids" value="{{ member.id }}"
+                {% if task and member.id in chosen_assignees %}checked{% endif %}>
+              <span>{{ member.name }}</span>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+
+    <fieldset class="fieldset">
+      <legend>Labels</legend>
+      {% if not labels %}
+        <p class="text-muted">
+          No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
+        </p>
+      {% endif %}
+      <ul class="checkbox-list">
+        {% for label in labels %}
+          <li>
+            <label class="field--checkbox">
+              <input type="checkbox" name="label_ids" value="{{ label.id }}"
+                {% if task and label.id in chosen_labels %}checked{% endif %}>
+              <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+            </label>
+          </li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+
+    <div class="field">
+      <label for="priority">Priority</label>
+      <select id="priority" class="input" name="priority">
+        {% for value in ['low', 'normal', 'high', 'urgent'] %}
+          <option value="{{ value }}"
+            {% if (task.priority if task else 'normal') == value %}selected{% endif %}>
+            {{ value|capitalize }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="due_date">Due date</label>
+      <input id="due_date" class="input" type="date" name="due_date"
+             value="{{ task.due_date.isoformat() if task and task.due_date else '' }}">
+    </div>
+
+    <div class="form__actions">
+      <button class="button button--primary" type="submit">
+        {{ 'Save task' if task else 'Create task' }}
+      </button>
+      <a class="button" href="{{ url_for('boards.show', board_id=board_id) if board_id else url_for('boards.index') }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initTaskForm } from "{{ url_for('static', filename='js/task-form.js') }}";
+    initTaskForm();
+  </script>
+{% endblock %}

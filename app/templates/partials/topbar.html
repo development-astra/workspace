@@ -16,10 +16,13 @@
     {% include "partials/theme_control.html" %}
 
     {% if current_user_is_admin %}
-      <button class="button button--primary" type="button" disabled>
+      {# Lands on the board you are looking at, when you are on one. #}
+      <a class="button button--primary"
+         href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
+                 else url_for('boards.new_task') }}">
         {{ icon('plus', size=18) }}
         <span>New task</span>
-      </button>
+      </a>
     {% endif %}
 
     <button class="icon-button" type="button" disabled>

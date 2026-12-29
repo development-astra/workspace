@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from flask import Blueprint, render_template, request
 from flask_login import current_user, login_required
 
+from app.services.clock import today_for
 from app.services.theme import THEME_COOKIE, theme_for_request
 
 bp = Blueprint("shell", __name__)
@@ -52,13 +53,6 @@ PLACEHOLDERS: tuple[Placeholder, ...] = (
         icon="layout-dashboard",
     ),
     Placeholder(
-        endpoint="boards",
-        title="Boards",
-        step=7,
-        message="To do, In progress, Handover and Done, as a board, a list or a grid.",
-        icon="kanban",
-    ),
-    Placeholder(
         endpoint="handovers",
         title="Handovers",
         step=9,
@@ -89,7 +83,7 @@ BY_ENDPOINT = {placeholder.endpoint: placeholder for placeholder in PLACEHOLDERS
 #: The sidebar, in the order section 7.1 gives.
 MAIN_NAV = (
     ("shell.home", "Dashboard", "layout-dashboard"),
-    ("shell.boards", "Boards", "kanban"),
+    ("boards.index", "Boards", "kanban"),
     ("shell.handovers", "Handovers", "arrow-left-right"),
     ("shell.notifications", "Notifications", "bell"),
 )
@@ -109,7 +103,8 @@ def _nav(active_endpoint: str, items) -> list[NavItem]:
             href=url_for(endpoint),
             icon=glyph,
             active=endpoint == active_endpoint
-            or (endpoint.startswith("settings.") and active_endpoint.startswith("settings.")),
+            or (endpoint.startswith("settings.") and active_endpoint.startswith("settings."))
+            or (endpoint == "boards.index" and active_endpoint.startswith("boards.")),
         )
         for endpoint, label, glyph in items
     ]
@@ -137,6 +132,8 @@ def frame_context() -> dict:
         "resolved_theme": resolved,
         "nav_items": _nav(active, MAIN_NAV),
         "nav_footer_items": _nav(active, FOOTER_NAV),
+        "today": today_for(current_user),
+        "current_board_id": (request.view_args or {}).get("board_id"),
         "current_user_is_admin": bool(
             getattr(current_user, "is_authenticated", False)
             and getattr(current_user, "is_admin", False)
@@ -152,12 +149,6 @@ def _render(placeholder: Placeholder):
 @login_required
 def home():
     return _render(BY_ENDPOINT["home"])
-
-
-@bp.get("/boards")
-@login_required
-def boards():
-    return _render(BY_ENDPOINT["boards"])
 
 
 @bp.get("/handovers")
