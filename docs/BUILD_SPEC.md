@@ -392,19 +392,19 @@ Admins can drag to reorder within a column, from In progress to Handover (opens 
 
 ### 7.4 Task panel
 
-Opens from the right at 480 px wide, and full screen on phones. The page behind dims. Escape and a close button dismiss it, focus returns to the card, and the URL changes so it can be shared.
+Opens as a window in the middle of the board, 720 px wide, and full screen on phones. The page behind dims. Escape, a close button and pressing the dimmed page dismiss it, focus returns to the card, and the URL changes so it can be shared. Pressing outside never throws away a comment being written.
 
 In order:
 
 1. Status and main action: Start, Hand over, Complete, Resume, or an explanation of the lock
 2. Latest handover note, if relevant, with contact buttons for a system note
-3. Title, labels, priority, due date
-4. Assignees, showing the current worker
+3. Assignees, showing the current worker, then labels, due date and priority
+4. Title
 5. Description
-6. Checklist with progress
-7. Files
-8. Comments
-9. History, closed by default
+6. Files, folded behind their count
+7. Checklist with progress, and a way to hide what is done
+8. Activity: a box to comment in, then the comments, newest first
+9. History, closed by default, opened from the Activity heading
 
 Locked-out assignees see the same content with inputs removed, and this message: "Maria is working on this task. You can start it once it is handed over."
 

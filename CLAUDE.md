@@ -57,7 +57,8 @@
   and the panel both render it, from the same `_task_context`.
 - A handover note's two halves are `partials/handover_halves.html`. The task
   detail and the handover feed both include it, so they cannot drift.
-- The panel is a `<dialog>` opened with `showModal()`, and opening pushes
+- The panel is a window in the middle of the board: a `<dialog>` opened with
+  `showModal()`. Opening it pushes
   `/tasks/<id>`. Closing goes back, so the address and the focus both return
   to the card.
 - A drag puts the card back before it asks the API, and the board is redrawn

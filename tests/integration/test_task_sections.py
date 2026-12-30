@@ -51,14 +51,14 @@ def start(signed_in, person, task_id: int) -> None:
 
 
 class TestTheOrder:
-    def test_checklist_then_files_then_comments_then_history(self, signed_in, world):
+    def test_files_then_checklist_then_activity_then_history(self, signed_in, world):
         body = page(signed_in(world["maria"]), world["task"].id)
         places = [
             body.index(">Description<") if ">Description<" in body else 0,
-            body.index("data-checklist-section"),
             body.index("data-files-section"),
+            body.index("data-checklist-section"),
             body.index("data-comments-section"),
-            body.index(">History<"),
+            body.index("Show history"),
         ]
         assert places == sorted(places)
 

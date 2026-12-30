@@ -24,6 +24,7 @@ const SENDERS = [
   'input[type="submit"]',
   '[data-remove-item]',
   '[data-remove-file]',
+  '[data-add-file]',
   '[data-remove-comment]',
   '[data-edit-comment]',
 ].join(', ');
