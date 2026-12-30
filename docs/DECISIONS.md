@@ -902,3 +902,13 @@ Section 15's warnings — the temporary local disk, `--worker-tmp-dir
 rather than SMTP — are repeated in `docs/DEPLOY.md` under "Things that will
 bite". They are the failures that look like application bugs when they
 happen, and the guide is where somebody will be looking.
+
+### D91. `seed-demo` seeds something that can be handed over
+
+The command stopped at people, with a note saying boards and tasks would
+arrive in step 4. They did, and the note stayed. It now also makes a board
+and three tasks, the first shared by two members, so a fresh checkout can
+demonstrate the handover without a quarter of an hour of clicking first.
+Everything goes through `boards.create_board` and `tasks.create_task`, so
+the demo data obeys the same rules as data made in the browser, and the
+command is still idempotent and still refuses to run in production.

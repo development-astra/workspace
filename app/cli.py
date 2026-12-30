@@ -176,14 +176,88 @@ def seed_demo() -> None:
             )
         created += 1
 
+    db.session.flush()
+
+    admin = db.session.scalar(db.select(User).where(User.email == "admin@example.test"))
+    members = [
+        db.session.scalar(db.select(User).where(User.email == email))
+        for _, email, *_rest in DEMO_MEMBERS
+    ]
+    boards_made = _seed_demo_board(admin, [person for person in members if person is not None])
+
     db.session.commit()
 
     if created:
-        click.secho(f"Added {created} demo people. Password: {demo_password}", fg="green")
+        click.secho(f"Added {created} demo people.", fg="green")
     else:
         click.secho("The demo people are already here.", fg="yellow")
 
-    click.secho("Demo boards and tasks arrive with step 4 of the build order.", fg="yellow")
+    if boards_made:
+        click.secho("Added a demo board with tasks to hand over.", fg="green")
+    else:
+        click.secho("The demo board is already here.", fg="yellow")
+
+    click.secho(f"Sign in as admin@example.test, password {demo_password}.", fg="cyan")
+    click.secho("The demo members use the same password.", fg="cyan")
+
+
+DEMO_BOARD = "Shift Desk"
+
+
+def _seed_demo_board(admin, members: list) -> bool:
+    """Give the demo database something to hand over.
+
+    The handover is what this product is for, so a seeded database that has
+    no shared task cannot be tried out without a quarter of an hour of
+    clicking first. Everything here goes through the services, so the demo
+    data obeys the same rules as data made in the browser.
+    """
+    from app.models import Board
+    from app.services import boards as boards_service
+    from app.services import tasks as tasks_service
+
+    if admin is None or len(members) < 2:
+        return False
+
+    existing = db.session.scalar(db.select(Board).where(Board.name == DEMO_BOARD))
+    if existing is not None:
+        return False
+
+    now = datetime.now(UTC)
+    board = boards_service.create_board(
+        name=DEMO_BOARD,
+        description="Demo data. The first task is shared, so it can be handed over.",
+        actor=admin,
+    )
+
+    tasks_service.create_task(
+        board_id=board.id,
+        title="Reply to the overnight messages",
+        description=(
+            "Shared by two people on purpose. Start it as one of them, then "
+            "sign in as the other to see it locked."
+        ),
+        assignee_ids=[members[0].id, members[1].id],
+        priority="high",
+        checklist=["Read what came in", "Reply to anything urgent", "Note what is left"],
+        actor=admin,
+        now=now,
+    )
+    tasks_service.create_task(
+        board_id=board.id,
+        title="Tidy the label list",
+        assignee_ids=[members[0].id],
+        actor=admin,
+        now=now,
+    )
+    tasks_service.create_task(
+        board_id=board.id,
+        title="Check the delivery log",
+        assignee_ids=[members[1].id],
+        actor=admin,
+        now=now,
+    )
+    return True
 
 
 @click.command("worker")

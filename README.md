@@ -22,6 +22,11 @@ flask --app wsgi create-admin                 # prompts; never takes a password 
 flask --app wsgi run --debug
 ```
 
+To try it out rather than start from nothing, `flask --app wsgi seed-demo`
+adds an admin, three members with shifts, and a board whose first task is
+shared by two people, so there is something to hand over. It refuses to run in
+production.
+
 The background handover worker runs as its own process:
 
 ```bash

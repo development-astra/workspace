@@ -229,6 +229,64 @@ class TestSeedDemo:
         assert before == after
         assert "already here" in result.output
 
+    def test_it_makes_a_board_to_work_on(self, app, db_session):
+        from app.models import Board
+
+        run(app, seed_demo)
+        boards = list(db.session.scalars(db.select(Board)))
+        assert boards, "a demo database with no board cannot be tried out"
+        assert all(board.archived_at is None for board in boards)
+
+    def test_it_makes_a_task_two_people_share(self, app, db_session):
+        """The handover is the point of the product, so the seed sets one up."""
+        from app.models import Task, TaskAssignee, TaskStatus
+
+        run(app, seed_demo)
+        shared = [
+            task
+            for task in db.session.scalars(db.select(Task))
+            if db.session.scalar(
+                db.select(db.func.count())
+                .select_from(TaskAssignee)
+                .where(TaskAssignee.task_id == task.id)
+            )
+            >= 2
+        ]
+        assert shared, "nothing to hand over"
+        assert all(task.status == TaskStatus.TODO.value for task in shared)
+
+    def test_the_shared_task_is_waiting_for_someone_to_start(self, app, db_session):
+        from app.models import Task, WorkSession
+
+        run(app, seed_demo)
+        assert db.session.scalar(db.select(db.func.count()).select_from(WorkSession)) == 0
+        assert db.session.scalar(db.select(db.func.count()).select_from(Task)) >= 2
+
+    def test_the_demo_tasks_belong_to_the_people_they_are_given_to(self, app, db_session):
+        """Section 4.1: a member only ever sees what they are assigned."""
+        from app.models import Role, User
+        from app.services.permissions import visible_tasks
+
+        run(app, seed_demo)
+        members = list(db.session.scalars(db.select(User).where(User.role == Role.MEMBER.value)))
+        seen = [len(list(db.session.scalars(visible_tasks(person)))) for person in members]
+        assert sum(seen) > 0, "no member can see anything"
+
+    def test_running_it_twice_makes_no_second_board(self, app, db_session):
+        from app.models import Board, Task
+
+        run(app, seed_demo)
+        boards = db.session.scalar(db.select(db.func.count()).select_from(Board))
+        tasks = db.session.scalar(db.select(db.func.count()).select_from(Task))
+        run(app, seed_demo)
+        assert db.session.scalar(db.select(db.func.count()).select_from(Board)) == boards
+        assert db.session.scalar(db.select(db.func.count()).select_from(Task)) == tasks
+
+    def test_it_says_how_to_sign_in(self, app, db_session):
+        result = run(app, seed_demo)
+        assert "admin@example.test" in result.output
+        assert "demo-ratchet-finch" in result.output
+
     def test_it_refuses_to_run_in_production(self, app, db_session, monkeypatch):
         """Section 13."""
         config = app.config["CONFIG_OBJECT"]
