@@ -55,6 +55,8 @@
   and count by column, never by status.
 - `boards/_task_detail.html` is the only description of a task. The full page
   and the panel both render it, from the same `_task_context`.
+- A handover note's two halves are `partials/handover_halves.html`. The task
+  detail and the handover feed both include it, so they cannot drift.
 - The panel is a `<dialog>` opened with `showModal()`, and opening pushes
   `/tasks/<id>`. Closing goes back, so the address and the focus both return
   to the card.

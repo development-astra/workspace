@@ -227,7 +227,7 @@ class TestTouchTargets:
             """() => [...document.querySelectorAll(
                  'button, a[href], select, textarea,' +
                  'input:not([type=hidden]):not([type=checkbox]):not([type=radio]),' +
-                 'label.field--checkbox'
+                 'label.field--checkbox, label.chip-toggle'
                )]
                  .filter(el => el.checkVisibility())
                  .map(el => ({ html: el.outerHTML.slice(0, 90),

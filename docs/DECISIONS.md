@@ -1104,3 +1104,31 @@ would be the only sign that a link is there, which WCAG 1.4.1 does not
 allow. Those are exactly the three places `| linked` renders. A
 link-shaped button is semibold instead, so it still reads as something
 to press.
+
+### D111. The handover feed shows a note, not a paragraph about one
+
+Section 7.6 asks for the feed and its two filters but not for its shape.
+Every note was a task title, a grey sentence and two identical grey
+headings, so a page of handovers read as one block of text and nothing
+told the two halves of a note apart.
+
+A note is now a card with three parts. The head carries the task title
+as the heading it is, with the task's status and the time of the note
+on the right. Under it the people line names who handed over and who it
+is waiting on, each with their initial, so the eye has something to land
+on down a long feed; a system note puts its mark and its sentence there
+instead. Then the two halves, each its own panel: "what is done" carries
+a tick and the success colour, "what is not done" a clock and the
+waiting colour, which are the same colours the board's dots use.
+
+That pair is `partials/handover_halves.html` now, included by both the
+feed and `boards/_task_detail.html`. It was written out twice, word for
+word, which is two places to forget.
+
+The two filters are chips rather than bare checkboxes, in the language
+of the top bar's pills. The checkbox itself stays in the page, so the
+keyboard and the screen reader are unchanged and the form still works
+with no JavaScript; only its drawing is ours. The tick keeps its place
+when unticked, so pressing a chip does not move the one beside it, and
+the chip is a 44 px target under a coarse pointer like every other
+control.

@@ -563,8 +563,35 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* A missing note is a problem to solve, not a note to read. */
 .handover-note--system { border-left-color: var(--danger); }
 .handover-note__head { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-card-title); }
-.handover-note__text { white-space: pre-wrap; }
+.handover-note__text { white-space: pre-wrap; margin: 0; }
 .handover-note__contact { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+/* The two halves of a note (4.4). They carried the same grey heading and
+   ran together; each is now its own panel with a colour of its own, so
+   done and not done are told apart without reading (D111). */
+.handover-half {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  border-left: 3px solid var(--border);
+  background: var(--surface-2);
+}
+.handover-half--done { border-left-color: var(--success); }
+.handover-half--open { border-left-color: var(--accent); }
+.handover-half__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.handover-half--done .handover-half__label svg { color: var(--success); }
+.handover-half--open .handover-half__label svg { color: var(--dot-waiting); }
 
 .task-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 
@@ -985,13 +1012,50 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .filters fieldset {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-2);
   border: 0;
   margin: 0;
   padding: 0;
 }
 
-.feed { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; max-width: 80ch; }
+/* A checkbox drawn as a pill, in the top bar's language. The box itself
+   stays in the page so it keeps the keyboard and the screen reader; only
+   its drawing is ours (D111). */
+.chip-toggle { position: relative; display: inline-flex; cursor: pointer; }
+.chip-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip-toggle__face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+/* Unticked, the tick is only holding its place, so the pill does not
+   jump sideways when it is pressed. */
+.chip-toggle input:not(:checked) + .chip-toggle__face svg { visibility: hidden; }
+.chip-toggle:hover .chip-toggle__face { border-color: var(--muted); }
+.chip-toggle input:checked + .chip-toggle__face {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.chip-toggle input:focus-visible + .chip-toggle__face {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.feed { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
 .feed__head {
   display: flex;
   flex-wrap: wrap;
@@ -1000,7 +1064,28 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   gap: var(--space-2);
   margin: 0;
 }
-.feed__task { font-weight: var(--weight-semibold); }
+.feed__task { margin: 0; font-size: var(--text-section-title); font-weight: var(--weight-semibold); }
+.feed__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+
+/* Who handed over to whom, with faces to land on. */
+.feed__people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.feed__person { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-semibold); }
+.feed__people > svg { color: var(--muted); flex: none; }
+/* The sentence wraps, so the mark keeps a column of its own rather than
+   being pushed onto a line by itself on a phone. */
+.feed__people--system {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  color: var(--muted);
+}
+.feed__people--system > svg { color: var(--danger); margin-top: 2px; }
 
 /* ---- Help (16, step 9) ------------------------------------------------- */
 
@@ -1074,7 +1159,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   .skip-link,
   .column__add,
   [role="radio"],
-  [role="tab"] {
+  [role="tab"],
+  .chip-toggle__face {
     min-height: 44px;
   }
 

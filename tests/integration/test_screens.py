@@ -200,10 +200,14 @@ class TestTheHandoverFeed:
         assert "No purchase order number yet." in body
 
     def test_and_who_left_it_and_who_it_is_for(self, signed_in, world):
+        """Both names, and in that order: the line reads from the person
+        who left it to the person it is waiting on."""
         hand_over(world)
         body = page(signed_in(world["sam"]), "/handovers")
-        assert "Left by Maria Santos" in body
-        assert "for Sam Okoro" in body
+        people = body.split('class="feed__people')[1].split("</p>")[0]
+        assert "Maria Santos" in people
+        assert "Sam Okoro" in people
+        assert people.index("Maria Santos") < people.index("Sam Okoro")
 
     def test_somebody_not_on_the_task_reads_nothing(self, signed_in, world):
         hand_over(world)

@@ -1,0 +1,24 @@
+{#
+  The two halves of a handover note, section 4.4: what is done and what is
+  not. One partial, so the feed and the task panel can never drift apart.
+
+  Expects: note.
+#}
+{% if note.done_text %}
+  <div class="handover-half handover-half--done">
+    <h3 class="handover-half__label">
+      {{ icon('check', size=14) }}
+      <span>What is done</span>
+    </h3>
+    <p class="handover-note__text">{{ note.done_text | linked }}</p>
+  </div>
+{% endif %}
+{% if note.not_done_text %}
+  <div class="handover-half handover-half--open">
+    <h3 class="handover-half__label">
+      {{ icon('clock', size=14) }}
+      <span>What is not done</span>
+    </h3>
+    <p class="handover-note__text">{{ note.not_done_text | linked }}</p>
+  </div>
+{% endif %}

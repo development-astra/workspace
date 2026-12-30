@@ -10,21 +10,25 @@
     </div>
 
     {#
-      Section 7.6's two filters. A form rather than links, so the choice is
-      a deliberate one and the page still works with no JavaScript.
+      Section 7.6's two filters, as chips rather than bare checkboxes: the
+      choice reads at a glance and matches the pills in the top bar (D111).
+      Still a form, so the page works with no JavaScript.
     #}
     <form class="filters card" method="get">
       <fieldset>
         <legend class="visually-hidden">Show only</legend>
         {% for name, label in filters %}
-          <label class="field--checkbox">
+          <label class="chip-toggle">
             <input type="checkbox" name="only" value="{{ name }}"
                    {% if name in chosen %}checked{% endif %}>
-            <span>{{ label }}</span>
+            <span class="chip-toggle__face">
+              {{ icon('check', size=14) }}
+              <span>{{ label }}</span>
+            </span>
           </label>
         {% endfor %}
       </fieldset>
-      <button class="button" type="submit">Apply</button>
+      <button class="button button--primary" type="submit">Apply</button>
       {% if chosen %}
         <a class="button" href="{{ url_for('shell.handovers') }}">Clear</a>
       {% endif %}
@@ -34,41 +38,53 @@
       <ol class="feed">
         {% for row in rows %}
           <li class="card handover-note handover-note--{{ row.note.kind }}">
-            <p class="feed__head">
-              <a class="feed__task" href="{{ url_for('boards.task_page', task_id=row.task.id) }}">
-                {{ row.task.title }}
-              </a>
-              <time class="text-small text-muted" datetime="{{ row.note.created_at.isoformat() }}">
-                {{ row.note.created_at.strftime('%d %b %Y, %H:%M') }} UTC
-              </time>
-            </p>
+            <div class="feed__head">
+              <h2 class="feed__task">
+                <a href="{{ url_for('boards.task_page', task_id=row.task.id) }}">
+                  {{ row.task.title }}
+                </a>
+              </h2>
+              <p class="feed__meta">
+                {% if row.task.status == 'waiting' %}
+                  <span class="pill pill--accent">Waiting for pickup</span>
+                {% elif row.task.status == 'paused' %}
+                  <span class="pill pill--muted">Paused</span>
+                {% endif %}
+                <time class="text-small text-muted"
+                      datetime="{{ row.note.created_at.isoformat() }}">
+                  {{ row.note.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+                </time>
+              </p>
+            </div>
 
-            <p class="text-small text-muted">
-              {% if row.note.kind == 'system' %}
-                {{ system_sentence(row.note) }}
-              {% else %}
-                Left by {{ row.from_person.name }}{% if row.to_person %},
-                for {{ row.to_person.name }}{% else %}, open to every assignee{% endif %}.
-              {% endif %}
-              {% if row.task.status == 'waiting' %}
-                <span class="pill pill--accent">Waiting for pickup</span>
-              {% elif row.task.status == 'paused' %}
-                <span class="pill pill--muted">Paused</span>
-              {% endif %}
-            </p>
+            {#
+              Who handed over to whom, with faces: the sentence alone gave
+              the eye nothing to land on down a long feed.
+            #}
+            {% if row.note.kind == 'system' %}
+              <p class="feed__people feed__people--system text-small">
+                {{ icon('circle-question-mark', size=16) }}
+                <span>{{ system_sentence(row.note) }}</span>
+              </p>
+            {% else %}
+              <p class="feed__people text-small">
+                <span class="feed__person">
+                  <span class="avatar" aria-hidden="true">{{ row.from_person.name[:1] | upper }}</span>
+                  <span>{{ row.from_person.name }}</span>
+                </span>
+                {{ icon('chevron-right', size=16) }}
+                {% if row.to_person %}
+                  <span class="feed__person">
+                    <span class="avatar" aria-hidden="true">{{ row.to_person.name[:1] | upper }}</span>
+                    <span>{{ row.to_person.name }}</span>
+                  </span>
+                {% else %}
+                  <span class="text-muted">Open to every assignee</span>
+                {% endif %}
+              </p>
+            {% endif %}
 
-            {% if row.note.done_text %}
-              <div>
-                <h3 class="text-small text-muted">What is done</h3>
-                <p class="handover-note__text">{{ row.note.done_text | linked }}</p>
-              </div>
-            {% endif %}
-            {% if row.note.not_done_text %}
-              <div>
-                <h3 class="text-small text-muted">What is not done</h3>
-                <p class="handover-note__text">{{ row.note.not_done_text | linked }}</p>
-              </div>
-            {% endif %}
+            {% with note = row.note %}{% include "partials/handover_halves.html" %}{% endwith %}
 
             {# Section 4.8: admins and this task's assignees, nobody else. #}
             {% if row.may_see_contacts and row.note.kind == 'system' %}

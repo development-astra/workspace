@@ -136,18 +136,7 @@
         <p>{{ system_sentence(note) }}</p>
       {% endif %}
 
-      {% if note.done_text %}
-        <div>
-          <h3 class="text-small text-muted">What is done</h3>
-          <p class="handover-note__text">{{ note.done_text | linked }}</p>
-        </div>
-      {% endif %}
-      {% if note.not_done_text %}
-        <div>
-          <h3 class="text-small text-muted">What is not done</h3>
-          <p class="handover-note__text">{{ note.not_done_text | linked }}</p>
-        </div>
-      {% endif %}
+      {% include "partials/handover_halves.html" %}
 
       {#
         Section 4.8: only admins and this task's assignees see these, which
