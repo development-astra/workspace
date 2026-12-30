@@ -6,3 +6,22 @@
 {% macro avatar(person, tag='span', css_class='') -%}
 <{{ tag }} class="avatar avatar--tone-{{ person.id % 6 }}{% if css_class %} {{ css_class }}{% endif %}" aria-hidden="true">{{ person.name | initials }}</{{ tag }}>
 {%- endmacro %}
+
+{# Up to three people and then "+N", with every name there to be read. #}
+{% macro people_stack(people) %}
+<ul class="avatar-stack" aria-label="People on this board">
+  {% for person in people[:3] %}
+    <li title="{{ person.name }}">
+      {{ avatar(person) }}<span class="visually-hidden">{{ person.name }}</span>
+    </li>
+  {% endfor %}
+  {% if people | length > 3 %}
+    <li title="{{ people[3:] | map(attribute='name') | join(', ') }}">
+      <span class="avatar avatar--more" aria-hidden="true">+{{ people | length - 3 }}</span>
+      <span class="visually-hidden">
+        and {{ people[3:] | map(attribute='name') | join(', ') }}
+      </span>
+    </li>
+  {% endif %}
+</ul>
+{% endmacro %}

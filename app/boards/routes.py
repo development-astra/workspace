@@ -26,6 +26,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models import (
@@ -36,6 +37,7 @@ from app.models import (
     HandoverNote,
     Label,
     Task,
+    TaskAssignee,
     TaskEvent,
     TaskLabel,
     TaskStatus,
@@ -48,6 +50,7 @@ from app.services import checklist as checklist_service
 from app.services import comments as comment_service
 from app.services import handover, schedule
 from app.services import search as search_service
+from app.services.clock import today_for
 from app.services.permissions import (
     admin_required,
     assignable_members,
@@ -145,10 +148,17 @@ def _counts(task_ids: list[int]) -> dict[int, dict[str, int]]:
 @login_required
 def index():
     rows = db.session.scalars(visible_boards(current_user).order_by(Board.name)).all()
+    by_board: dict[int, list[Task]] = {row.id: [] for row in rows}
+    query = visible_tasks(current_user).where(Task.board_id.in_(by_board))
+    for task in db.session.scalars(
+        query.options(selectinload(Task.assignees).selectinload(TaskAssignee.user))
+    ):
+        by_board[task.board_id].append(task)
+    today = today_for(current_user)
     return render_template(
         "boards/index.html",
         boards=rows,
-        counts={row.id: board_service.task_counts(row.id) for row in rows},
+        summaries={row.id: board_service.summarise(by_board[row.id], today=today) for row in rows},
         columns=COLUMNS,
     )
 

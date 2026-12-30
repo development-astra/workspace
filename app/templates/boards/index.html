@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import people_stack %}
 {% block title %}Boards · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-list{% endblock %}
 
 {% block content %}
-  <div class="page-head">
+  {# Laid out as docs/BOARD_DESIGN.md says: a tile for each board, on the
+     same backdrop as the boards themselves. #}
+  <div class="page-head boards-head">
     <h1>Boards</h1>
     {% if current_user_is_admin %}
-      <a class="button button--primary" href="{{ url_for('boards.new') }}">
+      <a class="button boards-head__new" href="{{ url_for('boards.new') }}">
         {{ icon('plus', size=18) }}<span>New board</span>
       </a>
     {% endif %}
@@ -31,17 +35,53 @@
   {% else %}
     <ul class="board-list">
       {% for board in boards %}
-        <li class="card board-card">
-          <h2><a href="{{ url_for('boards.show', board_id=board.id) }}">{{ board.name }}</a></h2>
-          {% if board.description %}<p class="text-muted">{{ board.description }}</p>{% endif %}
-          <dl class="board-card__counts">
-            {% for status, label in columns %}
-              <div>
-                <dt>{{ label }}</dt>
-                <dd>{{ counts[board.id][status] }}</dd>
-              </div>
-            {% endfor %}
-          </dl>
+        {% set summary = summaries[board.id] %}
+        <li class="board-tile board-tile--tone-{{ board.id % 6 }}">
+          <div class="board-tile__cover">
+            {# The link covers the tile, so all of it can be pressed and it is
+               still read out once, as the board's name. #}
+            <h2><a href="{{ url_for('boards.show', board_id=board.id) }}">{{ board.name }}</a></h2>
+          </div>
+          <div class="board-tile__body">
+            {% if board.description %}
+              <p class="board-tile__about">{{ board.description }}</p>
+            {% endif %}
+
+            {# The four columns as one bar. An SVG, because its widths are
+               attributes and section 12's policy refuses inline styles. The
+               numbers under it say the same thing. #}
+            <svg class="board-tile__bar" viewBox="0 0 {{ summary.total or 1 }} 1"
+                 preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              {% set ns = namespace(at=0) %}
+              {% for status, label in columns %}
+                <rect class="bar--{{ status | replace('_', '-') }}" x="{{ ns.at }}" y="0"
+                      width="{{ summary.counts[status] }}" height="1"></rect>
+                {% set ns.at = ns.at + summary.counts[status] %}
+              {% endfor %}
+            </svg>
+
+            <dl class="board-tile__counts">
+              {% for status, label in columns %}
+                <div class="board-tile__count board-tile__count--{{ status | replace('_', '-') }}">
+                  <dt>{{ label }}</dt>
+                  <dd>{{ summary.counts[status] }}</dd>
+                </div>
+              {% endfor %}
+            </dl>
+
+            <div class="board-tile__foot">
+              {% if summary.people %}
+                {{ people_stack(summary.people) }}
+              {% else %}
+                <span class="text-small text-muted">No tasks yet</span>
+              {% endif %}
+              {% if summary.overdue %}
+                <span class="task-card__due is-overdue">
+                  {{ icon('clock', size=14) }}{{ summary.overdue }} overdue
+                </span>
+              {% endif %}
+            </div>
+          </div>
         </li>
       {% endfor %}
     </ul>

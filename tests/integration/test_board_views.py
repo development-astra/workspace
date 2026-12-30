@@ -461,3 +461,54 @@ class TestTheTabsAndThePeople:
         admin_page = board_page(signed_in(world["admin"]), world["board"].id)
         assert "Stranger" in admin_page
         assert "Add a person" in admin_page
+
+
+class TestTheListOfBoards:
+    """docs/BOARD_DESIGN.md: a tile for each board, as its reader sees it."""
+
+    def test_a_tile_counts_only_what_the_reader_may_see(self, signed_in, world):
+        for title in ("Not theirs", "Nor this"):
+            make_task(board=world["board"], title=title, assignees=[world["stranger"]])
+        db.session.commit()
+
+        def todo_on(page: str) -> str:
+            return re.search(r"<dt>To do</dt> <dd>(\d+)</dd>", flat(page)).group(1)
+
+        mine = signed_in(world["maria"]).get("/boards").get_data(as_text=True)
+        assert todo_on(mine) == "1"
+        assert "Sam Okoro" in mine
+        assert "Stranger" not in mine
+
+        everything = signed_in(world["admin"]).get("/boards").get_data(as_text=True)
+        assert todo_on(everything) == "3"
+        assert "Stranger" in everything
+
+    def test_what_is_late_is_said_until_it_is_done(self, world):
+        from datetime import date
+
+        board, today = world["board"], date(2027, 3, 4)
+        late = date(2027, 3, 3)
+        tasks = [
+            make_task(board=board, title="Late", assignees=[world["sam"]], due_date=late),
+            make_task(board=board, title="Today", assignees=[world["sam"]], due_date=today),
+            make_task(
+                board=board,
+                title="Finished",
+                assignees=[world["sam"]],
+                due_date=late,
+                status="done",
+            ),
+            make_task(board=board, title="Stopped", assignees=[world["sam"]], status="paused"),
+        ]
+        summary = board_service.summarise(tasks, today=today)
+        assert summary.overdue == 1
+        assert summary.total == 4
+        assert summary.counts == {"todo": 2, "in_progress": 0, "waiting": 1, "done": 1}
+        assert summary.people == [world["sam"]]
+
+    def test_a_board_with_nothing_on_it_says_so(self, signed_in, world):
+        make_board(name="Fresh", actor=world["admin"])
+        db.session.commit()
+        page = signed_in(world["admin"]).get("/boards").get_data(as_text=True)
+        assert "No tasks yet" in page
+        assert "New board" in page

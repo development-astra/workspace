@@ -1293,3 +1293,14 @@ shift status lines up. What is sent to the API has not changed.
 
 The board form shows a picture of the board beside it, since the four columns
 are fixed and nobody is asked about them.
+
+### D123. A board's tile says what its reader will find inside
+
+The list of boards showed a member the board's whole count, while the board
+itself showed only their own tasks, so "8" opened onto two cards. The numbers,
+the people and what is overdue are now worked out from `visible_tasks`
+(`boards.summarise`), so the tile and the board agree. An admin sees what they
+saw before.
+
+The bar is an SVG because its widths are attributes, and section 12's policy
+refuses inline styles.

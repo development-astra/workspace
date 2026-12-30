@@ -594,19 +594,116 @@ html:has(.create__bar) { scroll-padding-bottom: 100px; }
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   align-items: stretch;
 }
-.board-card { display: flex; flex-direction: column; gap: var(--space-1); }
-.board-card h2 { margin-bottom: 0; }
-.board-card__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  /* The counts sit on the floor of the card, so cards in a row line up. */
-  margin-top: auto;
-  padding-top: var(--space-3);
+/* One board: a cover in the board's own tone, and what is on it. */
+.is-list > * { max-width: var(--page-measure); margin-inline: auto; }
+.boards-head { min-height: 60px; margin-block: var(--space-3); color: var(--on-backdrop); }
+.boards-head__new { border-radius: 999px; }
+[data-theme="dark"] .boards-head__new {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
-.board-card__counts > div { white-space: nowrap; }
-.board-card__counts dt { font-size: var(--text-small); color: var(--muted); }
-.board-card__counts dd { margin: 0; font-weight: var(--weight-semibold); }
+.is-list .empty-state { max-width: var(--panel-measure); }
+.is-list .board-list { padding: 0; list-style: none; }
+
+.board-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  background-clip: padding-box;
+  transition: box-shadow var(--motion-fast) var(--ease);
+}
+.board-tile:hover { box-shadow: var(--shadow-soft); }
+.board-tile:has(a:focus-visible) { outline: 3px solid var(--on-backdrop); outline-offset: 2px; }
+.board-tile__cover {
+  display: flex;
+  align-items: flex-end;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-5);
+  background: linear-gradient(120deg, var(--tone), color-mix(in srgb, var(--tone) 55%, #000326));
+  color: #FFFFFF;
+}
+.board-tile--tone-0 { --tone: var(--avatar-0); }
+.board-tile--tone-1 { --tone: var(--avatar-1); }
+.board-tile--tone-2 { --tone: var(--avatar-2); }
+.board-tile--tone-3 { --tone: var(--avatar-3); }
+.board-tile--tone-4 { --tone: var(--avatar-4); }
+.board-tile--tone-5 { --tone: var(--avatar-5); }
+.board-tile h2 { margin: 0; font-size: var(--text-section-title); line-height: 1.25; }
+.board-tile h2 a { color: inherit; text-decoration: none; }
+.board-tile h2 a::after { content: ''; position: absolute; inset: 0; }
+.board-tile h2 a:focus-visible { outline: none; }
+
+.board-tile__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.board-tile__about {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* From here down sits on the tile's floor, so tiles in a row line up. */
+.board-tile__bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.bar--todo { fill: var(--dot-todo); }
+.bar--in-progress { fill: var(--dot-in-progress); }
+.bar--waiting { fill: var(--dot-waiting); }
+.bar--done { fill: var(--dot-done); }
+.board-tile__counts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+.board-tile__count dt { color: var(--muted); font-size: var(--text-small); white-space: nowrap; }
+.board-tile__count dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+.board-tile__count dd::before { content: ''; width: 8px; height: 8px; border-radius: 999px; }
+.board-tile__count--todo dd::before { background: var(--dot-todo); }
+.board-tile__count--in-progress dd::before { background: var(--dot-in-progress); }
+.board-tile__count--waiting dd::before { background: var(--dot-waiting); }
+.board-tile__count--done dd::before { background: var(--dot-done); }
+.board-tile__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.board-tile__foot .is-overdue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
 
 /* Everywhere but the board, a screen reads in a column: a card with two
    lines in it was stretching the whole way across a wide monitor and
@@ -1513,7 +1610,7 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   /* A link in a menu, a list or a table cell is a target as much as a
      button is: it is the one thing in its row worth pressing. */
   .menu a,
-  .board-list h2 a,
+  .board-tile h2 a,
   .notice-row__task a,
   .table td a,
   .table th a {
