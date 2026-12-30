@@ -12,3 +12,6 @@ playwright==1.66.1
 pytest-playwright==0.10.0
 
 ruff==0.17.8
+
+# Reads .do/app.yaml in tests/unit/test_deployment.py. Not a runtime dependency.
+PyYAML==6.0.5

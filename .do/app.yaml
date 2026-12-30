@@ -1,0 +1,72 @@
+# Astra Tasks on DigitalOcean App Platform (specification section 15).
+#
+# Replace every CAPITALISED value before creating the app. docs/DEPLOY.md
+# lists them one by one and explains where each value comes from.
+#
+# SECRET_KEY, SPACES_KEY and SPACES_SECRET are deliberately absent: they are
+# added in the control panel as encrypted values, so no credential is ever
+# committed to Git (section 12).
+name: astra-tasks
+region: REGION
+
+envs:
+  - {key: APP_ENV, value: production, scope: RUN_TIME}
+  - {key: DATABASE_URL, value: "${db.DATABASE_URL}", scope: RUN_TIME}
+  - {key: APP_BASE_URL, value: "${APP_URL}", scope: RUN_TIME}
+  - {key: STORAGE_BACKEND, value: spaces, scope: RUN_TIME}
+  - {key: SPACES_REGION, value: SPACES_REGION, scope: RUN_TIME}
+  - {key: SPACES_ENDPOINT, value: SPACES_ENDPOINT, scope: RUN_TIME}
+  - {key: SPACES_BUCKET, value: SPACES_BUCKET, scope: RUN_TIME}
+  - {key: OFF_SHIFT_LIMIT_HOURS, value: "4", scope: RUN_TIME}
+  # App Platform puts exactly one proxy in front of the app, so one forwarded
+  # hop is trusted and no more (section 12). Confirm this on the deployed app:
+  # docs/DEPLOY.md, "Check the proxy count".
+  - {key: TRUSTED_PROXY_COUNT, value: "1", scope: RUN_TIME}
+
+services:
+  - name: web
+    github: {repo: OWNER/REPO, branch: main, deploy_on_push: true}
+    environment_slug: python
+    # --worker-tmp-dir /dev/shm is required on App Platform. The rest of the
+    # settings, including the small SQLAlchemy-friendly worker count, are in
+    # gunicorn.conf.py.
+    run_command: gunicorn --worker-tmp-dir /dev/shm --config gunicorn.conf.py wsgi:app
+    http_port: 8080
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    # /readyz answers only when the database answers too.
+    health_check: {http_path: /readyz, initial_delay_seconds: 10}
+
+workers:
+  - name: handover
+    github: {repo: OWNER/REPO, branch: main, deploy_on_push: true}
+    environment_slug: python
+    # Section 10. Never started inside Gunicorn.
+    run_command: flask --app wsgi worker
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+    # The worker finishes the session it is holding before it stops.
+    termination: {grace_period_seconds: 60}
+
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    github: {repo: OWNER/REPO, branch: main, deploy_on_push: true}
+    environment_slug: python
+    # Migrations run here, never in a build command: the database may not be
+    # reachable during the build (section 15).
+    run_command: flask --app wsgi db upgrade
+    instance_size_slug: apps-s-1vcpu-1gb
+    instance_count: 1
+
+databases:
+  - name: db
+    engine: PG
+    production: true
+    cluster_name: CLUSTER_NAME
+    db_name: DB_NAME
+    db_user: DB_USER
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED

@@ -117,3 +117,15 @@
   any other way.
 - `tests/integration/test_security_review.py` is section 12 read bullet by
   bullet. Add to it when a rule changes; it is where a reviewer looks.
+
+## Deployment
+- `.do/app.yaml` is the only description of production: `web` (Gunicorn),
+  `handover` (the worker), `migrate` (a `PRE_DEPLOY` job) and a managed
+  PostgreSQL cluster. Files live in a Spaces bucket, never on the disk.
+- `docs/DEPLOY.md` is the guide. Change it in the same commit as the
+  manifest; `tests/unit/test_deployment.py` ties them together, and ties
+  both to the code — the health check must be a real route, the Gunicorn
+  configuration must exist, nothing may migrate in a build command.
+- Secrets (`SECRET_KEY`, `SPACES_KEY`, `SPACES_SECRET`) are added in the
+  control panel. A test refuses them in the repository.
+- Never create a paid service or deploy without the owner's approval.

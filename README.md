@@ -42,3 +42,13 @@ Create the test database once:
 docker exec astra-tasks-db psql -U astra -d astra_tasks \
   -c 'CREATE DATABASE astra_tasks_test OWNER astra;'
 ```
+
+## Deploying
+
+Production runs on DigitalOcean App Platform: a web service, a `handover`
+worker, a `PRE_DEPLOY` migration job, a managed PostgreSQL cluster and a
+private Spaces bucket.
+
+`.do/app.yaml` describes the app; `docs/DEPLOY.md` is the guide, from the first
+deployment to what to check afterwards. All of it costs money, and nothing in
+this repository creates a paid service on its own.

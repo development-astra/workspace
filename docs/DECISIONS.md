@@ -847,3 +847,58 @@ behind them before step 10, "never log passwords, tokens, WhatsApp
 numbers or handover text" and the `.env.example` rule, are proved here in
 full, and the logging one ends with a test that the logs are being
 captured at all, so the other four cannot pass by silence.
+
+## Step 11 — deployment files and guide
+
+### D85. The manifest is committed; the deployment is not made
+
+Section 15 asks for `.do/app.yaml` and `docs/DEPLOY.md`. Both are here. The
+App Platform app, the managed PostgreSQL cluster and the Spaces bucket are
+not created, and nothing is deployed: all three are paid services, and the
+owner's instruction is that none is created without their approval. The
+guide is written so that somebody else can carry out the deployment from
+it without asking anything further.
+
+### D86. `TRUSTED_PROXY_COUNT` is set in the manifest, not left to the default
+
+The configuration already defaults to one proxy in production, so the
+variable is strictly redundant. It is spelled out in `.do/app.yaml` anyway,
+because section 12 requires the count to match the proxies actually in
+front of the app, and a number that is implied by `APP_ENV` is a number
+nobody revisits when a second proxy, or a CDN, is put in front later.
+
+### D87. The proxy check is a procedure in the guide, with both directions
+
+Section 12's "Check this on the deployed app" is the one rule in the
+specification that no test here can answer. `docs/DEPLOY.md` step 9 turns
+it into something anyone can run: fail a login and read the address the app
+recorded, which catches a count that is too low, then fail another with a
+forged `X-Forwarded-For` and confirm the recorded address did not change,
+which catches a count that is too high. It uses `login_attempts` because
+that table is where a wrong count does real damage — the per-address limit
+on sign-ins.
+
+### D88. Tests pin the manifest to the code it describes
+
+`tests/unit/test_deployment.py` is not a schema check. It asserts the
+things that would otherwise drift apart silently: the health check path is
+a route the app really serves, the Gunicorn configuration file the run
+command names exists, no component migrates in a build command, every
+variable the production configuration insists on is present, no secret is,
+and every capitalised placeholder in the manifest is explained in the
+guide. A deployment cannot be rehearsed in CI, so this is what stands in
+for rehearsing it.
+
+### D89. PyYAML is a development dependency
+
+Reading `.do/app.yaml` in a test needs a YAML parser. PyYAML is pinned in
+`requirements-dev.txt` only; the running application has no use for it, and
+production installs `requirements.txt`.
+
+### D90. The guide carries the platform facts, not just the steps
+
+Section 15's warnings — the temporary local disk, `--worker-tmp-dir
+/dev/shm`, never migrating in the build, the connection budget, HTTPS email
+rather than SMTP — are repeated in `docs/DEPLOY.md` under "Things that will
+bite". They are the failures that look like application bugs when they
+happen, and the guide is where somebody will be looking.
