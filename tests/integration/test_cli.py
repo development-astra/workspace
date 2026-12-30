@@ -253,14 +253,43 @@ class TestSeedDemo:
             >= 2
         ]
         assert shared, "nothing to hand over"
-        assert all(task.status == TaskStatus.TODO.value for task in shared)
+        # At least one of them is still waiting to be started, so the
+        # handover can be walked through from the beginning.
+        assert any(task.status == TaskStatus.TODO.value for task in shared)
 
-    def test_the_shared_task_is_waiting_for_someone_to_start(self, app, db_session):
-        from app.models import Task, WorkSession
+    def test_it_shows_the_states_the_board_has_to_draw(self, app, db_session):
+        """Locked, paused and overdue all need to be visible in the demo."""
+        from datetime import date
+
+        from app.models import Task, TaskStatus, WorkSession
 
         run(app, seed_demo)
-        assert db.session.scalar(db.select(db.func.count()).select_from(WorkSession)) == 0
-        assert db.session.scalar(db.select(db.func.count()).select_from(Task)) >= 2
+        statuses = {task.status for task in db.session.scalars(db.select(Task))}
+        assert TaskStatus.TODO.value in statuses
+        assert TaskStatus.IN_PROGRESS.value in statuses, "nothing is locked"
+        assert TaskStatus.PAUSED.value in statuses, "nothing is paused"
+
+        # One open session: the locked task. The paused one was closed.
+        open_sessions = db.session.scalar(
+            db.select(db.func.count())
+            .select_from(WorkSession)
+            .where(WorkSession.ended_at.is_(None))
+        )
+        assert open_sessions == 1
+
+        overdue = db.session.scalar(
+            db.select(db.func.count()).select_from(Task).where(Task.due_date < date.today())
+        )
+        assert overdue >= 1, "nothing is overdue"
+
+    def test_there_are_enough_cards_to_make_a_column_scroll(self, app, db_session):
+        from app.models import Task, TaskStatus
+
+        run(app, seed_demo)
+        todo = db.session.scalar(
+            db.select(db.func.count()).select_from(Task).where(Task.status == TaskStatus.TODO.value)
+        )
+        assert todo >= 8
 
     def test_the_demo_tasks_belong_to_the_people_they_are_given_to(self, app, db_session):
         """Section 4.1: a member only ever sees what they are assigned."""

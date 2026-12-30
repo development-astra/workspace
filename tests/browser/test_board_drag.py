@@ -16,6 +16,14 @@ from playwright.sync_api import expect
 
 pytestmark = pytest.mark.browser
 
+# Four 360px columns and three 24px gaps need 1512px of board, which is more
+# than a 1440px window leaves beside the 248px sidebar. In a real browser
+# SortableJS scrolls the board when the pointer nears its edge; a scripted
+# drag of five moves does not give the auto-scroller enough frames. So a drag
+# that has to reach the far column is made in a window wide enough to show
+# every column at once. The rule under test is the same either way.
+WIDE = {"width": 1900, "height": 900}
+
 
 def build_board(admin, people, title: str) -> str:
     """Board names are unique, so each test names its own after its people."""
@@ -98,7 +106,7 @@ def test_a_move_the_rules_do_not_allow_puts_the_card_back(page_at, browser_peopl
     admin = page_at("/boards", sign_in_as="admin")
     board_id = build_board(admin, browser_people, title)
 
-    member = page_at(f"/boards/{board_id}", sign_in_as="member")
+    member = page_at(f"/boards/{board_id}", sign_in_as="member", viewport=WIDE)
     card = member.locator(".task-card").filter(has_text=title)
     drag(member, card, member.locator('[data-column="done"]'))
 

@@ -1,6 +1,7 @@
 {#
-  Top bar (section 7.1): board picker, search, sort, theme control, profile
-  menu. The New task button is admin-only; members never see it.
+  Top bar, 84px (docs/LAYOUT_PROMPT.md): board picker, search, sort, and the
+  one primary action. The theme control and the profile menu are in the
+  sidebar's foot, so this bar holds only what the reference layout shows.
 
   The picker and the sort are plain forms that submit, so the whole bar
   works with no JavaScript and nothing here can get out of step with the
@@ -13,9 +14,10 @@
   </button>
 
   {% if picker_boards %}
-    <form class="topbar__boards" method="get" action="{{ url_for('shell.go_to_board') }}">
+    <form class="topbar__boards pill-field" method="get"
+          action="{{ url_for('shell.go_to_board') }}">
       <label class="visually-hidden" for="board-picker">Board</label>
-      <select id="board-picker" class="input input--compact" name="board" data-auto-submit>
+      <select id="board-picker" class="input pill-field__select" name="board" data-auto-submit>
         <option value="">All boards</option>
         {% for board in picker_boards %}
           <option value="{{ board.id }}"
@@ -26,13 +28,21 @@
     </form>
   {% endif %}
 
+  <div class="topbar__spacer"></div>
+
   <form class="topbar__search" method="get" action="{{ url_for('shell.search') }}"
         role="search">
     <label class="visually-hidden" for="search">Search tasks</label>
     {{ icon('search', css_class='topbar__search-icon') }}
     <input id="search" class="input topbar__search-input" type="search" name="q"
-           placeholder="Search tasks" autocomplete="off"
+           placeholder="Search" autocomplete="off" data-search-field
            value="{{ search_text or '' }}">
+    {#
+      The shortcut that focuses this field. Decorative: the label above is
+      the field's name, and the key still works for anyone who never sees
+      this hint. frame.js writes the right word for the platform.
+    #}
+    <kbd class="topbar__shortcut" data-search-hint aria-hidden="true">Ctrl F</kbd>
   </form>
 
   {% if sort_options %}
@@ -40,13 +50,13 @@
       Sort belongs to the page below, so it posts back to that page with
       everything it already had.
     #}
-    <form class="topbar__sort" method="get" action="{{ sort_action }}">
+    <form class="topbar__sort pill-field" method="get" action="{{ sort_action }}">
       {% for name, value in sort_keeps.items() %}
         <input type="hidden" name="{{ name }}" value="{{ value }}">
       {% endfor %}
       <label class="visually-hidden" for="sort">Sort by</label>
-      {{ icon('arrow-up-down', css_class='topbar__sort-icon', size=16) }}
-      <select id="sort" class="input input--compact topbar__sort-select"
+      {{ icon('arrow-up-down', css_class='pill-field__icon', size=16) }}
+      <select id="sort" class="input pill-field__select pill-field__select--iconed"
               name="sort" data-auto-submit>
         {% for name, label in sort_options %}
           <option value="{{ name }}" {% if name == current_sort %}selected{% endif %}>
@@ -58,46 +68,13 @@
     </form>
   {% endif %}
 
-  <div class="topbar__actions">
-    {% include "partials/theme_control.html" %}
-
-    {% if current_user_is_admin %}
-      {# Lands on the board you are looking at, when you are on one. #}
-      <a class="button button--primary"
-         href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
-                 else url_for('boards.new_task') }}">
-        {{ icon('plus', size=18) }}
-        <span class="topbar__new-label">New task</span>
-      </a>
-    {% endif %}
-
-    {#
-      The profile menu. A <details>, so it opens, closes on Escape and is
-      reachable by keyboard without a line of JavaScript.
-    #}
-    <details class="menu" data-profile-menu>
-      <summary class="icon-button" aria-label="Your profile and account">
-        <span class="avatar" aria-hidden="true">{{ current_user.name[:1] | upper }}</span>
-      </summary>
-      <div class="menu__panel card">
-        <p class="menu__who">
-          <span class="menu__name">{{ current_user.name }}</span>
-          <span class="text-small text-muted">{{ current_user.email }}</span>
-        </p>
-        <ul class="menu__list">
-          <li><a href="{{ url_for('settings.profile') }}">Settings</a></li>
-          {% if current_user_is_admin %}
-            <li><a href="{{ url_for('people.index') }}">People</a></li>
-            <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
-          {% endif %}
-          <li><a href="{{ url_for('shell.help') }}">Help</a></li>
-        </ul>
-        {#
-          A link, not a button: with work in hand section 4.5 has to ask
-          for a note on each task first, and /logout is the page that does.
-        #}
-        <a class="button button--small" href="{{ url_for('auth.logout') }}">Sign out</a>
-      </div>
-    </details>
-  </div>
+  {% if current_user_is_admin %}
+    {# Lands on the board you are looking at, when you are on one. #}
+    <a class="button button--primary topbar__create"
+       href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
+               else url_for('boards.new_task') }}">
+      {{ icon('plus', size=18) }}
+      <span class="topbar__new-label">Create New Task</span>
+    </a>
+  {% endif %}
 </header>

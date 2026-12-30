@@ -37,26 +37,41 @@ class TestNoSidewaysScroll:
 
 
 class TestDesktop:
-    def test_the_sidebar_is_232px(self, page_at):
+    def test_the_sidebar_is_248px(self, page_at):
         page = page_at("/", viewport=DESKTOP)
         width = page.evaluate("document.querySelector('.sidebar').getBoundingClientRect().width")
-        assert width == pytest.approx(232, abs=1)
+        assert width == pytest.approx(248, abs=1)
 
     def test_the_sidebar_shows_its_labels(self, page_at):
         page = page_at("/", viewport=DESKTOP)
         assert page.locator(".sidebar__item.is-active .sidebar__label").is_visible()
 
     def test_every_section_in_7_1_is_present(self, page_at):
+        """The order is docs/LAYOUT_PROMPT.md's, which replaces section 7.1's.
+
+        "Tasks" is what the list in 7.1 calls "Boards". Settings is a group
+        below the divider, and Help sits under it.
+        """
         page = page_at("/", viewport=DESKTOP)
-        labels = page.locator(".sidebar .sidebar__label").all_text_contents()
+        main = page.locator(".sidebar__nav > .sidebar__list").first
+        labels = main.locator(".sidebar__label").all_text_contents()
         assert [text.strip() for text in labels] == [
             "Dashboard",
-            "Boards",
-            "Handovers",
             "Notifications",
-            "Settings",
-            "Help",
+            "Handovers",
+            "Tasks",
         ]
+        group = page.locator(".sidebar__group")
+        assert group.locator("> summary .sidebar__label").inner_text().strip() == "Settings"
+        assert "Help" in page.locator(".sidebar__nav > .sidebar__list").last.inner_text()
+
+    def test_the_settings_group_holds_the_settings_screens(self, page_at):
+        page = page_at("/", viewport=DESKTOP)
+        group = page.locator(".sidebar__group")
+        group.locator("summary").click()
+        children = group.locator(".sidebar__item--child .sidebar__label").all_text_contents()
+        # "People" is admin-only, so a member sees only their own settings.
+        assert [text.strip() for text in children][:1] == ["User settings"]
 
     def test_the_bottom_bar_is_hidden(self, page_at):
         page = page_at("/", viewport=DESKTOP)
@@ -69,7 +84,7 @@ class TestUnder900:
     def test_the_sidebar_narrows(self, page_at):
         page = page_at("/", viewport=TABLET)
         width = page.evaluate("document.querySelector('.sidebar').getBoundingClientRect().width")
-        assert width == pytest.approx(64, abs=1)
+        assert width == pytest.approx(72, abs=1)
 
     def test_the_labels_are_hidden_but_the_icons_remain(self, page_at):
         page = page_at("/", viewport=TABLET)
@@ -96,7 +111,7 @@ class TestUnder640:
         items = page.locator(".bottombar__item")
         assert items.count() == 5
         texts = [items.nth(i).inner_text().strip() for i in range(5)]
-        assert texts == ["Dashboard", "Boards", "Handovers", "Notifications", "More"]
+        assert texts == ["Dashboard", "Notifications", "Handovers", "Tasks", "More"]
 
     def test_the_content_clears_the_bottom_bar(self, page_at):
         page = page_at("/", viewport=PHONE)

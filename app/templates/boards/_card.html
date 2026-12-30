@@ -31,47 +31,90 @@
          data-task-id="{{ task.id }}" data-status="{{ task.status }}">
 
   {#
-    The drag handle. Not a control: dragging is a shortcut for an action
-    that is also a button in the task panel (section 7.3), so there is
-    nothing here for a keyboard or a screen reader to miss.
+    The top row: three tags, then how many more, then the menu at the far
+    right. Three is what fits a 360px column without the row wrapping.
   #}
-  {% if can_drag %}
-    <span class="task-card__grip" data-drag-handle aria-hidden="true"
-          >{{ icon('grip-vertical', size=16) }}</span>
-  {% endif %}
-
-  {% if labels.get(task.id) %}
+  {% set tags = labels.get(task.id) or [] %}
+  <div class="task-card__top">
     <p class="task-card__labels">
-      {% for label in labels[task.id] %}
+      {% for label in tags[:3] %}
         <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
       {% endfor %}
+      {% if tags|length > 3 %}
+        <span class="label-chip label-chip--more">+{{ tags|length - 3 }}</span>
+        <span class="visually-hidden">
+          and {{ tags[3:] | map(attribute='name') | join(', ') }}
+        </span>
+      {% endif %}
     </p>
-  {% endif %}
+
+    {#
+      The drag handle. Not a control: dragging is a shortcut for an action
+      that is also a button in the task panel (section 7.3), so there is
+      nothing here for a keyboard or a screen reader to miss.
+    #}
+    {% if can_drag %}
+      <span class="task-card__grip" data-drag-handle aria-hidden="true"
+            >{{ icon('grip-vertical', size=16) }}</span>
+    {% endif %}
+
+    {#
+      The card menu. It offers only what this person may do from here:
+      opening the task, and editing it if they are an admin. Everything
+      that changes a status stays in the panel, which is the one place a
+      task is described (CLAUDE.md), so the two can never disagree.
+    #}
+    <details class="menu task-card__more" data-card-menu>
+      <summary class="icon-button icon-button--small"
+               aria-label="More for {{ task.title }}">
+        {{ icon('ellipsis', size=16) }}
+      </summary>
+      <div class="menu__panel card">
+        <ul class="menu__list">
+          <li>
+            <a href="{{ url_for('boards.task_page', task_id=task.id) }}">Open task</a>
+          </li>
+          {% if current_user_is_admin %}
+            <li>
+              <a href="{{ url_for('boards.edit_task', task_id=task.id) }}">Edit task</a>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
+    </details>
+  </div>
 
   <h3 class="task-card__title">
     <a class="task-card__open" href="{{ url_for('boards.task_page', task_id=task.id) }}"
        data-open-task="{{ task.id }}">{{ task.title }}</a>
   </h3>
 
-  <p class="task-card__meta text-small">
-    {% if task.due_date %}
-      {% if task.status != 'done' and task.due_date < today %}
-        {# Overdue uses the danger colour and the word, never colour alone. #}
-        <span class="task-card__due is-overdue">
-          {{ icon('calendar', size=14) }}
-          <span>Overdue {{ task.due_date.strftime('%d %b') }}</span>
-        </span>
-      {% else %}
-        <span class="task-card__due">
-          {{ icon('calendar', size=14) }}
-          <span>Due {{ task.due_date.strftime('%d %b') }}</span>
+  {% if task.due_date or numbers.checklist_total %}
+    <p class="task-card__meta text-small text-muted">
+      {% if task.due_date %}
+        {% if task.status != 'done' and task.due_date < today %}
+          {# Overdue uses the danger colour and the word, never colour alone. #}
+          <span class="task-card__due is-overdue">
+            {{ icon('calendar', size=14) }}
+            <span>Overdue {{ task.due_date.strftime('%d %b %Y') }}</span>
+          </span>
+        {% else %}
+          <span class="task-card__due">
+            {{ icon('calendar', size=14) }}
+            <span>Due Date {{ task.due_date.strftime('%d %b %Y') }}</span>
+          </span>
+        {% endif %}
+      {% endif %}
+
+      {% if numbers.checklist_total %}
+        <span class="task-card__checklist">
+          {{ icon('square-check-big', size=14) }}
+          <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
+          <span class="visually-hidden">checklist items done</span>
         </span>
       {% endif %}
-    {% endif %}
-    {% if task.priority in ('high', 'urgent') %}
-      <span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span>
-    {% endif %}
-  </p>
+    </p>
+  {% endif %}
 
   {% if view == 'grid' %}
     {# No column headings here, so the card carries its own. #}
@@ -112,24 +155,26 @@
     way.
   #}
   <div class="task-card__foot">
+    {% set people = task.assignees | list %}
     <ul class="task-card__people" aria-label="Assignees">
-      {% for assignee in task.assignees %}
+      {% for assignee in people[:3] %}
         <li class="avatar" title="{{ assignee.user.name }}">
           <span aria-hidden="true">{{ assignee.user.name[:1]|upper }}</span>
           <span class="visually-hidden">{{ assignee.user.name }}</span>
         </li>
       {% endfor %}
+      {% if people|length > 3 %}
+        <li class="avatar avatar--more">
+          <span aria-hidden="true">+{{ people|length - 3 }}</span>
+          <span class="visually-hidden">
+            and {{ people[3:] | map(attribute='user') | map(attribute='name') | join(', ') }}
+          </span>
+        </li>
+      {% endif %}
     </ul>
 
-    {% if numbers.checklist_total or numbers.files or numbers.comments %}
+    {% if numbers.files or numbers.comments %}
       <p class="task-card__numbers text-small text-muted">
-        {% if numbers.checklist_total %}
-          <span>
-            {{ icon('square-check-big', size=14) }}
-            <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
-            <span class="visually-hidden">checklist items done</span>
-          </span>
-        {% endif %}
         {% if numbers.files %}
           <span>
             {{ icon('paperclip', size=14) }}<span>{{ numbers.files }}</span>

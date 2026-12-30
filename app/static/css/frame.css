@@ -1,7 +1,9 @@
-/* The application frame — specification section 7.1.
+/* The application frame — docs/LAYOUT_PROMPT.md, which replaces section
+ * 7.1's measurements.
  *
- * Sidebar 232px. Under 900px it collapses to icons. Under 640px it is
- * replaced by a bottom bar of four items and More.
+ * Sidebar 248px, top bar 84px, both on --surface and separated from the
+ * page by a hairline. Between 640 and 1099px the sidebar collapses to a
+ * 72px icon rail; under 640px a bottom bar takes over.
  */
 
 .frame {
@@ -17,10 +19,28 @@
   min-width: 0;
 }
 
+/* The board screen fills the window rather than growing the page: the
+   columns then have a height to be "up to", and each scrolls its own card
+   list (docs/LAYOUT_PROMPT.md). Scoped with :has, so every other screen
+   still scrolls the page as before. Undone on phones below, where one
+   column at a time is read by scrolling. */
+.frame:has(.columns) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.frame:has(.columns) .sidebar { overflow-y: auto; }
+.frame:has(.columns) .frame__main { min-height: 0; }
+.frame:has(.columns) .frame__content { min-height: 0; overflow: auto; }
+
+/* The page behind the columns is --bg, so a column reads as a rounded
+   --surface panel sitting on a tinted page. */
 .frame__content {
   flex: 1;
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-6) var(--space-8);
+  background: var(--bg);
 }
 .frame__content:focus { outline: none; }
 
@@ -29,8 +49,8 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-3);
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
   background: var(--surface);
   border-right: 1px solid var(--border);
   position: sticky;
@@ -40,9 +60,12 @@
   overflow-y: auto;
 }
 
+/* The logo occupies the same 84px band as the top bar beside it, so the
+   two line up across the fold. */
 .sidebar__brand {
-  display: block;
-  padding: var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: var(--topbar-height);
   text-decoration: none;
 }
 /* Section 8.1: no wider than 107px until larger artwork replaces the PNGs. */
@@ -55,9 +78,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--touch-target);
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
+  border-radius: 10px;
+  font-size: var(--text-card-title);
   color: var(--muted);
   text-decoration: none;
   font-weight: var(--weight-medium);
@@ -75,7 +99,65 @@
 .sidebar__item.is-active:hover { background: var(--primary); color: var(--on-primary); }
 
 .sidebar__label { flex: 1; min-width: 0; }
-.sidebar__foot { border-top: 1px solid var(--border); padding-top: var(--space-3); }
+
+/* A 1px line with 16px of air above and below (LAYOUT_PROMPT). */
+.sidebar__divider {
+  height: 1px;
+  margin: var(--space-4) var(--space-1);
+  border: 0;
+  background: var(--border);
+}
+
+/* ---- Settings, a group that opens and closes ------------------------- */
+
+.sidebar__group > summary { list-style: none; cursor: pointer; }
+.sidebar__group > summary::-webkit-details-marker { display: none; }
+.sidebar__summary.is-current { color: var(--text); }
+.sidebar__chevron {
+  display: inline-flex;
+  color: var(--muted);
+  transition: transform var(--motion-fast) var(--ease);
+}
+.sidebar__group[open] .sidebar__chevron { transform: rotate(180deg); }
+
+/* The children hang off a thin vertical line, so the group reads as one. */
+.sidebar__list--child {
+  margin: var(--space-1) 0 0 var(--space-6);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+.sidebar__item--child { min-height: 36px; font-size: var(--text-small); }
+
+/* ---- The person, pinned at the foot ----------------------------------- */
+
+.sidebar__foot {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.sidebar__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 10px;
+  color: var(--text);
+  cursor: pointer;
+}
+.sidebar__person:hover { background: var(--surface-2); }
+.sidebar__person-name {
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The foot is at the bottom of the screen, so its menu opens upwards. */
+.menu--up .menu__panel { top: auto; bottom: calc(100% + var(--space-2)); right: auto; left: 0; }
 
 /* ---- Top bar ---------------------------------------------------------- */
 
@@ -84,7 +166,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: var(--topbar-height);
-  padding: var(--space-2) var(--space-6);
+  padding: var(--space-2) var(--space-8);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky;
@@ -94,11 +176,62 @@
 
 .topbar__menu { display: none; }
 
-/* min-width: 0 so the search is what gives way when the bar is tight. A
-   flex item will not shrink past its content otherwise, and on a phone it
-   was the profile menu that got pushed off the edge instead. */
-.topbar__search { position: relative; flex: 1; min-width: 0; max-width: 420px; }
+.topbar__spacer { flex: 1; min-width: var(--space-2); }
+
+/* ---- Search: a fully rounded field with the shortcut at its right ----- */
+
+.topbar__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 360px;
+  min-width: 0;
+}
 .topbar__search-icon {
+  position: absolute;
+  left: var(--space-4);
+  color: var(--muted);
+  pointer-events: none;
+}
+.topbar__search-input {
+  width: 100%;
+  min-height: 44px;
+  padding-left: calc(var(--space-4) + 28px);
+  padding-right: calc(var(--space-4) + 52px);
+  border-radius: 999px;
+  background: var(--surface-2);
+  border-color: transparent;
+}
+.topbar__search-input:focus { background: var(--surface); }
+/* The key that focuses the field. Decorative, and out of the way of a
+   pointer so it never swallows a click meant for the field. */
+.topbar__shortcut {
+  position: absolute;
+  right: var(--space-3);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---- The picker and the sort: bordered pills ------------------------- */
+
+/* Each is a form, so it carries a button for people with no JavaScript;
+   with it, choosing submits and the button hides. */
+.topbar__boards,
+.topbar__sort { display: flex; align-items: center; gap: var(--space-2); }
+.js .topbar__boards button,
+.js .topbar__sort button { display: none; }
+
+.pill-field { position: relative; }
+.pill-field__icon {
   position: absolute;
   left: var(--space-3);
   top: 50%;
@@ -106,29 +239,30 @@
   color: var(--muted);
   pointer-events: none;
 }
-.topbar__search-input { padding-left: calc(var(--space-3) * 2 + 20px); }
 
-.topbar__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
-
-/* The picker and the sort are forms, so each carries a button for people
-   with no JavaScript; with it, choosing submits and the button hides. */
-.topbar__boards,
-.topbar__sort { display: flex; align-items: center; gap: var(--space-2); }
-/* The sort control wears its icon, as the search field does. */
-.topbar__sort { position: relative; }
-.topbar__sort-icon {
-  position: absolute;
-  left: var(--space-2);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
+/* A native select carries the platform's own arrow and chrome, which looks
+   nothing like the rest of the bar. These wear the app's chevron instead. */
+.pill-field__select {
+  appearance: none;
+  min-height: 44px;
+  max-width: 220px;
+  padding: 0 calc(var(--space-3) * 2 + 12px) 0 var(--space-4);
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23565B73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
 }
+.pill-field__select--iconed { padding-left: calc(var(--space-3) * 2 + 16px); }
+[data-theme="dark"] .pill-field__select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A9AEC6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
 .input--compact { min-height: 36px; padding: 0 var(--space-2); font-size: var(--text-small); }
-/* After .input--compact, so the room made for the icon is not taken back. */
-.topbar__sort-select { padding-left: calc(var(--space-2) * 2 + 16px); }
-.js .topbar__boards button,
-.js .topbar__sort button { display: none; }
+
+/* The one primary action, right aligned with the content edge. */
+.topbar__create { min-height: 44px; border-radius: 999px; white-space: nowrap; }
 
 /* ---- The profile menu (7.1) ------------------------------------------- */
 
@@ -184,6 +318,19 @@
   cursor: pointer;
   transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
+/* In the sidebar foot it has 248px minus the padding to live in, not the
+   whole top bar: three equal columns, each only as wide as it needs. */
+.sidebar__foot .theme-control {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+.sidebar__foot .theme-control__option {
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
 .theme-control__option:hover { color: var(--text); }
 /* Selected is filled and bordered, not merely tinted (8.6). */
 .theme-control__option.is-selected {
@@ -196,19 +343,35 @@
 
 .bottombar { display: none; }
 
-/* ---- Under 900px: the sidebar collapses to icons ---------------------- */
+/* ---- 640 to 1099px: the sidebar is a 72px icon rail ------------------- */
 
-@media (max-width: 900px) {
+@media (max-width: 1099px) {
   .frame { grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr); }
 
-  .sidebar { padding: var(--space-4) var(--space-2); align-items: center; }
-  .sidebar__brand { padding: var(--space-1); }
+  .sidebar { padding: 0 var(--space-2) var(--space-4); align-items: center; }
   /* Crop to the star rather than shrink the wordmark to nothing (8.1). */
   .sidebar__brand img { width: 40px; object-fit: cover; object-position: left center; }
   .sidebar__label { display: none; }
-  .sidebar__item { justify-content: center; padding: var(--space-2); }
+  .sidebar__item { justify-content: center; padding: var(--space-2); position: relative; }
   .sidebar__item .badge { position: absolute; transform: translate(14px, -12px); }
-  .sidebar__item { position: relative; }
+  .sidebar__chevron { display: none; }
+
+  /* A group cannot indent inside 72px: its children stand on their own. */
+  .sidebar__list--child { margin-left: 0; padding-left: 0; border-left: 0; }
+
+  .sidebar__foot { width: 100%; justify-items: center; }
+  .sidebar__person { justify-content: center; }
+  /* One icon per row: three labels will not fit across 72px, and the name
+     each option carries for a screen reader is in .theme-control__label. */
+  .sidebar__foot .theme-control { grid-template-columns: minmax(0, 1fr); }
+  .theme-control__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   .topbar { padding: var(--space-2) var(--space-4); }
   .frame__content { padding: var(--space-4); }
@@ -219,10 +382,35 @@
 @media (max-width: 640px) {
   .frame { grid-template-columns: minmax(0, 1fr); }
 
+  /* A phone reads one column by scrolling the page, so the board screen
+     stops filling the window. */
+  .frame:has(.columns) { height: auto; min-height: 100dvh; overflow: visible; }
+  .frame:has(.columns) .frame__content { overflow: visible; }
+
   .sidebar { display: none; }
 
   .topbar__menu { display: inline-flex; }
-  .topbar__search { max-width: none; min-width: 80px; }
+  .topbar__spacer { display: none; }
+
+  /* Search goes behind its icon: the field itself needs room this screen
+     does not have, and the search screen has a box of its own. */
+  .topbar__search-input,
+  .topbar__shortcut { display: none; }
+  .topbar__search {
+    flex: none;
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+  .topbar__search::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+  .topbar__search-icon { left: 50%; transform: translateX(-50%); z-index: 1; }
+
+  .pill-field__select { max-width: 140px; }
 
   /* The button keeps its name for a screen reader and gives its width to
      the search box, which is the only thing here that needs room. */

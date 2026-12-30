@@ -151,17 +151,21 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* Gold draws attention: unread counts, "Ready for you", the current worker
    (section 8.2). It always carries navy text, never white. */
 .badge--accent { background: var(--accent); color: var(--on-accent); }
+/* The unread count is a soft red pill (docs/LAYOUT_PROMPT.md). Its pair is
+   checked for contrast in tests/unit/test_design_tokens.py like the rest. */
+.badge--unread { background: var(--unread-bg); color: var(--unread-text); }
 
 /* ---- Labels (8.3): always show their text ----------------------------- */
 
 .label-chip {
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
+  padding: 1px var(--space-2);
+  border-radius: 6px;
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
 }
 .label-chip--slate  { background: var(--label-slate-bg);  color: var(--label-slate-text); }
 .label-chip--blue   { background: var(--label-blue-bg);   color: var(--label-blue-text); }
@@ -254,9 +258,13 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-4);
   flex-wrap: wrap;
 }
+/* The board's own name and blurb sit tight together: the work below is
+   what the screen is for, and it should start close to the top. */
+.page-head h1 { line-height: 1.2; margin-bottom: 2px; }
+.page-head > div > p { margin: 0; font-size: var(--text-small); }
 
 .notice {
   padding: var(--space-3) var(--space-4);
@@ -319,22 +327,48 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .board-card__counts dt { font-size: var(--text-small); color: var(--muted); }
 .board-card__counts dd { margin: 0; font-weight: var(--weight-semibold); }
 
-.columns {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(240px, 1fr));
-  gap: var(--space-4);
-  align-items: stretch;
+/* Columns keep their width rather than squeezing: the fourth runs past the
+   right edge at 1440px and is reached by scrolling sideways, as the
+   reference layout does (docs/LAYOUT_PROMPT.md). */
+/* The board is the one screen that fills the window instead of growing it:
+   each column is as tall as its cards up to the height that is left, and
+   its card list scrolls inside itself (docs/LAYOUT_PROMPT.md). Scoped with
+   :has so no other screen changes its layout. */
+.frame__content:has(.columns) { display: flex; flex-direction: column; }
+.frame__content:has(.columns) > * { flex: none; }
+.frame__content:has(.columns) > [data-board] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
-/* A column is a surface of its own, so the cards inside it read as a stack
-   rather than as four loose piles on the page. */
+.columns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--column-width);
+  /* A definite row, so a column's own max-height has something to measure
+     against; align-items keeps each one only as tall as its cards. */
+  grid-auto-rows: 100%;
+  gap: var(--space-6);
+  align-items: start;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  padding-bottom: var(--space-3);
+}
+
 .column {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  /* Up to the height the content area has left; the header and the Add
+     Task button stay put and the list below them scrolls. */
+  max-height: 100%;
+  padding: var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
-  padding: var(--space-4);
 }
 
 .column__head {
@@ -343,6 +377,7 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   font-size: var(--text-card-title);
+  font-weight: var(--weight-semibold);
 }
 
 /* The dot repeats the column it sits in. It is decorative, and the name
@@ -354,31 +389,31 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   border-radius: 999px;
   background: var(--muted);
 }
-.column__dot--todo { background: var(--muted); }
-.column__dot--in_progress { background: var(--focus); }
-.column__dot--waiting { background: var(--accent); }
-.column__dot--done { background: var(--success); }
+.column__dot--todo { background: var(--dot-todo); }
+.column__dot--in_progress { background: var(--dot-in-progress); }
+.column__dot--waiting { background: var(--dot-waiting); }
+.column__dot--done { background: var(--dot-done); }
 
 .column__name { flex: 1 1 auto; }
 .column__count {
   flex: none;
   font-size: var(--text-small);
-  font-weight: var(--weight-regular, 400);
+  font-weight: var(--weight-regular);
   color: var(--muted);
   white-space: nowrap;
 }
 
 /* Adding a task starts it in To do, so this is the only column that offers
-   it (section 4). A dashed edge says it makes something new. */
+   it (section 4). */
 .column__add {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: 48px;
   margin-bottom: var(--space-3);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   background: var(--surface-2);
   color: var(--muted);
   font-size: var(--text-small);
@@ -387,26 +422,74 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 }
 .column__add:hover { color: var(--text); border-color: var(--muted); }
 
-/* Columns scroll separately on wide screens (section 7.3). */
-.column__body { display: grid; gap: var(--space-3); align-content: start; max-height: calc(100vh - 300px); overflow-y: auto; }
+/* The header and Add Task stay put; only the cards scroll (LAYOUT_PROMPT). */
+.column__body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  /* A slim rounded bar at the column's right edge, not a chrome-wide one. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Firefox has the two properties above; this is the same bar for the rest. */
+.column__body::-webkit-scrollbar,
+.columns::-webkit-scrollbar { width: 8px; height: 8px; }
+.column__body::-webkit-scrollbar-track,
+.columns::-webkit-scrollbar-track { background: transparent; }
+.column__body::-webkit-scrollbar-thumb,
+.columns::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+.column__body::-webkit-scrollbar-thumb:hover,
+.columns::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 .column__empty { padding: var(--space-4) var(--space-2); text-align: center; }
 
 .task-card {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  gap: 14px;
+  /* The grid gap is the only spacing; paragraphs bring none of their own. */
+  padding: var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease;
 }
 .task-card:hover { border-color: var(--muted); }
+/* Section 8.4: 15px semibold, at most two lines, then an ellipsis. */
+.task-card__title {
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 /* A locked card is muted but keeps its edge, so it still reads as a card. */
 .task-card.is-locked { background: var(--surface-2); border-style: dashed; }
 .task-card__title { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
 .task-card__title a { text-decoration: none; }
 .task-card__title a:hover { text-decoration: underline; }
-.task-card__labels, .task-card__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.task-card__labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* The date on the left, the checklist on the right, as one line. */
+.task-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+}
+/* margin-left: auto, so the checklist keeps to the right whether or not
+   there is a date on the left. */
+.task-card__checklist {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
 .task-card__status { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-small); }
 .task-card__due { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .task-card__due.is-overdue { color: var(--danger); font-weight: var(--weight-semibold); }
@@ -424,17 +507,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .detail-list dd { margin: 0; }
 .task-detail__description { white-space: pre-wrap; }
 
-/* Columns swipe sideways on phones (section 7.3). */
-@media (max-width: 900px) {
-  .columns {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: var(--space-2);
-  }
-  .column { flex: 0 0 min(84vw, 320px); scroll-snap-align: start; }
-  .column__body { max-height: none; }
-}
 
 /* ---- The handover note and its actions (sections 4.8 and 7.4) ---------- */
 
@@ -505,10 +577,16 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .segmented__option.is-current:hover { color: var(--on-primary); }
 
+/* The view switch, on its own row below the board's name. */
+.board-views { align-self: start; margin-bottom: var(--space-6); }
+.board-views .segmented__option { min-height: 46px; }
+
 .card-grid {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  /* The same card component, in columns of at least 320px
+     (docs/LAYOUT_PROMPT.md). */
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   align-items: start;
 }
 
@@ -520,10 +598,25 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- Cards: counts, people and the drag handle ------------------------- */
 
 .task-card { position: relative; }
+/* The tags and the menu share one line without making it any taller than
+   the tags themselves. */
+.task-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+.task-card__top .task-card__labels { flex: 1 1 auto; min-width: 0; margin: 0; }
+.task-card__more { flex: none; margin-left: auto; }
+.task-card__more > summary { width: 24px; min-width: 24px; min-height: 24px; padding: 0; }
+.label-chip--more { background: var(--surface-2); color: var(--muted); }
+
+/* The drag handle shares the corner with the menu, and shows itself when
+   the card is under the pointer: dragging is a pointer shortcut, and every
+   drag is also a button in the panel (section 7.3). */
 .task-card__grip {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
+  flex: none;
+  opacity: 0;
   display: grid;
   place-items: center;
   width: 24px;
@@ -536,11 +629,11 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   cursor: grab;
 }
 .task-card__grip:active { cursor: grabbing; }
+.task-card:hover .task-card__grip { opacity: 1; }
 /* Nothing to drag: a locked card stays put (section 7.3). */
 .task-card.is-locked .task-card__grip { display: none; }
 .task-card--ghost { opacity: 0.4; }
 
-.task-card__title { padding-right: var(--space-5); }
 .task-card__foot {
   display: flex;
   align-items: center;
@@ -556,11 +649,12 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .task-card__people { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
 .task-card__people .avatar { margin-right: -6px; box-shadow: 0 0 0 2px var(--surface); }
 .task-card__people .avatar:last-child { margin-right: 0; }
+.avatar--more { background: var(--surface-2); color: var(--muted); font-size: 11px; }
 .avatar {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -917,4 +1011,30 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   .comment a {
     min-height: 0;
   }
+}
+
+/* ---- Inside a card, the grid gap is the only spacing ------------------ */
+
+.task-card > *,
+.task-card__meta,
+.task-card__numbers,
+.task-card__status { margin: 0; }
+
+/* ---- The board on a phone (docs/LAYOUT_PROMPT.md) --------------------- */
+
+@media (max-width: 640px) {
+  /* One column at a time, about 88% of the screen, swiped sideways. The
+     page itself never scrolls: only this strip does. */
+  .columns {
+    grid-auto-columns: 88%;
+    gap: var(--space-4);
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .column { scroll-snap-align: start; padding: var(--space-4); }
+  /* On a phone the whole column is read by scrolling the page, so the card
+     list does not get a scrollbar of its own inside a short window. */
+  .column { max-height: none; }
+  .column__body { overflow-y: visible; }
+  .frame__content:has(.columns) > [data-board] { flex: none; }
 }

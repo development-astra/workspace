@@ -314,8 +314,8 @@ class TestTheTopBar:
         assert ">People<" in page(signed_in(world["admin"]), "/")
 
     def test_members_never_see_the_new_task_button(self, signed_in, world):
-        assert "New task" not in page(signed_in(world["maria"]), "/")
-        assert "New task" in page(signed_in(world["admin"]), "/")
+        assert "Create New Task" not in page(signed_in(world["maria"]), "/")
+        assert "Create New Task" in page(signed_in(world["admin"]), "/")
 
 
 # ---- Help -----------------------------------------------------------------

@@ -177,9 +177,15 @@ class TestTheFont:
 class TestNavigation:
     def test_the_sections_from_7_1_are_listed_in_order(self, client):
         body = client.get("/").data.decode()
+        # Only the menu itself: "Tasks" also appears in the page title and
+        # in the logo's alt text, and the question here is the menu's order.
+        start = body.index('<nav class="sidebar__nav"')
+        sidebar = body[start : body.index("</nav>", start)]
+        # The order comes from docs/LAYOUT_PROMPT.md, which replaces the
+        # list in section 7.1. "Tasks" is what "Boards" is called there.
         order = [
-            body.index(name)
-            for name in ["Dashboard", "Boards", "Handovers", "Notifications", "Settings", "Help"]
+            sidebar.index(name)
+            for name in ["Dashboard", "Notifications", "Handovers", "Tasks", "Settings", "Help"]
         ]
         assert order == sorted(order)
 
@@ -188,7 +194,7 @@ class TestNavigation:
 
     def test_members_never_see_the_new_task_button(self, client):
         """Section 7.1: admins only."""
-        assert b"New task" not in client.get("/").data
+        assert b"Create New Task" not in client.get("/").data
 
     def test_signing_in_is_required(self, app):
         """Nothing inside the frame is visible to a visitor."""

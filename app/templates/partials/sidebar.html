@@ -1,6 +1,11 @@
 {#
-  Left sidebar, 232px (section 7.1). Under 900px it collapses to icons; under
-  640px it is hidden entirely and the bottom bar takes over.
+  Left sidebar, 248px (docs/LAYOUT_PROMPT.md, which replaces section 7.1's
+  measurements). Between 640 and 1099px it collapses to a 72px icon rail;
+  under 640px it is hidden and the bottom bar takes over.
+
+  The profile menu and the theme control live here, pinned at the bottom,
+  rather than in the top bar: the reference layout leaves the top bar to the
+  board picker, search, sort and the one primary action.
 #}
 <aside class="sidebar" aria-label="Main">
   <a class="sidebar__brand" href="{{ url_for('shell.home') }}">
@@ -18,31 +23,98 @@
         <li>
           <a class="sidebar__item{% if item.active %} is-active{% endif %}"
              href="{{ item.href }}"
+             title="{{ item.label }}"
              {% if item.active %}aria-current="page"{% endif %}>
-            {{ icon(item.icon) }}
+            {{ icon(item.icon, size=20) }}
             <span class="sidebar__label">{{ item.label }}</span>
             {# Section 9: the browser keeps this number current. #}
-            <span class="badge badge--accent"
+            <span class="badge badge--unread"
                   {% if item.href == url_for('shell.notifications') %}data-unread{% endif %}
                   {% if not item.count %}hidden{% endif %}>{{ item.count or '' }}</span>
           </a>
         </li>
       {% endfor %}
     </ul>
-  </nav>
 
-  <div class="sidebar__foot">
+    <hr class="sidebar__divider">
+
+    {#
+      Settings is a group. A <details>, so it opens and closes by keyboard
+      with no JavaScript; the open state is painted from a cookie, so it
+      never flashes shut and then open again.
+    #}
+    <details class="sidebar__group" data-settings-group
+             {% if nav_settings_open %}open{% endif %}>
+      <summary class="sidebar__item sidebar__summary{% if nav_settings_active %} is-current{% endif %}"
+               title="Settings">
+        {{ icon('settings', size=20) }}
+        <span class="sidebar__label">Settings</span>
+        <span class="sidebar__chevron" aria-hidden="true">{{ icon('chevron-down', size=16) }}</span>
+      </summary>
+      <ul class="sidebar__list sidebar__list--child">
+        {% for item in nav_settings_items %}
+          <li>
+            <a class="sidebar__item sidebar__item--child{% if item.active %} is-active{% endif %}"
+               href="{{ item.href }}"
+               title="{{ item.label }}"
+               {% if item.active %}aria-current="page"{% endif %}>
+              {{ icon(item.icon, size=18) }}
+              <span class="sidebar__label">{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+
     <ul class="sidebar__list">
       {% for item in nav_footer_items %}
         <li>
           <a class="sidebar__item{% if item.active %} is-active{% endif %}"
              href="{{ item.href }}"
+             title="{{ item.label }}"
              {% if item.active %}aria-current="page"{% endif %}>
-            {{ icon(item.icon) }}
+            {{ icon(item.icon, size=20) }}
             <span class="sidebar__label">{{ item.label }}</span>
           </a>
         </li>
       {% endfor %}
     </ul>
-  </div>
+  </nav>
+
+  {% if current_user.is_authenticated %}
+    <div class="sidebar__foot">
+      {#
+        The profile menu. A <details>, so it opens, closes on Escape and is
+        reachable by keyboard without a line of JavaScript.
+      #}
+      <details class="menu menu--up" data-profile-menu>
+        <summary class="sidebar__person">
+          <span class="avatar" aria-hidden="true">{{ current_user.name[:1] | upper }}</span>
+          <span class="sidebar__label sidebar__person-name">{{ current_user.name }}</span>
+          <span class="visually-hidden">Your profile and account</span>
+        </summary>
+        <div class="menu__panel card">
+          <p class="menu__who">
+            <span class="menu__name">{{ current_user.name }}</span>
+            <span class="text-small text-muted">{{ current_user.email }}</span>
+          </p>
+          <ul class="menu__list">
+            <li><a href="{{ url_for('settings.profile') }}">Settings</a></li>
+            {% if current_user_is_admin %}
+              <li><a href="{{ url_for('people.index') }}">People</a></li>
+              <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('shell.help') }}">Help</a></li>
+          </ul>
+          {#
+            A link, not a button: with work in hand section 4.5 has to ask
+            for a note on each task first, and /logout is the page that does.
+          #}
+          <a class="button button--small" href="{{ url_for('auth.logout') }}">Sign out</a>
+        </div>
+      </details>
+
+      {% include "partials/theme_control.html" %}
+    </div>
+  {% endif %}
 </aside>

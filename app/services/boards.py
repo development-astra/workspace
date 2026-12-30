@@ -148,15 +148,17 @@ def column_count_text(status: str, count: int) -> str:
     if count <= 0:
         return ""
     if column_of(status) == TaskStatus.DONE.value:
-        return f"{count} completed"
+        return f"{count} completed task" if count == 1 else f"{count} completed tasks"
     return f"{count} open task" if count == 1 else f"{count} open tasks"
 
 
-#: Section 7.3: the segmented control, and the only values ``board_view``
-#: may hold. Board first, because it is what a new person starts on.
+#: The segmented control, and the only values ``board_view`` may hold.
+#: Order and the "Kanban" label come from docs/LAYOUT_PROMPT.md, which
+#: replaces section 7.3's wording. The stored value is still ``board``:
+#: renaming what a person reads is not a reason to migrate a column.
 VIEWS = (
-    (BoardView.BOARD.value, "Board"),
     (BoardView.LIST.value, "List"),
+    (BoardView.BOARD.value, "Kanban"),
     (BoardView.GRID.value, "Grid"),
 )
 VIEW_NAMES = tuple(name for name, _ in VIEWS)

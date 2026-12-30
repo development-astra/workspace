@@ -267,7 +267,80 @@ def _seed_demo_board(admin, members: list) -> bool:
         actor=admin,
         now=now,
     )
+
+    # One that is already late, so the overdue state can be seen.
+    tasks_service.create_task(
+        board_id=board.id,
+        title="Chase the missing invoice",
+        assignee_ids=[members[0].id],
+        priority="urgent",
+        due_date=today - timedelta(days=3),
+        label_ids=[labels["Urgent"].id],
+        actor=admin,
+        now=now,
+    )
+
+    # Enough to make the To do column scroll on its own.
+    for number in range(1, 7):
+        tasks_service.create_task(
+            board_id=board.id,
+            title=f"Weekly check {number}",
+            assignee_ids=[members[number % 2].id],
+            due_date=today + timedelta(days=number),
+            label_ids=[labels["Internal"].id],
+            actor=admin,
+            now=now,
+        )
+
+    _demo_in_flight(board, admin, members, labels, now)
     return True
+
+
+def _demo_in_flight(board, admin, members, labels, now) -> None:
+    """A locked task and a paused one, so those states can be seen too.
+
+    Everything goes through the handover service, which is the only thing
+    allowed to change a status or close a session (CLAUDE.md). If it
+    refuses — a shift rule, most likely — the seed carries on without
+    them rather than leaving the demo half made.
+    """
+    from app.services import handover
+    from app.services import tasks as tasks_service
+
+    locked = tasks_service.create_task(
+        board_id=board.id,
+        title="Watch the overnight queue",
+        description="Started on purpose, so the other assignee sees it locked.",
+        assignee_ids=[members[0].id, members[1].id],
+        label_ids=[labels["Support"].id],
+        actor=admin,
+        now=now,
+    )
+    paused = tasks_service.create_task(
+        board_id=board.id,
+        title="Write up the incident",
+        description="Stopped with nobody to hand to, so it waits in Handover.",
+        assignee_ids=[members[2].id] if len(members) > 2 else [members[0].id],
+        label_ids=[labels["Report"].id],
+        actor=admin,
+        now=now,
+    )
+    db.session.flush()
+
+    try:
+        handover.start_task(locked.id, members[0].id, now=now)
+        sole = paused.assignees[0].user_id
+        handover.start_task(paused.id, sole, now=now)
+        handover.stop_as_sole_assignee(
+            paused.id,
+            sole,
+            done="Collected the timeline and the logs.",
+            not_done="Still to write the summary and send it on.",
+            now=now,
+        )
+    except Exception as exc:
+        db.session.rollback()
+        click.secho(f"Could not set up the in-flight demo tasks: {exc}", fg="yellow")
 
 
 #: Enough of the eight colours (section 8.3) to show a card properly.

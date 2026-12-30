@@ -37,6 +37,12 @@
   --accent: #FFC627;    --on-accent: #000326;
   --focus: #2F4BD8;     --danger: #B42318;    --success: #176B45;
 
+  /* Column dots and the unread pill (docs/LAYOUT_PROMPT.md). Each is a
+     marker beside its own words, never the only thing saying what it is. */
+  --dot-todo: #C2620B;  --dot-in-progress: #2F4BD8;
+  --dot-waiting: #B08400; --dot-done: #176B45;
+  --unread-bg: #F6CECA;   --unread-text: #912219;
+
   /* Labels (8.3). Each pair is at least 4.5:1; tests/unit/test_design_tokens.py
      checks every one of them. */
   --label-slate-bg: #E3E5EC;   --label-slate-text: #333A4F;
@@ -80,9 +86,12 @@
   --ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   /* Frame (7.1) */
-  --sidebar-width: 232px;
-  --sidebar-collapsed-width: 64px;
-  --topbar-height: 56px;
+  /* Frame sizes come from docs/LAYOUT_PROMPT.md, which replaces section
+     7.1's measurements. */
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 72px;
+  --topbar-height: 84px;
+  --column-width: 360px;
   --bottombar-height: 60px;
   --panel-width: 480px;
 
@@ -100,6 +109,10 @@
   --primary: #FFC627;   --on-primary: #000326;
   --accent: #FFC627;    --on-accent: #000326;
   --focus: #9DB0FF;     --danger: #FF9A8F;    --success: #7BD6A6;
+
+  --dot-todo: #F2A25C;  --dot-in-progress: #9DB0FF;
+  --dot-waiting: #FFC627; --dot-done: #7BD6A6;
+  --unread-bg: #51211D;   --unread-text: #FFD9D4;
 
   --label-slate-bg: #262B40;   --label-slate-text: #C4C9DB;
   --label-blue-bg: #1A2A4D;    --label-blue-text: #A3C2F6;

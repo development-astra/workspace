@@ -107,7 +107,13 @@ class TestRememberingTheView:
         assert response.status_code == 404
 
     def test_the_three_views_are_the_only_ones(self):
-        assert board_service.VIEW_NAMES == ("board", "list", "grid")
+        # The order a person reads them in comes from docs/LAYOUT_PROMPT.md.
+        assert board_service.VIEW_NAMES == ("list", "board", "grid")
+
+    def test_the_kanban_view_is_still_stored_as_board(self):
+        """Renaming what a person reads is not a reason to migrate a column."""
+        assert dict(board_service.VIEWS)["board"] == "Kanban"
+        assert BoardView.BOARD.value == "board"
 
 
 class TestWhatEachViewShows:
@@ -316,8 +322,8 @@ class TestTheColumnHeading:
         assert column_count_text("todo", 3) == "3 open tasks"
         assert column_count_text("in_progress", 2) == "2 open tasks"
         assert column_count_text("waiting", 2) == "2 open tasks"
-        assert column_count_text("done", 1) == "1 completed"
-        assert column_count_text("done", 2) == "2 completed"
+        assert column_count_text("done", 1) == "1 completed task"
+        assert column_count_text("done", 2) == "2 completed tasks"
         assert column_count_text("done", 0) == ""
 
     def test_the_colour_dot_is_decorative(self, signed_in, world):
@@ -369,6 +375,6 @@ class TestTheCardFooter:
 
         client = signed_in(world["admin"])
         page = flat(board_page(client, world["board"].id))
-        assert "Due 04 Mar" in page
+        assert "Due Date 04 Mar 2027" in page
         # The icon is decorative; the word "Due" carries the meaning.
         assert "task-card__due" in page

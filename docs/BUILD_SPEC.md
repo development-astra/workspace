@@ -341,9 +341,13 @@ Use 400 for bad input, 401 when logged out, 403 for an admin-only action, 404 wh
 
 ### 7.1 Frame
 
-- **Left sidebar, 232 px:** Astra logo, Dashboard, Boards, Handovers, Notifications with an unread count, then Settings and Help. The active item is a filled rounded row.
-- **Top bar:** board picker, search, sort, theme control, profile menu. Admins also get a **New task** button. Members never see it.
-- **Under 900 px wide:** the sidebar collapses to icons. **Under 640 px:** it becomes a bottom bar with four items and More.
+Measurements come from `docs/LAYOUT_PROMPT.md`, which replaces the earlier
+numbers in this section. See D97 to D102 in `docs/DECISIONS.md`.
+
+- **Left sidebar, 248 px, full height:** the Astra logo in the top 84 px, then Dashboard, Notifications with an unread count, Handovers and Tasks. A divider, then Settings as a collapsible group (User settings, and People for admins) remembered per person, then Help. The active item is a filled `--primary` pill. Pinned at the foot: the person's avatar and name, which opens the profile menu, and the Day/Night/Auto control.
+- **Top bar, 84 px:** board picker, flexible space, search about 360 px wide with a Ctrl F (⌘ F on a Mac) hint that focuses it, sort, and a **Create New Task** pill. Admins only for that last one; members never see it, and search and sort move right in its place.
+- **Content:** 32 px of padding left and right, 24 px at the top, on `--bg`. The sidebar and top bar are on `--surface`, separated by 1 px `--border` lines.
+- **640 to 1099 px:** the sidebar collapses to a 72 px icon rail with tooltips. **Under 640 px:** a bottom bar with four items and More, and search behind an icon.
 
 ### 7.2 Dashboard
 
@@ -354,13 +358,15 @@ Every item opens its task. Do not add charts in version 1.
 
 ### 7.3 Board
 
-A segmented control switches between **Board**, **List** and **Grid**. Remember the last choice per person.
+A segmented control on its own row, 52 px high, switches between **List**,
+**Kanban** and **Grid**, in that order. Remember the last choice per person.
+The stored value for Kanban is still `board`.
 
-- **Board:** four columns, each with a name and count. Columns scroll separately on wide screens and swipe sideways on phones.
-- **List:** a table with title, status, assignees, priority, due date and current worker.
-- **Grid:** the same cards in a responsive grid.
+- **Kanban:** four columns — To do, In progress, Handover, Done — each 360 px wide with 24 px between them, 20 px of inner padding and 16 px corners. A heading row carries an 8 px coloured dot (orange, blue, gold, green), the name, and the count in words at the right: "3 open tasks", "1 open task", "2 completed tasks", and nothing when the column is empty. Admins get a full-width, 48 px **Add Task** button directly below the heading of **To do** only, because every task starts there. A column is as tall as its cards, up to the height the window leaves; beyond that its card list scrolls on its own while the heading and Add Task stay put. The fourth column runs past the right edge at 1440 px and is reached by the board's horizontal scrollbar. On a phone, one column at a time at about 88 % of the width, swiped sideways; the page itself never scrolls sideways.
+- **List:** a table with title, status, assignees, priority, due date and current worker, inside one rounded panel.
+- **Grid:** the same cards in a responsive grid of at least 320 px columns.
 
-**Card:** labels, title, due date, checklist progress, file and comment counts, assignee avatars. Add one status line where relevant:
+**Card:** 20 px padding, 12 px corners, 14 px between rows. Up to three label chips at the left and then "+N", with a three-dot menu at the far right offering only what this person may do; the title in two lines at most; a meta row with the calendar icon and "Due Date 24 Jan 2027" at the left and the checklist count at the right; a bottom row with up to three overlapping 24 px avatars and then "+N" at the left and the file and comment counts at the right. Anything that does not exist is left out without moving the rest to the wrong side. Add one status line where relevant:
 
 - "Maria is working on this" with a lock icon
 - "Ready for you"

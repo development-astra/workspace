@@ -957,3 +957,69 @@ In progress, Handover or Done without going round the handover service.
 `calendar`, `list`, `layout-grid` and `arrow-up-down`, fetched from
 lucide-static 1.96.0 and normalised to the house style like the rest. The
 project still ships only the icons it uses, and a test enforces that.
+
+### D97. The layout brief replaces sections 7.1 and 7.3
+
+`docs/LAYOUT_PROMPT.md` restates the frame and the board with measurements
+scaled from a reference screenshot, and says plainly that it wins over
+sections 7.1 and 7.3 where they differ. Those two sections have been
+rewritten to the new numbers rather than left to contradict the code:
+248 px sidebar, 84 px top bar, 72 px icon rail from 640 to 1099 px,
+360 px columns, Kanban in place of "Board", and Tasks in place of "Boards"
+in the menu. Nothing in section 4, in the routes or in the permission
+checks moved, and no test of either was weakened.
+
+The reference image the brief names, `docs/reference/board-layout.png`,
+is not in the repository. The work was done from the brief's own
+measurements and from the mockup the owner pasted into the conversation,
+and checked against screenshots of the running app. Where this file says
+"the reference" below, that is what is meant.
+
+### D98. The profile menu and the theme control moved into the sidebar
+
+The reference top bar holds a board picker, search, sort and one primary
+action, and nothing else. The person's avatar and the Day/Night/Auto
+control had to go somewhere, so they are pinned at the foot of the
+sidebar, which the reference leaves empty. On the 72 px rail the three
+theme options stack as icons and keep their names for a screen reader.
+
+### D99. The view switch sits on its own row
+
+The reference has no board title: the board's name lives in the top bar's
+picker. Astra Tasks also needs one `h1` per screen (section 8.6), so the
+name and its description keep a row of their own and the switch sits
+below them, left aligned with the first column as the reference shows.
+
+### D100. The board screen fills the window
+
+"A column is as tall as its cards, up to the available height" only means
+something if the window bounds the page. On the board screen alone — the
+rule is scoped with `:has(.columns)` — the frame is exactly one window
+tall and the column's own card list scrolls. Every other screen still
+scrolls the page. Below 640 px this is undone: a phone reads one column
+by scrolling.
+
+### D101. A drag to the far column needs the board scrolled
+
+Four 360 px columns do not fit beside a 248 px sidebar at 1440 px, which
+the brief intends: the fourth is reached by the board's horizontal
+scrollbar. SortableJS scrolls the board while a card is held near its
+edge, so a person can still drag To do to Done. A scripted drag of five
+moves cannot give the auto-scroller enough frames, so
+`tests/browser/test_board_drag.py` makes that one drag in a window wide
+enough to show all four columns. The rule under test is unchanged, and
+every drag is also a button in the panel.
+
+### D102. Tooltips are plain `title` attributes
+
+The brief asks for tooltips on the icon rail. Each sidebar row carries
+`title`, which the browser shows at every width rather than only on the
+rail. A scripted tooltip would be a second thing to keep accessible for
+no gain, and the attribute costs nothing when the label is already there.
+
+### D103. The light unread pill was darkened
+
+`--unread-bg` was `#F9DDDB`, which is 1.28:1 against white: the pill did
+not read as a pill. It is now `#F6CECA`, 1.44:1 against `--surface` and
+5.97:1 under `--unread-text`. `tests/unit/test_design_tokens.py` now
+holds both dots and the unread pill to a day and a night pair.

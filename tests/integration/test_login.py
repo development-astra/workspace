@@ -226,7 +226,7 @@ class TestWhoCanSeeWhat:
 
     def test_an_admin_sees_the_new_task_button(self, signed_in, db_session):
         client = signed_in(make_admin())
-        assert b"New task" in client.get("/").data
+        assert b"Create New Task" in client.get("/").data
 
     def test_a_signed_out_visitor_is_redirected_from_the_dashboard(self, client):
         """Nothing in the frame should be visible before signing in."""

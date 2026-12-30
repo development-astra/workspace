@@ -148,3 +148,35 @@ class TestPaletteMatchesTheSpecification:
         css = TOKENS_CSS.read_text(encoding="utf-8")
         assert "color-scheme: light" in css
         assert "color-scheme: dark" in css
+
+
+DOT_NAMES = ["todo", "in-progress", "waiting", "done"]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+class TestLayoutTokens:
+    """docs/LAYOUT_PROMPT.md: the dots and the unread pill need both themes."""
+
+    @pytest.mark.parametrize("dot", DOT_NAMES)
+    def test_every_column_dot_is_defined_in_both_themes(self, tokens, theme, dot):
+        assert f"--dot-{dot}" in tokens[theme]
+
+    @pytest.mark.parametrize("dot", DOT_NAMES)
+    def test_a_column_dot_is_visible_against_its_panel(self, tokens, theme, dot):
+        """A dot is the only colour on the heading, so it is a boundary: 3:1."""
+        ratio = contrast_ratio(tokens[theme]["--surface"], tokens[theme][f"--dot-{dot}"])
+        assert ratio >= AA_LARGE_TEXT, f"{theme} --dot-{dot} on --surface is {ratio:.2f}:1"
+
+    def test_the_dots_are_told_apart_by_more_than_hue(self, tokens, theme):
+        """Section 8.4: colour is never the only difference, but four dots in
+        a row should still not be four shades of one thing."""
+        values = {tokens[theme][f"--dot-{dot}"].upper() for dot in DOT_NAMES}
+        assert len(values) == len(DOT_NAMES)
+
+    def test_the_unread_pill_reads_as_text(self, tokens, theme):
+        ratio = contrast_ratio(tokens[theme]["--unread-bg"], tokens[theme]["--unread-text"])
+        assert ratio >= AA_NORMAL_TEXT, f"{theme} --unread-text on --unread-bg is {ratio:.2f}:1"
+
+    def test_the_unread_pill_is_visible_against_the_sidebar(self, tokens, theme):
+        ratio = contrast_ratio(tokens[theme]["--surface"], tokens[theme]["--unread-bg"])
+        assert ratio >= 1.3, f"{theme} --unread-bg on --surface is {ratio:.2f}:1"

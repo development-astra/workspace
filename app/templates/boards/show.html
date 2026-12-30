@@ -9,32 +9,34 @@
     </div>
 
     <div class="page-head__tools">
-      {#
-        Section 7.3: Board, List or Grid, remembered per person. A form, so
-        the choice is a change the person makes rather than something a
-        followed link does, and so it works with JavaScript turned off.
-      #}
-      <form class="segmented" method="post"
-            action="{{ url_for('boards.choose_view', board_id=board.id) }}"
-            role="group" aria-label="How to show this board">
-        {{ csrf_field() }}
-        <input type="hidden" name="sort" value="{{ sort }}">
-        {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
-        {% for name, label in views %}
-          <button class="segmented__option{% if view == name %} is-current{% endif %}"
-                  type="submit" name="view" value="{{ name }}"
-                  {% if view == name %}aria-current="true"{% endif %}>
-            {{ icon(view_icons[name], size=16) }}
-            <span>{{ label }}</span>
-          </button>
-        {% endfor %}
-      </form>
-
       {% if current_user_is_admin %}
         <a class="button" href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a>
       {% endif %}
     </div>
   </div>
+
+  {#
+    The view switch sits on its own row at the left, aligned with the first
+    column (docs/LAYOUT_PROMPT.md). Section 7.3: Kanban, List or Grid,
+    remembered per person. A form, so the choice is a change the person
+    makes rather than something a followed link does, and so it works with
+    JavaScript turned off.
+  #}
+  <form class="segmented board-views" method="post"
+        action="{{ url_for('boards.choose_view', board_id=board.id) }}"
+        role="group" aria-label="How to show this board">
+    {{ csrf_field() }}
+    <input type="hidden" name="sort" value="{{ sort }}">
+    {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
+    {% for name, label in views %}
+      <button class="segmented__option{% if view == name %} is-current{% endif %}"
+              type="submit" name="view" value="{{ name }}"
+              {% if view == name %}aria-current="true"{% endif %}>
+        {{ icon(view_icons[name], size=16) }}
+        <span>{{ label }}</span>
+      </button>
+    {% endfor %}
+  </form>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
@@ -164,7 +166,7 @@
             {% if current_user_is_admin and status == 'todo' %}
               <a class="column__add" href="{{ url_for('boards.new_task', board=board.id) }}">
                 {{ icon('plus', size=16) }}
-                <span>Add task</span>
+                <span>Add Task</span>
               </a>
             {% endif %}
 

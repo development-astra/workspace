@@ -41,17 +41,43 @@ class NavItem:
 
 
 #: The sidebar, in the order section 7.1 gives.
+#: The sidebar's main menu, in the order of docs/LAYOUT_PROMPT.md.
 MAIN_NAV = (
     ("shell.home", "Dashboard", "layout-dashboard"),
-    ("boards.index", "Boards", "kanban"),
-    ("shell.handovers", "Handovers", "arrow-left-right"),
     ("shell.notifications", "Notifications", "bell"),
+    ("shell.handovers", "Handovers", "arrow-left-right"),
+    ("boards.index", "Tasks", "kanban"),
 )
 
-FOOTER_NAV = (
-    ("settings.profile", "Settings", "settings"),
-    ("shell.help", "Help", "circle-question-mark"),
+#: Settings is a group, open by default, whose children are remembered in a
+#: cookie so the sidebar is painted in the right state (no flash).
+SETTINGS_NAV = (
+    ("settings.profile", "User settings", "user", False),
+    ("people.index", "People", "users", True),
 )
+
+FOOTER_NAV = (("shell.help", "Help", "circle-question-mark"),)
+
+#: Whether the Settings group is open. "0" closes it; anything else opens it.
+SETTINGS_COOKIE = "astra_settings_open"
+
+
+def _settings_nav(active_endpoint: str, is_admin_now: bool) -> list[NavItem]:
+    """Settings' children. People is for admins; the server refuses it either
+    way, and a link a member cannot use does not belong in their sidebar."""
+    return [
+        NavItem(
+            label=label,
+            href=url_for(endpoint),
+            icon=glyph,
+            active=active_endpoint.startswith(endpoint.split(".")[0] + ".")
+            if endpoint == "people.index"
+            else active_endpoint.startswith("settings."),
+            count=0,
+        )
+        for endpoint, label, glyph, admin_only in SETTINGS_NAV
+        if is_admin_now or not admin_only
+    ]
 
 
 def _nav(active_endpoint: str, items, counts: dict[str, int] | None = None) -> list[NavItem]:
@@ -131,6 +157,10 @@ def frame_context() -> dict:
 
     active = request.endpoint or ""
     board_id = (request.view_args or {}).get("board_id")
+    is_admin_now = bool(
+        getattr(current_user, "is_authenticated", False)
+        and getattr(current_user, "is_admin", False)
+    )
 
     return {
         "app_name": APP_NAME,
@@ -139,12 +169,12 @@ def frame_context() -> dict:
         "resolved_theme": resolved,
         "nav_items": _nav(active, MAIN_NAV, {"shell.notifications": _unread()}),
         "nav_footer_items": _nav(active, FOOTER_NAV),
+        "nav_settings_items": _settings_nav(active, is_admin_now),
+        "nav_settings_active": active.startswith("settings.") or active.startswith("people."),
+        "nav_settings_open": request.cookies.get(SETTINGS_COOKIE) != "0",
         "today": today_for(current_user),
         "current_board_id": board_id,
-        "current_user_is_admin": bool(
-            getattr(current_user, "is_authenticated", False)
-            and getattr(current_user, "is_admin", False)
-        ),
+        "current_user_is_admin": is_admin_now,
     }
 
 
