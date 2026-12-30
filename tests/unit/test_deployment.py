@@ -193,7 +193,12 @@ class TestTheEnvironment:
                 "SECRET_KEY": "x" * 32,
                 "DATABASE_URL": "postgresql://user:pw@db.example.test/astra",
                 "APP_BASE_URL": "https://tasks.example.test",
-                "STORAGE_BACKEND": "local",
+                "STORAGE_BACKEND": "spaces",
+                "SPACES_REGION": "fra1",
+                "SPACES_ENDPOINT": "https://fra1.digitaloceanspaces.com",
+                "SPACES_BUCKET": "astra-tasks",
+                "SPACES_KEY": "key",
+                "SPACES_SECRET": "secret",
             }
         )
         assert config.TRUSTED_PROXY_COUNT == 1

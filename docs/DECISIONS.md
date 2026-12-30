@@ -1050,3 +1050,25 @@ is not where the reference puts it.
 A bare muted number at the right of a heading read as something that had
 come adrift. It is now a small `--surface-2` pill with tabular figures,
 which is the same idea as the unread count in the sidebar.
+
+### D107. Production refuses local file storage
+
+Section 11 says files MUST go to Spaces in production, because App
+Platform erases the disk on every deployment. The configuration accepted
+`STORAGE_BACKEND=local` in production anyway, and `local` is the default,
+so a missing or mistyped variable would have put every upload on a disk
+that the next release wipes — with nothing saying so until the files were
+already gone. `Config.validate` now refuses to start. `.do/app.yaml`
+already sets `spaces`, so a correct deployment is unaffected.
+
+### D108. The 27 cases and the commands are held to the specification
+
+`docs/TESTS.md` maps each of section 14's 27 required cases to the module
+that proves it, and audits the five substantive MUSTs.
+`tests/unit/test_required_cases.py` reads section 14 and that table
+together, so a case cannot quietly lose its row, a row cannot name a
+module nobody kept, and a module named for a case has to mention it. The
+same file checks that every command section 13 lists is really registered
+on the application's CLI, which nothing checked before.
+
+A map that is only prose rots. This one fails the build instead.

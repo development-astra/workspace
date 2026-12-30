@@ -68,6 +68,12 @@ class TestTheSessionCookie:
                 "DATABASE_URL": "postgresql+psycopg://x:y@localhost/z",
                 "SECRET_KEY": "x" * 32,
                 "APP_BASE_URL": "https://example.test",
+                "STORAGE_BACKEND": "spaces",
+                "SPACES_REGION": "fra1",
+                "SPACES_ENDPOINT": "https://fra1.digitaloceanspaces.com",
+                "SPACES_BUCKET": "astra-tasks",
+                "SPACES_KEY": "key",
+                "SPACES_SECRET": "secret",
             }
         )
         assert production.config["SESSION_COOKIE_SECURE"] is True
@@ -330,6 +336,12 @@ class TestTheHeaders:
                 "DATABASE_URL": "postgresql+psycopg://x:y@localhost/z",
                 "SECRET_KEY": "x" * 32,
                 "APP_BASE_URL": "https://example.test",
+                "STORAGE_BACKEND": "spaces",
+                "SPACES_REGION": "fra1",
+                "SPACES_ENDPOINT": "https://fra1.digitaloceanspaces.com",
+                "SPACES_BUCKET": "astra-tasks",
+                "SPACES_KEY": "key",
+                "SPACES_SECRET": "secret",
             }
         )
         header = live.test_client().get("/login").headers["Strict-Transport-Security"]
@@ -394,6 +406,12 @@ class TestProxyHeaders:
                 "SECRET_KEY": "x" * 32,
                 "APP_BASE_URL": "https://example.test",
                 "TRUSTED_PROXY_COUNT": 1,
+                "STORAGE_BACKEND": "spaces",
+                "SPACES_REGION": "fra1",
+                "SPACES_ENDPOINT": "https://fra1.digitaloceanspaces.com",
+                "SPACES_BUCKET": "astra-tasks",
+                "SPACES_KEY": "key",
+                "SPACES_SECRET": "secret",
             }
         )
         assert isinstance(behind.wsgi_app, ProxyFix)

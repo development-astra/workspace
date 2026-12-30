@@ -218,7 +218,9 @@ back the code.
 
 - **The local disk is temporary** and limited to 4 GiB, and volumes are not
   supported. `STORAGE_BACKEND` must be `spaces` in production; `local` loses
-  every uploaded file at the next release.
+  every uploaded file at the next release. The app refuses to start on
+  anything but `spaces` in production rather than lose files quietly, so a
+  release that gets this wrong fails at once instead of weeks later.
 - **Never migrate in the build command.** The database may not be reachable
   during the build. That is what the `PRE_DEPLOY` job is for.
 - **Gunicorn needs `--worker-tmp-dir /dev/shm`** on App Platform. It is in the

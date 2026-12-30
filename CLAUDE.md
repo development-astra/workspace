@@ -34,6 +34,10 @@
   take a whole pass, and reads its stop flag only between sessions.
 
 ## Writing tests
+- `docs/TESTS.md` maps section 14's 27 required cases to the module that
+  proves each one, and audits the five substantive MUSTs.
+  `tests/unit/test_required_cases.py` reads the spec and that table
+  together, so moving or renaming a test means updating the row.
 - Build people with `tests/factories.py`. Sign in with the `signed_in` fixture,
   which goes through the real login form.
 - `db_session` truncates every table, so tests do not leak into each other.

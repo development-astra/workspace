@@ -106,11 +106,11 @@ class Config:
         self.STORAGE_BACKEND = (
             overrides.get("STORAGE_BACKEND") or os.environ.get("STORAGE_BACKEND") or "local"
         )
-        self.SPACES_REGION = os.environ.get("SPACES_REGION", "")
-        self.SPACES_ENDPOINT = os.environ.get("SPACES_ENDPOINT", "")
-        self.SPACES_BUCKET = os.environ.get("SPACES_BUCKET", "")
-        self.SPACES_KEY = os.environ.get("SPACES_KEY", "")
-        self.SPACES_SECRET = os.environ.get("SPACES_SECRET", "")
+        # Overrides as well as the environment, like everything else here,
+        # so a test can build a production configuration without reaching
+        # for the process environment.
+        for name in REQUIRED_FOR_SPACES:
+            setattr(self, name, overrides.get(name) or os.environ.get(name, ""))
         self.LOCAL_STORAGE_DIR = overrides.get("LOCAL_STORAGE_DIR") or os.environ.get(
             "LOCAL_STORAGE_DIR", "var/uploads"
         )
@@ -187,6 +187,17 @@ class Config:
         if self.STORAGE_BACKEND not in ("local", "spaces"):
             raise ConfigError(
                 f"STORAGE_BACKEND must be 'local' or 'spaces', got {self.STORAGE_BACKEND!r}"
+            )
+
+        if self.is_production and self.STORAGE_BACKEND != "spaces":
+            # Section 11: App Platform erases the disk on every deployment,
+            # so local storage in production loses every file the next time
+            # anyone deploys. "local" is also the default, which means a
+            # missing variable would fail this way quietly.
+            raise ConfigError(
+                "STORAGE_BACKEND must be 'spaces' in production: App Platform "
+                "erases the disk on every deployment, so files kept on it are "
+                f"lost. Got {self.STORAGE_BACKEND!r}."
             )
 
         if self.OFF_SHIFT_LIMIT_HOURS <= 0:

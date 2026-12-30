@@ -42,6 +42,42 @@ class TestDatabaseUrlNormalisation:
         assert normalise_database_url("") == ""
 
 
+def production_env(monkeypatch) -> None:
+    """Everything a production start needs, so a test can take one away."""
+    monkeypatch.setenv("SECRET_KEY", "x" * 32)
+    monkeypatch.setenv("DATABASE_URL", LOCAL_DB)
+    monkeypatch.setenv("APP_BASE_URL", "https://example.test")
+    monkeypatch.setenv("STORAGE_BACKEND", "spaces")
+    monkeypatch.setenv("SPACES_REGION", "fra1")
+    monkeypatch.setenv("SPACES_ENDPOINT", "https://fra1.digitaloceanspaces.com")
+    monkeypatch.setenv("SPACES_BUCKET", "astra-tasks")
+    monkeypatch.setenv("SPACES_KEY", "key")
+    monkeypatch.setenv("SPACES_SECRET", "secret")
+
+
+class TestProductionKeepsFilesInSpaces:
+    """Section 11: App Platform erases the disk on every deployment, so
+    files MUST go to Spaces in production. "local" is the default, so a
+    missing variable would otherwise lose every upload at the next deploy
+    without anything saying so."""
+
+    def test_local_storage_in_production_refuses_to_start(self, monkeypatch):
+        production_env(monkeypatch)
+        monkeypatch.setenv("STORAGE_BACKEND", "local")
+        with pytest.raises(ConfigError) as exc:
+            Config({"APP_ENV": "production"})
+        assert "spaces" in str(exc.value)
+
+    def test_spaces_in_production_starts(self, monkeypatch):
+        production_env(monkeypatch)
+        assert Config({"APP_ENV": "production"}).STORAGE_BACKEND == "spaces"
+
+    def test_local_storage_is_fine_anywhere_else(self, monkeypatch):
+        monkeypatch.setenv("STORAGE_BACKEND", "local")
+        config = Config({"APP_ENV": "development", "DATABASE_URL": LOCAL_DB})
+        assert config.STORAGE_BACKEND == "local"
+
+
 class TestRequiredVariables:
     """Section 13: in production, refuse to start when one is missing."""
 
@@ -123,10 +159,7 @@ class TestOtherSettings:
             Config({"APP_ENV": "development", "DATABASE_URL": LOCAL_DB})
 
     def test_session_cookies_follow_section_12(self, monkeypatch):
-        monkeypatch.setenv("SECRET_KEY", "x" * 32)
-        monkeypatch.setenv("DATABASE_URL", LOCAL_DB)
-        monkeypatch.setenv("APP_BASE_URL", "https://example.test")
-        monkeypatch.setenv("STORAGE_BACKEND", "local")
+        production_env(monkeypatch)
         config = Config({"APP_ENV": "production"})
         assert config.SESSION_COOKIE_SECURE is True
         assert config.SESSION_COOKIE_HTTPONLY is True
