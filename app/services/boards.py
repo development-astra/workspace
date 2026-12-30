@@ -138,6 +138,20 @@ def column_of(status: str) -> str:
     return status
 
 
+def column_count_text(status: str, count: int) -> str:
+    """How a column says how much is in it (section 7.3).
+
+    Words rather than a bare number, because "3" beside a heading could be
+    anything. An empty column says nothing: its own empty state already
+    explains itself, and "0 open tasks" is noise on every new board.
+    """
+    if count <= 0:
+        return ""
+    if column_of(status) == TaskStatus.DONE.value:
+        return f"{count} completed"
+    return f"{count} open task" if count == 1 else f"{count} open tasks"
+
+
 #: Section 7.3: the segmented control, and the only values ``board_view``
 #: may hold. Board first, because it is what a new person starts on.
 VIEWS = (

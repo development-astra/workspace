@@ -19,10 +19,14 @@
             role="group" aria-label="How to show this board">
         {{ csrf_field() }}
         <input type="hidden" name="sort" value="{{ sort }}">
+        {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
         {% for name, label in views %}
           <button class="segmented__option{% if view == name %} is-current{% endif %}"
                   type="submit" name="view" value="{{ name }}"
-                  {% if view == name %}aria-current="true"{% endif %}>{{ label }}</button>
+                  {% if view == name %}aria-current="true"{% endif %}>
+            {{ icon(view_icons[name], size=16) }}
+            <span>{{ label }}</span>
+          </button>
         {% endfor %}
       </form>
 
@@ -139,11 +143,30 @@
       {# ---------------------------------------------------------------- #}
       <div class="columns">
         {% for status, label in columns %}
+          {% set count = by_column[status]|length %}
           <section class="column" aria-labelledby="column-{{ status }}">
             <h2 class="column__head" id="column-{{ status }}">
-              {{ label }}
-              <span class="badge">{{ by_column[status]|length }}</span>
+              {#
+                The dot repeats the column, so it is decorative: the name
+                beside it is what carries the meaning (section 8.6).
+              #}
+              <span class="column__dot column__dot--{{ status }}" aria-hidden="true"></span>
+              <span class="column__name">{{ label }}</span>
+              {% if count %}
+                <span class="column__count">{{ column_count_text(status, count) }}</span>
+              {% endif %}
             </h2>
+
+            {#
+              Section 3: only an admin creates a task, and section 4 starts
+              every task in To do, so this appears nowhere else.
+            #}
+            {% if current_user_is_admin and status == 'todo' %}
+              <a class="column__add" href="{{ url_for('boards.new_task', board=board.id) }}">
+                {{ icon('plus', size=16) }}
+                <span>Add task</span>
+              </a>
+            {% endif %}
 
             <div class="column__body" data-column="{{ status }}"
                  data-column-name="{{ label }}">

@@ -94,7 +94,10 @@
 
 .topbar__menu { display: none; }
 
-.topbar__search { position: relative; flex: 1; max-width: 420px; }
+/* min-width: 0 so the search is what gives way when the bar is tight. A
+   flex item will not shrink past its content otherwise, and on a phone it
+   was the profile menu that got pushed off the edge instead. */
+.topbar__search { position: relative; flex: 1; min-width: 0; max-width: 420px; }
 .topbar__search-icon {
   position: absolute;
   left: var(--space-3);
@@ -111,7 +114,19 @@
    with no JavaScript; with it, choosing submits and the button hides. */
 .topbar__boards,
 .topbar__sort { display: flex; align-items: center; gap: var(--space-2); }
+/* The sort control wears its icon, as the search field does. */
+.topbar__sort { position: relative; }
+.topbar__sort-icon {
+  position: absolute;
+  left: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
 .input--compact { min-height: 36px; padding: 0 var(--space-2); font-size: var(--text-small); }
+/* After .input--compact, so the room made for the icon is not taken back. */
+.topbar__sort-select { padding-left: calc(var(--space-2) * 2 + 16px); }
 .js .topbar__boards button,
 .js .topbar__sort button { display: none; }
 
@@ -144,6 +159,9 @@
 
 .theme-control {
   display: inline-flex;
+  /* Never squeezed by the search field beside it: at 375px the options
+     would otherwise shrink below their own icons. */
+  flex: none;
   padding: 2px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -152,6 +170,7 @@
 
 .theme-control__option {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
   min-height: 36px;
@@ -203,10 +222,28 @@
   .sidebar { display: none; }
 
   .topbar__menu { display: inline-flex; }
-  .topbar__search { max-width: none; }
+  .topbar__search { max-width: none; min-width: 80px; }
+
+  /* The button keeps its name for a screen reader and gives its width to
+     the search box, which is the only thing here that needs room. */
+  .topbar__new-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .topbar__actions .button--primary {
+    min-width: 44px;
+    padding: 0 var(--space-3);
+    justify-content: center;
+  }
   /* The labels would not fit; the icons stay, each with its own label. */
   .theme-control__label { display: none; }
-  .theme-control__option { padding: 0 var(--space-2); }
+  .theme-control__option { padding: 0 var(--space-1); }
 
   .frame__content { padding: var(--space-4) var(--space-4) calc(var(--bottombar-height) + var(--space-6)); }
 

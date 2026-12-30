@@ -108,8 +108,10 @@ def test_the_counts_follow_visibility(signed_in, world):
 def test_the_board_page_counts_follow_visibility(signed_in, world):
     client = signed_in(world["mine"])
     body = client.get(f"/boards/{world['board'].id}").get_data(as_text=True)
-    # The To do column holds exactly the one task this member can see.
-    assert ">1<" in body
+    # The To do column holds exactly the one task this member can see, and
+    # says so in words (section 7.3).
+    assert "1 open task" in body
+    assert "2 open tasks" not in body
 
 
 def test_a_board_with_nothing_of_theirs_is_not_listed(signed_in, db_session, world):

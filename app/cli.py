@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import sys
 import zoneinfo
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 
 import click
 from flask import Flask, current_app
@@ -230,6 +230,9 @@ def _seed_demo_board(admin, members: list) -> bool:
         actor=admin,
     )
 
+    labels = _demo_labels()
+    today = now.date()
+
     tasks_service.create_task(
         board_id=board.id,
         title="Reply to the overnight messages",
@@ -239,6 +242,8 @@ def _seed_demo_board(admin, members: list) -> bool:
         ),
         assignee_ids=[members[0].id, members[1].id],
         priority="high",
+        due_date=today + timedelta(days=1),
+        label_ids=[labels["Support"].id, labels["Urgent"].id],
         checklist=["Read what came in", "Reply to anything urgent", "Note what is left"],
         actor=admin,
         now=now,
@@ -247,6 +252,8 @@ def _seed_demo_board(admin, members: list) -> bool:
         board_id=board.id,
         title="Tidy the label list",
         assignee_ids=[members[0].id],
+        due_date=today + timedelta(days=9),
+        label_ids=[labels["Internal"].id],
         actor=admin,
         now=now,
     )
@@ -254,10 +261,36 @@ def _seed_demo_board(admin, members: list) -> bool:
         board_id=board.id,
         title="Check the delivery log",
         assignee_ids=[members[1].id],
+        priority="normal",
+        due_date=today + timedelta(days=4),
+        label_ids=[labels["Report"].id, labels["Internal"].id],
         actor=admin,
         now=now,
     )
     return True
+
+
+#: Enough of the eight colours (section 8.3) to show a card properly.
+DEMO_LABELS = (
+    ("Support", "blue"),
+    ("Urgent", "red"),
+    ("Internal", "slate"),
+    ("Report", "teal"),
+)
+
+
+def _demo_labels() -> dict:
+    """The demo labels, made once and reused if they are already there."""
+    from app.models import Label
+    from app.services import boards as boards_service
+
+    found = {}
+    for name, color in DEMO_LABELS:
+        label = db.session.scalar(db.select(Label).where(Label.name == name))
+        if label is None:
+            label = boards_service.create_label(name=name, color=color)
+        found[name] = label
+    return found
 
 
 @click.command("worker")

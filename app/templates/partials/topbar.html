@@ -45,7 +45,9 @@
         <input type="hidden" name="{{ name }}" value="{{ value }}">
       {% endfor %}
       <label class="visually-hidden" for="sort">Sort by</label>
-      <select id="sort" class="input input--compact" name="sort" data-auto-submit>
+      {{ icon('arrow-up-down', css_class='topbar__sort-icon', size=16) }}
+      <select id="sort" class="input input--compact topbar__sort-select"
+              name="sort" data-auto-submit>
         {% for name, label in sort_options %}
           <option value="{{ name }}" {% if name == current_sort %}selected{% endif %}>
             {{ label }}
@@ -65,7 +67,7 @@
          href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
                  else url_for('boards.new_task') }}">
         {{ icon('plus', size=18) }}
-        <span>New task</span>
+        <span class="topbar__new-label">New task</span>
       </a>
     {% endif %}
 

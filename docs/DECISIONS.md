@@ -912,3 +912,48 @@ demonstrate the handover without a quarter of an hour of clicking first.
 Everything goes through `boards.create_board` and `tasks.create_task`, so
 the demo data obeys the same rules as data made in the browser, and the
 command is still idempotent and still refuses to run in production.
+
+## After step 11 — the board's finish
+
+### D92. The reference layout, in Astra's palette
+
+The owner supplied a Trello mockup and asked for "exactly like that". Its
+bones were already what section 7.1 and 7.3 describe — a 232 px sidebar, a
+top bar with search and sort, a segmented view switcher, columns with
+counts, cards with chips and avatars — so the work was finish rather than
+structure: label chips and a due date on the card, the counts and the
+assignees on one footer row, a coloured dot and a worded count in the
+column heading, an "Add task" button, roomier cards and a filled active
+pill.
+
+The one real conflict was colour. The mockup leads with purple; section 8.2
+fixes the palette as navy with gold for attention, and the logo is navy and
+gold. Asked, the owner chose navy and gold, so nothing in section 8.2
+moved. Neither did the Trello name or mark: the app is Astra Tasks.
+
+### D93. Four columns, not the mockup's three
+
+The mockup shows Planned, Upcoming and Completed. Astra Tasks has four
+(assumption A3), and the extra one is Handover. Dropping it would hide the
+one thing the product exists for, so the count stayed at four. Nothing in
+section 4 changed.
+
+### D94. The column says how much is in it in words
+
+`boards.column_count_text` returns "3 open tasks", "1 open task" or
+"2 completed", and nothing at all when a column is empty: the empty state
+below already explains itself, and "0 open tasks" is noise on every new
+board. A bare number beside a heading could be anything.
+
+### D95. "Add task" belongs to one column only
+
+Section 3 says only an admin creates a task, and section 4 starts every
+task in To do. The mockup puts the button on every column; here it is on
+To do and nowhere else, because a task cannot be created straight into
+In progress, Handover or Done without going round the handover service.
+
+### D96. Four more Lucide icons
+
+`calendar`, `list`, `layout-grid` and `arrow-up-down`, fetched from
+lucide-static 1.96.0 and normalised to the house style like the rest. The
+project still ships only the icons it uses, and a test enforces that.

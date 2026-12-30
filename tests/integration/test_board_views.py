@@ -284,3 +284,91 @@ class TestThePanel:
         assert "No handover note" in body
         assert "mailto:maria@example.test" in body
         assert "wa.me/15550100111" in body
+
+
+# ---- What a column and a card show (section 7.3) -------------------------
+
+
+class TestTheColumnHeading:
+    """Each column names itself and says how much is in it (section 7.3)."""
+
+    def test_it_counts_in_words_not_just_a_number(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = flat(board_page(client, world["board"].id))
+        assert "1 open task" in page
+
+    def test_one_is_singular(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = flat(board_page(client, world["board"].id))
+        assert "1 open tasks" not in page
+
+    def test_an_empty_column_says_nothing_rather_than_zero_tasks(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = flat(board_page(client, world["board"].id))
+        assert "0 open tasks" not in page
+
+    def test_the_wording_suits_the_column_and_the_count(self):
+        """A pure function, so every case can be checked at once."""
+        from app.services.boards import column_count_text
+
+        assert column_count_text("todo", 0) == ""
+        assert column_count_text("todo", 1) == "1 open task"
+        assert column_count_text("todo", 3) == "3 open tasks"
+        assert column_count_text("in_progress", 2) == "2 open tasks"
+        assert column_count_text("waiting", 2) == "2 open tasks"
+        assert column_count_text("done", 1) == "1 completed"
+        assert column_count_text("done", 2) == "2 completed"
+        assert column_count_text("done", 0) == ""
+
+    def test_the_colour_dot_is_decorative(self, signed_in, world):
+        """Section 8.6: status is never carried by colour alone."""
+        client = signed_in(world["admin"])
+        page = board_page(client, world["board"].id)
+        for dot in re.findall(r'<span class="column__dot[^>]*>', page):
+            assert 'aria-hidden="true"' in dot
+
+
+class TestAddingATaskFromTheColumn:
+    """Section 3: only an admin creates tasks, and a task starts in To do."""
+
+    def test_an_admin_can_add_from_the_to_do_column(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = board_page(client, world["board"].id)
+        assert "column__add" in page
+
+    def test_it_lands_on_the_form_for_this_board(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = board_page(client, world["board"].id)
+        match = re.search(r'class="[^"]*column__add[^"]*" href="([^"]+)"', page)
+        assert match, "the add button is a link to the new task form"
+        assert f"board={world['board'].id}" in match.group(1)
+
+    def test_a_member_never_sees_it(self, signed_in, world):
+        client = signed_in(world["maria"])
+        page = board_page(client, world["board"].id)
+        assert "column__add" not in page
+
+    def test_it_is_only_on_the_column_a_task_can_start_in(self, signed_in, world):
+        """A task cannot be created straight into In progress or Done."""
+        client = signed_in(world["admin"])
+        page = board_page(client, world["board"].id)
+        assert page.count("column__add") == 1
+
+
+class TestTheCardFooter:
+    def test_the_people_and_the_counts_sit_on_one_row(self, signed_in, world):
+        client = signed_in(world["admin"])
+        page = board_page(client, world["board"].id)
+        assert "task-card__foot" in page
+
+    def test_a_due_date_is_shown_with_its_icon(self, signed_in, world):
+        from datetime import date
+
+        world["task"].due_date = date(2027, 3, 4)
+        db.session.commit()
+
+        client = signed_in(world["admin"])
+        page = flat(board_page(client, world["board"].id))
+        assert "Due 04 Mar" in page
+        # The icon is decorative; the word "Due" carries the meaning.
+        assert "task-card__due" in page

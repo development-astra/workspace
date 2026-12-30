@@ -57,39 +57,21 @@
     {% if task.due_date %}
       {% if task.status != 'done' and task.due_date < today %}
         {# Overdue uses the danger colour and the word, never colour alone. #}
-        <span class="task-card__due is-overdue">Overdue {{ task.due_date.strftime('%d %b') }}</span>
+        <span class="task-card__due is-overdue">
+          {{ icon('calendar', size=14) }}
+          <span>Overdue {{ task.due_date.strftime('%d %b') }}</span>
+        </span>
       {% else %}
-        <span class="task-card__due">Due {{ task.due_date.strftime('%d %b') }}</span>
+        <span class="task-card__due">
+          {{ icon('calendar', size=14) }}
+          <span>Due {{ task.due_date.strftime('%d %b') }}</span>
+        </span>
       {% endif %}
     {% endif %}
     {% if task.priority in ('high', 'urgent') %}
       <span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span>
     {% endif %}
   </p>
-
-  {% if numbers.checklist_total or numbers.files or numbers.comments %}
-    <p class="task-card__numbers text-small text-muted">
-      {% if numbers.checklist_total %}
-        <span>
-          {{ icon('square-check-big', size=14) }}
-          <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
-          <span class="visually-hidden">checklist items done</span>
-        </span>
-      {% endif %}
-      {% if numbers.files %}
-        <span>
-          {{ icon('paperclip', size=14) }}<span>{{ numbers.files }}</span>
-          <span class="visually-hidden">files</span>
-        </span>
-      {% endif %}
-      {% if numbers.comments %}
-        <span>
-          {{ icon('message-square', size=14) }}<span>{{ numbers.comments }}</span>
-          <span class="visually-hidden">comments</span>
-        </span>
-      {% endif %}
-    </p>
-  {% endif %}
 
   {% if view == 'grid' %}
     {# No column headings here, so the card carries its own. #}
@@ -124,12 +106,43 @@
     <p class="task-card__status"><span class="pill pill--accent">Ready for you</span></p>
   {% endif %}
 
-  <ul class="task-card__people" aria-label="Assignees">
-    {% for assignee in task.assignees %}
-      <li class="avatar" title="{{ assignee.user.name }}">
-        <span aria-hidden="true">{{ assignee.user.name[:1]|upper }}</span>
-        <span class="visually-hidden">{{ assignee.user.name }}</span>
-      </li>
-    {% endfor %}
-  </ul>
+  {#
+    The card's last line: who it belongs to on the left, what is attached
+    to it on the right, as one row so a card of any height ends the same
+    way.
+  #}
+  <div class="task-card__foot">
+    <ul class="task-card__people" aria-label="Assignees">
+      {% for assignee in task.assignees %}
+        <li class="avatar" title="{{ assignee.user.name }}">
+          <span aria-hidden="true">{{ assignee.user.name[:1]|upper }}</span>
+          <span class="visually-hidden">{{ assignee.user.name }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+
+    {% if numbers.checklist_total or numbers.files or numbers.comments %}
+      <p class="task-card__numbers text-small text-muted">
+        {% if numbers.checklist_total %}
+          <span>
+            {{ icon('square-check-big', size=14) }}
+            <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
+            <span class="visually-hidden">checklist items done</span>
+          </span>
+        {% endif %}
+        {% if numbers.files %}
+          <span>
+            {{ icon('paperclip', size=14) }}<span>{{ numbers.files }}</span>
+            <span class="visually-hidden">files</span>
+          </span>
+        {% endif %}
+        {% if numbers.comments %}
+          <span>
+            {{ icon('message-square', size=14) }}<span>{{ numbers.comments }}</span>
+            <span class="visually-hidden">comments</span>
+          </span>
+        {% endif %}
+      </p>
+    {% endif %}
+  </div>
 </article>

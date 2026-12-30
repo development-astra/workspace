@@ -90,7 +90,7 @@ a:hover { text-decoration-color: currentColor; }
 .button:hover:not(:disabled) { background: var(--surface-2); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.button--primary {
+.button--primary { white-space: nowrap;
   background: var(--primary);
   color: var(--on-primary);
   border-color: var(--primary);
@@ -326,34 +326,81 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   align-items: stretch;
 }
 
+/* A column is a surface of its own, so the cards inside it read as a stack
+   rather than as four loose piles on the page. */
 .column {
-  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: var(--space-3);
+  border-radius: var(--radius-panel);
+  padding: var(--space-4);
 }
 
 .column__head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   font-size: var(--text-card-title);
 }
 
+/* The dot repeats the column it sits in. It is decorative, and the name
+   beside it is what carries the meaning (section 8.6). */
+.column__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.column__dot--todo { background: var(--muted); }
+.column__dot--in_progress { background: var(--focus); }
+.column__dot--waiting { background: var(--accent); }
+.column__dot--done { background: var(--success); }
+
+.column__name { flex: 1 1 auto; }
+.column__count {
+  flex: none;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular, 400);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Adding a task starts it in To do, so this is the only column that offers
+   it (section 4). A dashed edge says it makes something new. */
+.column__add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  margin-bottom: var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.column__add:hover { color: var(--text); border-color: var(--muted); }
+
 /* Columns scroll separately on wide screens (section 7.3). */
-.column__body { display: grid; gap: var(--space-2); align-content: start; max-height: calc(100vh - 260px); overflow-y: auto; }
+.column__body { display: grid; gap: var(--space-3); align-content: start; max-height: calc(100vh - 300px); overflow-y: auto; }
 .column__empty { padding: var(--space-4) var(--space-2); text-align: center; }
 
 .task-card {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
+.task-card:hover { border-color: var(--muted); }
 /* A locked card is muted but keeps its edge, so it still reads as a card. */
 .task-card.is-locked { background: var(--surface-2); border-style: dashed; }
 .task-card__title { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
@@ -361,6 +408,7 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .task-card__title a:hover { text-decoration: underline; }
 .task-card__labels, .task-card__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .task-card__status { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-small); }
+.task-card__due { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .task-card__due.is-overdue { color: var(--danger); font-weight: var(--weight-semibold); }
 
 .pill--high { border-color: var(--muted); }
@@ -450,7 +498,12 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .segmented__option:hover { color: var(--text); }
 /* The chosen one is filled, and says so to a screen reader with
    aria-current, never by colour alone (section 8.6). */
-.segmented__option.is-current { background: var(--surface); color: var(--text); box-shadow: var(--shadow-soft); }
+.segmented__option { display: inline-flex; align-items: center; gap: var(--space-2); }
+.segmented__option.is-current {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.segmented__option.is-current:hover { color: var(--on-primary); }
 
 .card-grid {
   display: grid;
@@ -488,10 +541,21 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .task-card--ghost { opacity: 0.4; }
 
 .task-card__title { padding-right: var(--space-5); }
-.task-card__numbers { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.task-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.task-card__numbers { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
 .task-card__numbers > span { display: inline-flex; align-items: center; gap: 4px; }
 
-.task-card__people { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+/* The assignees overlap, so a shared task reads as a group at a glance.
+   Each avatar keeps a ring of the card behind it so they stay separate. */
+.task-card__people { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+.task-card__people .avatar { margin-right: -6px; box-shadow: 0 0 0 2px var(--surface); }
+.task-card__people .avatar:last-child { margin-right: 0; }
 .avatar {
   display: inline-grid;
   place-items: center;
@@ -810,6 +874,7 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
   .menu__item,
   .skip-link,
+  .column__add,
   [role="radio"],
   [role="tab"] {
     min-height: 44px;
