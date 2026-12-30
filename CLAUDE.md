@@ -64,19 +64,23 @@
   from the server afterwards. Every drag must also be a button in the panel.
 - Browser tests make their own board: board names are unique and nothing
   truncates between them, so name a board after the test's own people.
-- `docs/LAYOUT_PROMPT.md` is the authority on the frame and the board's
-  shape, above sections 7.1 and 7.3, which were rewritten to match it.
-  Behaviour, permissions and the handover rules are still the spec's.
-- The frame is a 248px sidebar and an 84px top bar; between 640 and 1099px
-  the sidebar is a 72px icon rail. The profile menu and the Day/Night/Auto
-  control are pinned at the sidebar's foot, not in the top bar.
+- `docs/BOARD_DESIGN.md` is the authority on the frame and the board's
+  shape. Behaviour, permissions and the handover rules are still the spec's.
+- The frame is a 56px top bar and a 36px strip of board tabs. There is no
+  sidebar: the menu (`partials/sidebar.html`) is a popover opened from the
+  top bar, or from More on a phone. Appearance and the profile menu are in
+  the top bar.
+- `partials/avatar.html` is the only way to draw a person. The tone comes
+  from their id, and `initials` has a twin in `text.js`.
 - The board screen is the one screen that fills the window instead of
   growing the page, so a column can be "as tall as its cards, up to the
   available height" and scroll its own list. It is scoped with
   `:has(.columns)`; leave every other screen scrolling the page.
-- Four 360px columns do not fit at 1440px. That is intended: the fourth is
-  reached by the board's horizontal scrollbar, and SortableJS scrolls the
-  board while a card is held near its edge.
+- Columns share the width and stop at 280px; below that the board scrolls
+  sideways. Colours behind words on the backdrop are tokens, and
+  `test_design_tokens.py` checks their contrast.
+- While a card is dragged the page holds two of it, the one in hand and the
+  slot. A browser test measures the handle before it presses the button.
 
 ## Checklists, files, comments and live updates
 - `tasks.touch(task)` whenever something beside the task changes: a comment,

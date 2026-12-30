@@ -25,7 +25,8 @@ ul, ol { padding: 0; list-style: none; }
 img, svg { display: block; max-width: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 
-h1 { font-size: var(--text-page-title); font-weight: var(--weight-bold); letter-spacing: -0.01em; }
+h1, h2, h3, h4 { font-family: var(--font-heading); }
+h1 { font-size: var(--text-page-title); font-weight: var(--weight-semibold); letter-spacing: -0.01em; }
 h2 { font-size: var(--text-section-title); font-weight: var(--weight-semibold); }
 h3 { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
 small, .text-small { font-size: var(--text-small); }
@@ -165,7 +166,7 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* Gold draws attention: unread counts, "Ready for you", the current worker
    (section 8.2). It always carries navy text, never white. */
 .badge--accent { background: var(--accent); color: var(--on-accent); }
-/* The unread count is a soft red pill (docs/LAYOUT_PROMPT.md). Its pair is
+/* The unread count is a soft red pill (docs/BOARD_DESIGN.md). Its pair is
    checked for contrast in tests/unit/test_design_tokens.py like the rest. */
 .badge--unread { background: var(--unread-bg); color: var(--unread-text); }
 
@@ -174,10 +175,10 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .label-chip {
   display: inline-flex;
   align-items: center;
-  padding: 1px var(--space-2);
-  border-radius: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
   font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -197,7 +198,7 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   /* The same 20px the board's cards and columns use, so a panel on any
-     screen is the same object (docs/LAYOUT_PROMPT.md). */
+     screen is the same object (docs/BOARD_DESIGN.md). */
   padding: var(--space-5);
 }
 
@@ -409,20 +410,17 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .board-card__counts dt { font-size: var(--text-small); color: var(--muted); }
 .board-card__counts dd { margin: 0; font-weight: var(--weight-semibold); }
 
-/* Columns keep their width rather than squeezing: the fourth runs past the
-   right edge at 1440px and is reached by scrolling sideways, as the
-   reference layout does (docs/LAYOUT_PROMPT.md). */
 /* Everywhere but the board, a screen reads in a column: a card with two
    lines in it was stretching the whole way across a wide monitor and
    turning into a band (D109). */
-.frame__content:not(:has(.columns)) > * { max-width: var(--page-measure); }
+.frame__content:not(.is-board) > * { max-width: var(--page-measure); }
 /* A single column of panels - a form, a list of notes - is narrower
    still, so a heading and its button are not a screen apart. */
-.frame__content:not(:has(.columns)) > .page-column { max-width: var(--panel-measure); }
+.frame__content:not(.is-board) > .page-column { max-width: var(--panel-measure); }
 
 /* The board is the one screen that fills the window instead of growing it:
    each column is as tall as its cards up to the height that is left, and
-   its card list scrolls inside itself (docs/LAYOUT_PROMPT.md). Scoped with
+   its card list scrolls inside itself (docs/BOARD_DESIGN.md). Scoped with
    :has so no other screen changes its layout. */
 .frame__content:has(.columns) { display: flex; flex-direction: column; }
 .frame__content:has(.columns) > * { flex: none; }
@@ -433,163 +431,154 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   min-height: 0;
 }
 
+/* Four columns share the width. Below their minimum the board scrolls
+   sideways; the page never does. */
 .columns {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: var(--column-width);
+  grid-auto-columns: minmax(var(--column-min), 1fr);
   /* A definite row, so a column's own max-height has something to measure
      against; align-items keeps each one only as tall as its cards. */
   grid-auto-rows: 100%;
-  gap: var(--space-6);
+  gap: var(--space-5);
   align-items: start;
   flex: 1;
   min-height: 0;
   overflow-x: auto;
-  padding-bottom: var(--space-3);
 }
 
+/* A column is its heading and its cards, straight on the backdrop. */
 .column {
   display: flex;
   flex-direction: column;
+  gap: 6px;
   min-width: 0;
-  /* Up to the height the content area has left; the header and the Add
-     Task button stay put and the list below them scrolls. */
   max-height: 100%;
-  padding: var(--space-5);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
 }
 
 .column__head {
   display: flex;
+  flex: none;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  min-height: 46px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-card);
+}
+.column__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   font-size: var(--text-card-title);
-  font-weight: var(--weight-semibold);
 }
-
-/* The dot repeats the column it sits in. It is decorative, and the name
-   beside it is what carries the meaning (section 8.6). */
-.column__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--muted);
-}
-.column__dot--todo { background: var(--dot-todo); }
-.column__dot--in_progress { background: var(--dot-in-progress); }
-.column__dot--waiting { background: var(--dot-waiting); }
-.column__dot--done { background: var(--dot-done); }
-
-.column__name { flex: 1 1 auto; }
 .column__count {
-  flex: none;
+  font-family: var(--font-sans);
   font-size: var(--text-small);
   font-weight: var(--weight-regular);
   color: var(--muted);
-  white-space: nowrap;
 }
 
 /* Adding a task starts it in To do, so this is the only column that offers
    it (section 4). */
 .column__add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 48px;
-  margin-bottom: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
 }
-.column__add:hover { color: var(--text); border-color: var(--muted); }
+.column__add:hover { background: var(--surface-2); }
 
-/* The header and Add Task stay put; only the cards scroll (LAYOUT_PROMPT). */
+/* The heading stays put; only the cards scroll. The empty strip under the
+   last card is still the column, so a card can be dropped there. */
 .column__body {
   display: grid;
-  gap: var(--space-3);
+  gap: 6px;
   align-content: start;
-  min-height: 0;
+  min-height: 160px;
   overflow-y: auto;
-  /* A slim rounded bar at the column's right edge, not a chrome-wide one. */
+  border-radius: var(--radius-card);
   scrollbar-width: thin;
-  scrollbar-color: var(--border) var(--surface-2);
+  scrollbar-color: var(--muted) transparent;
 }
 
 /* Firefox has the two properties above; this is the same bar for the rest. */
 .column__body::-webkit-scrollbar,
 .columns::-webkit-scrollbar { width: 8px; height: 8px; }
-.column__body::-webkit-scrollbar-track {
-  background: var(--surface-2);
-  border-radius: 999px;
+.columns { scrollbar-width: thin; scrollbar-color: var(--surface) var(--slot); }
+.columns::-webkit-scrollbar-track { background: var(--slot); border-radius: 999px; }
+.column__body::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 999px; }
+.columns::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 999px; }
+.column__empty {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius-card);
+  text-align: center;
 }
-/* The board's own bar stays visible: it is how the fourth column is
-   reached, so it has to look like something to drag. */
-.columns::-webkit-scrollbar-track {
-  background: var(--surface-2);
-  border-radius: 999px;
-}
-.columns { scrollbar-color: var(--border) var(--surface-2); }
-.column__body::-webkit-scrollbar-thumb,
-.columns::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
-}
-.column__body::-webkit-scrollbar-thumb:hover,
-.columns::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-.column__empty { padding: var(--space-4) var(--space-2); text-align: center; }
 
 .task-card {
   display: grid;
-  gap: 14px;
   /* The grid gap is the only spacing; paragraphs bring none of their own. */
-  padding: var(--space-5);
+  gap: 10px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-edge);
   border-radius: var(--radius-card);
-  transition: border-color 150ms ease;
+  transition: border-color var(--motion-fast) var(--ease);
 }
 .task-card:hover { border-color: var(--muted); }
-/* Section 8.4: 15px semibold, at most two lines, then an ellipsis. */
+/* Section 8.4: at most two lines, then an ellipsis. */
 .task-card__title {
-  line-height: 1.35;
+  font-size: var(--text-card-title);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* A locked card is muted but keeps its edge, so it still reads as a card. */
-.task-card.is-locked { background: var(--surface-2); border-style: dashed; }
-.task-card__title { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
+/* A locked card is muted, and still reads as a card. */
+.task-card.is-locked { background: var(--surface-locked); }
 .task-card__labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-/* The date on the left, the checklist on the right, as one line. */
-.task-card__meta {
+
+/* Date, files, checklist, comments: one row from the left. */
+.task-card__numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-3);
+  min-height: 24px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.task-card__numbers > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.task-card__due.is-overdue { color: var(--danger); font-weight: var(--weight-medium); }
+/* On a card the two that ask to be noticed are filled: late, and finished.
+   Both say so in words or figures as well. */
+.task-card__numbers > .is-overdue,
+.task-card__numbers > .is-complete {
+  padding: 2px 10px 2px var(--space-2);
+  border-radius: 999px;
+  font-weight: var(--weight-medium);
+}
+.task-card__numbers > .is-overdue { background: var(--label-red-bg); color: var(--label-red-text); }
+.task-card__numbers > .is-complete { background: var(--label-green-bg); color: var(--label-green-text); }
+
+.task-card__status {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0;
-}
-/* margin-left: auto, so the checklist keeps to the right whether or not
-   there is a date on the left. */
-.task-card__checklist {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin-left: auto;
-  white-space: nowrap;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
 }
-.task-card__status { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-small); }
-.task-card__due { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
-.task-card__due.is-overdue { color: var(--danger); font-weight: var(--weight-semibold); }
+.task-card__status svg { flex: none; }
+/* In a sentence of facts it follows on, rather than sitting apart. */
+.task-line .task-card__status { margin-left: 0; }
 
 .pill--high { border-color: var(--muted); }
 .pill--urgent { background: var(--danger); color: var(--surface); border-color: var(--danger); }
@@ -699,56 +688,35 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 
 .page-head__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
-/* The segmented control. Three submit buttons, so the choice is saved for
-   this person whether or not any JavaScript ran (section 7.3). */
-.segmented {
-  display: inline-flex;
-  padding: 2px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-}
-.segmented__option {
-  min-height: 36px;
-  padding: var(--space-1) var(--space-4);
-  border: 0;
-  border-radius: calc(var(--radius-control) - 2px);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-.segmented__option:hover { color: var(--text); }
-/* The chosen one is filled, and says so to a screen reader with
-   aria-current, never by colour alone (section 8.6). */
-.segmented__option { display: inline-flex; align-items: center; gap: var(--space-2); }
-.segmented__option.is-current {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.segmented__option.is-current:hover { color: var(--on-primary); }
-
-/* The view switch, on its own row below the board's name. The reference
-   holds it in a white container, not the tinted one the control uses
-   elsewhere (docs/reference/board-layout.png). */
+/* The board's toolbar, on the backdrop: name, tools, people. The outer two
+   are equal, so the tools sit in the middle. */
 .board-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-6);
+  gap: var(--space-2) var(--space-4);
+  min-height: 60px;
+  color: var(--on-backdrop);
 }
-.board-views { align-self: start; background: var(--surface); }
-.board-views .segmented__option { min-height: 46px; }
+.board-head__name { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.board-head h1 {
+  overflow: hidden;
+  font-size: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-head .menu__panel { color: var(--text); }
+.board-head__tools,
+.board-views { display: flex; align-items: center; gap: 10px; }
+.board-head__people { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.board-head__people .avatar { width: 34px; height: 34px; font-size: var(--text-small); }
+.is-board > .notice { margin-bottom: var(--space-3); background: var(--surface); }
 
 .card-grid {
   display: grid;
   gap: var(--space-4);
   /* The same card component, in columns of at least 320px
-     (docs/LAYOUT_PROMPT.md). */
+     (docs/BOARD_DESIGN.md). */
   grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   align-items: start;
 }
@@ -779,7 +747,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .task-card__top .task-card__labels { flex: 1 1 auto; min-width: 0; margin: 0; }
 .task-card__more { flex: none; margin-left: auto; }
-.task-card__more > summary { width: 24px; min-width: 24px; min-height: 24px; padding: 0; }
+.task-card__more > summary { width: 28px; min-width: 28px; height: 24px; min-height: 24px; padding: 0; }
 .label-chip--more { background: var(--surface-2); color: var(--muted); }
 
 /* The drag handle shares the corner with the menu, and shows itself when
@@ -803,36 +771,58 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .task-card:hover .task-card__grip { opacity: 1; }
 /* Nothing to drag: a locked card stays put (section 7.3). */
 .task-card.is-locked .task-card__grip { display: none; }
-.task-card--ghost { opacity: 0.4; }
+/* Where the card would land: an empty dashed slot of its own size. */
+.task-card--ghost {
+  background: var(--slot);
+  border: 1.5px dashed var(--slot-edge);
+}
+.task-card--ghost > * { visibility: hidden; }
+/* The card in hand, following the pointer. */
+.task-card--dragging {
+  background: var(--surface);
+  opacity: 1 !important; /* SortableJS writes 0.8 on the element itself. */
+  box-shadow: 0 18px 40px rgb(0 3 38 / 34%);
+  cursor: grabbing;
+}
+.task-card--dragging .task-card__grip { opacity: 1; }
 
 .task-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
+  gap: var(--space-2);
 }
-.task-card__numbers { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
-.task-card__numbers > span { display: inline-flex; align-items: center; gap: 4px; }
 
-/* The assignees overlap, so a shared task reads as a group at a glance.
-   Each avatar keeps a ring of the card behind it so they stay separate. */
-.task-card__people { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
-.task-card__people .avatar { margin-right: -6px; box-shadow: 0 0 0 2px var(--surface); }
-.task-card__people .avatar:last-child { margin-right: 0; }
-.avatar--more { background: var(--surface-2); color: var(--muted); font-size: 11px; }
+/* People who share something overlap, so they read as a group at a glance.
+   Each keeps a ring of its own so they stay separate. */
+.avatar-stack { display: flex; }
+.avatar-stack > li { display: grid; }
+.avatar-stack > li + li { margin-left: -3px; }
+.avatar-stack .avatar { box-shadow: 0 0 0 2px var(--surface); }
+.is-locked .avatar-stack .avatar { box-shadow: 0 0 0 2px var(--surface-locked); }
+.board-head .avatar-stack .avatar { box-shadow: 0 0 0 2px var(--tool); }
+
 .avatar {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  flex: none;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: var(--text-small);
+  background: var(--avatar-5);
+  color: #FFFFFF;
+  font-size: 10px;
   font-weight: var(--weight-semibold);
+  line-height: 1;
 }
+.avatar--tone-0 { background: var(--avatar-0); }
+.avatar--tone-1 { background: var(--avatar-1); }
+.avatar--tone-2 { background: var(--avatar-2); }
+.avatar--tone-3 { background: var(--avatar-3); }
+.avatar--tone-4 { background: var(--avatar-4); }
+.avatar--tone-5 { background: var(--avatar-5); }
+.avatar--more { background: var(--surface-2); color: var(--muted); }
+.board-head .avatar--more { background: var(--tool); color: var(--on-backdrop); }
 
 /* ---- The task panel (section 7.4) -------------------------------------- */
 
@@ -1323,7 +1313,6 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   /* A link in a menu, a list or a table cell is a target as much as a
      button is: it is the one thing in its row worth pressing. */
   .menu a,
-  .segmented a,
   .board-list h2 a,
   .notice-row__task a,
   .table td a,
@@ -1362,13 +1351,32 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 /* ---- Inside a card, the grid gap is the only spacing ------------------ */
 
 .task-card > *,
-.task-card__meta,
-.task-card__numbers,
-.task-card__status { margin: 0; }
+.task-card__numbers { margin: 0; }
 
-/* ---- The board on a phone (docs/LAYOUT_PROMPT.md) --------------------- */
+/* ---- The board on a narrow window (docs/BOARD_DESIGN.md) --------------- */
+
+@media (max-width: 1099px) {
+  /* The strip runs to the window's edge, so a cut-off column reads as
+     "swipe for more" rather than as a mistake. */
+  .columns {
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
+    scroll-padding-inline: var(--space-4);
+  }
+}
+
+@media (max-width: 899px) {
+  /* The tools move under the name rather than squeezing it. */
+  .board-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--space-3);
+  }
+  .board-head__tools { grid-row: 2; grid-column: 1 / -1; }
+}
 
 @media (max-width: 640px) {
+  /* The name comes first: who is on the board is on its cards too. */
+  .board-head .avatar-stack { display: none; }
   /* One column at a time, about 88% of the screen, swiped sideways. The
      page itself never scrolls: only this strip does. */
   .columns {
@@ -1377,7 +1385,7 @@ h1.task-detail__title { font-size: var(--text-page-title); }
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
   }
-  .column { scroll-snap-align: start; padding: var(--space-4); }
+  .column { scroll-snap-align: start; }
   /* On a phone the whole column is read by scrolling the page, so the card
      list does not get a scrollbar of its own inside a short window. */
   .column { max-height: none; }

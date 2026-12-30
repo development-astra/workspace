@@ -1,0 +1,99 @@
+# The frame and the board
+
+The authority on how the frame and the board look: position, size, order and
+shape. The owner chose this design on 30 December 2026. It replaces the
+sidebar layout that `docs/LAYOUT_PROMPT.md` used to describe.
+
+`docs/reference/board-design-day.png` and `board-design-night.png` are the
+design. Behaviour, permissions and the handover rules are still
+`docs/BUILD_SPEC.md`'s, always.
+
+## The frame
+
+| Part | Size |
+|---|---|
+| Top bar | 56 px, full width, on `--surface` |
+| Board tabs | 36 px, full width, on the navy strip |
+| Board toolbar | 60 px, on the backdrop |
+| Padding | 24 px left and right; 16 px under 1100 px |
+
+There is no sidebar, so a board has the whole window.
+
+**Top bar, left to right:** a round menu button, the logo, then in the middle
+"Astra Results Marketing" and the board picker, then search, appearance,
+Create, notifications with the unread count, and the person's menu.
+
+- **Menu** opens over the page from the left: Dashboard, Notifications,
+  Handovers, Tasks, a divider, Settings (User settings, and People for
+  admins) and Help. It is a native popover, so Escape and a click elsewhere
+  close it and focus goes back to the button.
+- **Search** is a round icon that opens into a field when it has focus.
+  Ctrl F, or ⌘ F on a Mac, focuses it.
+- **Appearance** holds Day, Night and Auto.
+- **Create** is for admins. Members never see it.
+
+**Board tabs:** one per board the person can open, sharing the width up to
+350 px each and scrolling sideways when there are more than fit. The current
+one is filled like the top bar; at night it also carries a gold underline.
+Admins get a round plus at the end for a new board.
+
+## The board
+
+**Backdrop:** soft gradients in navy, blue and gold, from tokens, with no
+picture to download. Boards only: every other screen keeps the plain `--bg`,
+because it holds text to read.
+
+**Toolbar:** the board's name and, when there is a description, an info button
+that shows it. In the middle, round buttons for Kanban, List and Grid, then
+sort and Handovers. At the right, the board's options (admins), the people on
+the board, and a button to add a person (admins).
+
+**Columns:** To do, In progress, Handover, Done. They share the width with 20
+px between them and are never narrower than 280 px; below that the board
+scrolls sideways and the page never does. The heading is a white bar of its
+own with the name, the count, and in To do a round plus for admins. Cards sit
+straight on the backdrop, 6 px apart. A long column scrolls its own cards.
+
+**Card:** 16 px at the sides, 12 px corners.
+
+1. Up to three labels as pills and then "+N", the drag handle when the card
+   is under the pointer, and a three-dot menu.
+2. The title, in Archivo, two lines at most.
+3. One row of facts: due date, files, checklist, comments. What does not
+   exist is left out. An overdue date is a red pill that says "Overdue"; a
+   finished checklist is a green one. The year is shown when the date is more
+   than about six months away.
+4. Up to three people and then "+N" at the left, and the status at the right:
+   "Maria Santos is working on this", "Ready for you", "Reserved for Daniel
+   Kim" or "Paused, no other assignee".
+
+A locked card uses `--surface-locked` and cannot be dragged.
+
+**Dragging:** the card itself follows the pointer with a shadow, over a dashed
+slot of its own size where it would land.
+
+**People** are a circle with their initials. The colour is chosen by the
+person's id from six tones, so somebody has the same one everywhere. It is
+decoration: the name is always there for a screen reader.
+
+## Type
+
+Archivo semibold for headings, board names, column names and card titles.
+Poppins for everything else.
+
+## Smaller screens
+
+- **Under 1100 px:** the board picker gives way, since the tabs already name
+  every board.
+- **Under 900 px:** the round tools move to a line under the board's name.
+- **Under 640 px:** the bottom bar takes the menu and the notifications, Create
+  becomes a plus, and the board shows one column at a time at 88% of the
+  width, swiped sideways.
+- **A fingertip** gets 44 px on every control (`pointer: coarse`).
+
+## Left out of the picture on purpose
+
+- **Pictures on cards.** Files are private, checked and signed for five
+  minutes (section 11), and the content policy allows images from this app
+  only. Covers would need thumbnails of their own.
+- **The star** beside the board's name: there are no favourite boards.

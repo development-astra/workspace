@@ -7,25 +7,83 @@
 /* ---- Type (8.4) ------------------------------------------------------- */
 
 @font-face {
-  font-family: 'Manrope';
+  font-family: 'Archivo';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 600;
   font-display: swap;
-  src: url('../fonts/manrope-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url('../fonts/archivo-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
 }
 
 @font-face {
-  font-family: 'Manrope';
+  font-family: 'Archivo';
   font-style: normal;
-  font-weight: 400 800;
+  font-weight: 600;
   font-display: swap;
-  src: url('../fonts/manrope-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
-    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url('../fonts/archivo-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BB, U+02BD-02C5, U+02C7-02D9,
+    U+02DB, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-ext-400.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BB, U+02BD-02C5, U+02C7-02D9,
+    U+02DB, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-ext-500.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BB, U+02BD-02C5, U+02C7-02D9,
+    U+02DB, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC,
+    U+2000-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/poppins-latin-ext-600.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-02BB, U+02BD-02C5, U+02C7-02D9,
+    U+02DB, U+02DD-02FF, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2113;
 }
 
 /* ---- Day (8.2) -------------------------------------------------------- */
@@ -37,11 +95,28 @@
   --accent: #FFC627;    --on-accent: #000326;
   --focus: #2F4BD8;     --danger: #B42318;    --success: #176B45;
 
-  /* Column dots and the unread pill (docs/LAYOUT_PROMPT.md). Each is a
+  /* Column dots and the unread pill (docs/BOARD_DESIGN.md). Each is a
      marker beside its own words, never the only thing saying what it is. */
   --dot-todo: #C2620B;  --dot-in-progress: #2F4BD8;
   --dot-waiting: #B08400; --dot-done: #176B45;
   --unread-bg: #F6CECA;   --unread-text: #912219;
+
+  /* Behind a board, and the strip of tabs above it. The words on both are
+     --on-backdrop, so every colour they can sit on is a token here and is
+     checked with the rest. */
+  --backdrop-deep: #12295F; --backdrop-top: #35579A;
+  --backdrop-mid: #7FA3D6;  --backdrop-low: #D9DCE6;
+  --glow-gold: rgb(255 198 39 / 55%);
+  --tabs-from: #0B1A44;     --tabs-to: #2C4377;
+  --on-backdrop: #FFFFFF;   --tool: #1C3468;
+  --slot: rgb(255 255 255 / 18%); --slot-edge: rgb(255 255 255 / 80%);
+
+  /* Cards sit on the backdrop with no edge by day; at night they need one. */
+  --card-edge: transparent; --surface-locked: #F1F2F6;
+
+  /* One tone per person, always under white initials. */
+  --avatar-0: #2F5D8C; --avatar-1: #8A4B2A; --avatar-2: #6B3F86;
+  --avatar-3: #2B6B57; --avatar-4: #9A3A52; --avatar-5: #4A5180;
 
   /* Labels (8.3). Each pair is at least 4.5:1; tests/unit/test_design_tokens.py
      checks every one of them. */
@@ -55,17 +130,17 @@
   --label-plum-bg: #EEDEEF;    --label-plum-text: #672970;
 
   /* Type scale (8.4) */
-  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-sans: 'Poppins', system-ui, sans-serif;
+  --font-heading: 'Archivo', system-ui, sans-serif;
   --text-page-title: 1.5rem;     /* 24px */
   --text-section-title: 1.125rem;/* 18px */
-  --text-card-title: 0.9375rem;  /* 15px */
+  --text-card-title: 1rem;       /* 16px */
   --text-body: 0.9375rem;        /* 15px */
   --text-small: 0.8125rem;       /* 13px, the smallest allowed */
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
-  --weight-bold: 700;
 
   /* Spacing: multiples of 4px (8.4) */
   --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
@@ -85,16 +160,15 @@
   --motion-base: 200ms;
   --ease: cubic-bezier(0.2, 0, 0.2, 1);
 
-  /* Frame (7.1) */
-  /* Frame sizes come from docs/LAYOUT_PROMPT.md, which replaces section
-     7.1's measurements. */
-  --sidebar-width: 248px;
-  --sidebar-collapsed-width: 72px;
-  --topbar-height: 84px;
-  --column-width: 360px;
+  /* Frame (7.1): sizes come from docs/BOARD_DESIGN.md. */
+  --menu-width: 280px;
+  --topbar-height: 56px;
+  --tabs-height: 36px;
+  /* Columns share the window, and never get narrower than this. */
+  --column-min: 280px;
   /* How wide a screen reads. The board is the only one that uses the whole
      window; everywhere else a panel is a card, not a band across the
-     monitor (docs/LAYOUT_PROMPT.md, D109). */
+     monitor (D109). */
   --page-measure: 1120px;
   --panel-measure: 720px;
   --bottombar-height: 60px;
@@ -118,6 +192,15 @@
   --dot-todo: #F2A25C;  --dot-in-progress: #9DB0FF;
   --dot-waiting: #FFC627; --dot-done: #7BD6A6;
   --unread-bg: #51211D;   --unread-text: #FFD9D4;
+
+  --backdrop-deep: #17276A; --backdrop-top: #14204F;
+  --backdrop-mid: #121A48;  --backdrop-low: #0A0F2C;
+  --glow-gold: rgb(255 198 39 / 22%);
+  --tabs-from: #060C2E;     --tabs-to: #0A0F2C;
+  --on-backdrop: #FFFFFF;   --tool: #060A24;
+  --slot: rgb(255 255 255 / 5%); --slot-edge: rgb(255 255 255 / 40%);
+
+  --card-edge: #2B3154;     --surface-locked: #171C3A;
 
   --label-slate-bg: #262B40;   --label-slate-text: #C4C9DB;
   --label-blue-bg: #1A2A4D;    --label-blue-text: #A3C2F6;

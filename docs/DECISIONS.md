@@ -76,6 +76,8 @@ same treatment.
 
 ### D8. The logo files are placeholders
 
+*Replaced by D121.*
+
 Section 8.1 expects `astra-logo-night.png` and `astra-logo-day.png`, supplied
 by the owner (section 19 step 2). They had not arrived, and the owner asked for
 a placeholder so the build could continue.
@@ -94,6 +96,8 @@ The real artwork is still needed before version 1 is complete: test 26 asks for
 star.
 
 ### D9. Manrope ships as Latin and Latin Extended only
+
+*Replaced by D117.*
 
 Section 8.4 asks for Manrope self-hosted as WOFF2 with its license. The
 variable font (weights 400 to 800) is included for the Latin and Latin
@@ -1221,3 +1225,57 @@ the priority column, and the count of results sat at the far side of a
   every cell carries `data-label` and shows it. Without that a card read
   "Shift Desk / Normal / 03 Jan 2027 / —" and named none of it. The
   first cell stays the row's title, full width, with a rule under it.
+
+## The board design of 30 December 2026
+
+The owner chose a new design for the frame and the board. It is written down in
+`docs/BOARD_DESIGN.md`, which replaces `docs/LAYOUT_PROMPT.md`, and it
+overrides D97 to D102 wherever they describe the sidebar, the 84 px top bar,
+the segmented control, 360 px columns or two rows of card details.
+
+### D115. The menu opens over the page
+
+The design has no sidebar. Every section it held is behind the round button in
+the top bar, and behind More on a phone. It is a native popover: opening,
+Escape, a click elsewhere and giving the focus back are the browser's, so there
+is no script to get wrong and it works without JavaScript.
+
+Day, Night and Auto, and the profile, moved to the top bar with it.
+
+### D116. Tabs come from what a person can already open
+
+The strip lists `picker_boards`, the same list the board picker uses, so a
+member sees tabs for the boards they have a task on and no others. The people
+on the toolbar are worked out from the tasks the reader was given
+(`boards.people_on`), so a member learns of nobody they do not share a task
+with.
+
+### D117. Archivo and Poppins replace Manrope
+
+Chosen by the owner. This replaces D9. Latin and Latin Extended only, as
+before, and both licences ship beside the files.
+
+### D118. One row of facts on a card, and shorter dates
+
+The due date, files, checklist and comments fit one row, so the calendar's "Due
+Date" and the year are drawn only when they are needed. A screen reader still
+hears "Due Date 24 Jan 2027" in full.
+
+### D119. What the design shows and the app does not
+
+No cover pictures: files are private and served through a signed link, and the
+content policy allows images from this app only, so covers need thumbnails of
+their own. No star: there are no favourite boards. The board's plus-person
+button opens Add a person, because people join a board by being given a task.
+
+### D120. The page draws the card in hand
+
+SortableJS now uses its own copy of the card rather than the browser's drag
+image, so the card keeps its shape and shadow over the dashed slot. It checks
+what is under the pointer every 50 ms, which the browser tests allow for.
+
+### D121. The logo is the owner's artwork
+
+The placeholders from D8 are gone, with the script that drew them. The logos
+are the supplied files, unchanged, and the favicon is the star cropped from the
+day version, as section 8.1 asks.

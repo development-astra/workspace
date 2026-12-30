@@ -1,75 +1,94 @@
-/* The application frame — docs/LAYOUT_PROMPT.md, which replaces section
- * 7.1's measurements.
+/* The application frame — docs/BOARD_DESIGN.md, which section 7.1 was
+ * rewritten to match.
  *
- * Sidebar 248px, top bar 84px, both on --surface and separated from the
- * page by a hairline. Between 640 and 1099px the sidebar collapses to a
- * 72px icon rail; under 640px a bottom bar takes over.
+ * A 56px top bar and a 36px strip of board tabs, then the page. The main
+ * menu opens over the page from the top bar. Under 640px a bottom bar
+ * carries the menu's four main items and More.
  */
 
-.frame {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+.frame { min-height: 100vh; min-height: 100dvh; }
 
 .frame__main {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: inherit;
 }
 
 /* The board screen fills the window rather than growing the page: the
    columns then have a height to be "up to", and each scrolls its own card
-   list (docs/LAYOUT_PROMPT.md). Scoped with :has, so every other screen
-   still scrolls the page as before. Undone on phones below, where one
-   column at a time is read by scrolling. */
+   list. Scoped with :has, so every other screen still scrolls the page as
+   before. Undone on phones below, where one column at a time is read by
+   scrolling. */
 .frame:has(.columns) {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
 }
-.frame:has(.columns) .sidebar { overflow-y: auto; }
-.frame:has(.columns) .frame__main { min-height: 0; }
+.frame:has(.columns) .frame__main { height: 100%; min-height: 0; }
 .frame:has(.columns) .frame__content { min-height: 0; overflow: auto; }
 
-/* The page behind the columns is --bg, so a column reads as a rounded
-   --surface panel sitting on a tinted page. */
+/* The top bar and the tabs stay put together while a page scrolls. */
+.frame__head { position: sticky; top: 0; z-index: 10; flex: none; }
+
+/* A page reads in the middle of a wide window: the padding grows, so
+   everything on it keeps one left edge. */
 .frame__content {
   flex: 1;
   min-width: 0;
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-6) max(var(--space-6), calc((100% - var(--page-measure)) / 2));
   background: var(--bg);
 }
 .frame__content:focus { outline: none; }
 
-/* ---- Sidebar ---------------------------------------------------------- */
+/* A board uses the whole window, over the backdrop. Four soft gradients
+   rather than a picture: nothing to download, and it changes with the
+   theme. The deep corner is under the board's name. */
+.frame__content.is-board {
+  padding: 0 var(--space-6) var(--space-4);
+  background:
+    radial-gradient(70% 90% at 82% 108%, var(--glow-gold), transparent),
+    radial-gradient(60% 75% at 0% 0%, var(--backdrop-deep), transparent),
+    linear-gradient(170deg, var(--backdrop-top) 0%, var(--backdrop-top) 12%,
+      var(--backdrop-mid) 58%, var(--backdrop-low) 100%);
+}
 
+/* ---- The main menu ---------------------------------------------------- */
+
+/* A popover, so `display` is only ever set while it is open: setting it on
+   the class would show a closed menu. */
 .sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-4);
-  background: var(--surface);
-  border-right: 1px solid var(--border);
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(var(--menu-width), 88vw);
   height: 100vh;
   height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
   overflow-y: auto;
 }
+.sidebar:popover-open { display: flex; flex-direction: column; gap: var(--space-2); }
+.sidebar::backdrop { background: rgb(0 3 38 / 40%); }
 
-/* The logo occupies the same 84px band as the top bar beside it, so the
-   two line up across the fold. */
-.sidebar__brand {
+.sidebar__head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: var(--topbar-height);
-  text-decoration: none;
+  padding-left: var(--space-3);
 }
-/* Section 8.1: no wider than 107px until larger artwork replaces the PNGs. */
-.sidebar__brand img { width: 107px; height: auto; }
+.sidebar__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-semibold);
+}
 
 .sidebar__nav { flex: 1; }
 .sidebar__list { display: grid; gap: var(--space-1); }
@@ -100,7 +119,7 @@
 
 .sidebar__label { flex: 1; min-width: 0; }
 
-/* A 1px line with 16px of air above and below (LAYOUT_PROMPT). */
+/* A 1px line with 16px of air above and below (D97). */
 .sidebar__divider {
   height: 1px;
   margin: var(--space-4) var(--space-1);
@@ -128,141 +147,122 @@
 }
 .sidebar__item--child { min-height: 36px; font-size: var(--text-small); }
 
-/* ---- The person, pinned at the foot ----------------------------------- */
-
-.sidebar__foot {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-
-.sidebar__person {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch-target);
-  padding: var(--space-1) var(--space-2);
-  border-radius: 10px;
-  color: var(--text);
-  cursor: pointer;
-}
-.sidebar__person:hover { background: var(--surface-2); }
-.sidebar__person-name {
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The foot is at the bottom of the screen, so its menu opens upwards. */
-.menu--up .menu__panel { top: auto; bottom: calc(100% + var(--space-2)); right: auto; left: 0; }
-
 /* ---- Top bar ---------------------------------------------------------- */
 
+/* Three parts, the outer two equal, so the workspace sits in the middle of
+   the window whatever is on either side of it. */
 .topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-height: var(--topbar-height);
-  padding: var(--space-2) var(--space-8);
+  padding: 0 var(--space-6);
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 10;
 }
+.topbar__side { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.topbar__side--end { grid-column: 3; justify-content: flex-end; gap: var(--space-2); }
 
-.topbar__menu { display: none; }
+.topbar .icon-button { width: 36px; height: 36px; border-radius: 999px; color: var(--text); }
+.topbar .topbar__menu { border-color: var(--border); }
 
-.topbar__spacer { flex: 1; min-width: var(--space-2); }
+/* Section 8.1: no wider than 107px until larger artwork replaces the PNGs. */
+.topbar__brand img { width: 98px; height: auto; }
 
-/* ---- Search: a fully rounded field with the shortcut at its right ----- */
+/* ---- The workspace and its boards ------------------------------------ */
 
-.topbar__search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 360px;
+/* The picker is a form, so it carries a button for people with no
+   JavaScript; with it, choosing submits and the button hides. */
+.topbar__boards { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.js .topbar__boards button,
+.js .round-select > button { display: none; }
+
+.topbar__workspace {
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+/* A native select in the bar's own clothes: the words, then a chevron. */
+.topbar__picker {
+  appearance: none;
+  /* As wide as the chosen name, not the longest one in the list. */
+  field-sizing: content;
   min-width: 0;
-}
-.topbar__search-icon {
-  position: absolute;
-  left: var(--space-4);
+  max-width: 200px;
+  min-height: 36px;
+  padding: 0 calc(var(--space-2) + 18px) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23565B73' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right var(--space-2) center;
   color: var(--muted);
-  pointer-events: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
+.topbar__picker:hover { background-color: var(--surface-2); }
+.topbar__picker option { background: var(--surface); color: var(--text); }
+[data-theme="dark"] .topbar__picker {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A9AEC6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ---- Search: a round icon that opens into a field --------------------- */
+
+.topbar__search { position: relative; display: flex; align-items: center; }
+.topbar__search-icon { position: absolute; left: var(--space-2); pointer-events: none; }
 .topbar__search-input {
-  width: 100%;
-  min-height: 44px;
-  padding-left: calc(var(--space-4) + 28px);
-  padding-right: calc(var(--space-4) + 52px);
-  border-radius: 999px;
-  background: var(--surface-2);
+  width: 36px;
+  min-height: 36px;
+  padding: 0 0 0 36px;
   border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: width var(--motion-base) var(--ease);
 }
-.topbar__search-input:focus { background: var(--surface); }
-/* The key that focuses the field. Decorative, and out of the way of a
-   pointer so it never swallows a click meant for the field. */
+/* Closed, the hint has nowhere to be read. */
+.topbar__search-input::placeholder { color: transparent; }
+.topbar__search-input:hover { background: var(--surface-2); }
+.topbar__search:focus-within .topbar__search-input,
+.topbar__search.is-filled .topbar__search-input {
+  width: 260px;
+  padding-right: 72px;
+  background: var(--surface-2);
+  cursor: text;
+}
+.topbar__search:focus-within .topbar__search-input::placeholder { color: var(--muted); }
+/* The key that focuses the field. Out of the way of a pointer, so it never
+   swallows a click meant for the field. */
 .topbar__shortcut {
   position: absolute;
   right: var(--space-3);
-  padding: 2px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  display: none;
   color: var(--muted);
   font-family: inherit;
   font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  line-height: 1.4;
   pointer-events: none;
   white-space: nowrap;
 }
+.topbar__search:focus-within .topbar__shortcut { display: block; }
 
-/* ---- The picker and the sort: bordered pills ------------------------- */
+/* ---- Appearance, the primary action, what is unread, the person ------- */
 
-/* Each is a form, so it carries a button for people with no JavaScript;
-   with it, choosing submits and the button hides. */
-.topbar__boards,
-.topbar__sort { display: flex; align-items: center; gap: var(--space-2); }
-.js .topbar__boards button,
-.js .topbar__sort button { display: none; }
+[data-theme="light"] .only-night,
+[data-theme="dark"] .only-day { display: none; }
 
-.pill-field { position: relative; }
-.pill-field__icon {
+.topbar__create { min-height: 36px; padding: 0 var(--space-4) 0 var(--space-3); border-radius: 999px; }
+
+.topbar__bell { position: relative; }
+.topbar__bell .badge {
   position: absolute;
-  left: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
+  top: -2px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
 }
 
-/* A native select carries the platform's own arrow and chrome, which looks
-   nothing like the rest of the bar. These wear the app's chevron instead. */
-.pill-field__select {
-  appearance: none;
-  min-height: 44px;
-  max-width: 220px;
-  padding: 0 calc(var(--space-3) * 2 + 12px) 0 var(--space-4);
-  border-radius: 999px;
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23565B73' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right var(--space-3) center;
-}
-.pill-field__select--iconed { padding-left: calc(var(--space-3) * 2 + 16px); }
-[data-theme="dark"] .pill-field__select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A9AEC6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-
-.input--compact { min-height: 36px; padding: 0 var(--space-2); font-size: var(--text-small); }
-
-/* The one primary action, right aligned with the content edge. */
-.topbar__create { min-height: 44px; border-radius: 999px; white-space: nowrap; }
+.topbar__person { display: grid; place-items: center; border-radius: 999px; }
+.topbar__person .avatar { width: 36px; height: 36px; font-size: var(--text-small); }
 
 /* ---- The profile menu (7.1) ------------------------------------------- */
 
@@ -282,11 +282,117 @@
 .menu__name { font-weight: var(--weight-semibold); }
 .menu__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 
-@media (max-width: 900px) {
-  /* Below 900px the bar is tight; the picker and the sort move into the
-     page they belong to rather than competing with the search box. */
-  .topbar__boards,
-  .topbar__sort { display: none; }
+.menu__panel--start { right: auto; left: 0; }
+/* Hugs the three options, whatever the font makes of them. */
+[data-theme-menu] .menu__panel { width: max-content; min-width: 0; }
+
+/* ---- The tabs: every board, one click away ---------------------------- */
+
+.board-tabs {
+  display: flex;
+  min-height: var(--tabs-height);
+  background: linear-gradient(90deg, var(--tabs-from), var(--tabs-to));
+  color: var(--on-backdrop);
+  font-size: var(--text-small);
+}
+/* More boards than fit are reached by scrolling the strip, never the page. */
+.board-tabs__list {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.board-tabs__list::-webkit-scrollbar { display: none; }
+.board-tabs__list > li { flex: 1 0 150px; max-width: 350px; }
+.board-tabs__tab {
+  display: grid;
+  align-items: center;
+  height: 100%;
+  min-height: var(--tabs-height);
+  padding: 0 var(--space-4);
+  border-right: 1px solid rgb(255 255 255 / 16%);
+  text-align: center;
+}
+.board-tabs__tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-tabs__tab:hover { background: rgb(255 255 255 / 10%); }
+/* The one you are on is part of the top bar: filled, heavier, and underlined
+   at night, where the two surfaces are close. */
+.board-tabs__tab.is-active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+[data-theme="dark"] .board-tabs__tab.is-active { box-shadow: inset 0 -3px 0 var(--primary); }
+.board-tabs__add { display: grid; place-items: center; width: 56px; flex: none; }
+.board-tabs__add:hover { background: rgb(255 255 255 / 10%); }
+/* Inside the strip, or the scroller would clip the ring. */
+.board-tabs a:focus-visible { outline-color: currentColor; outline-offset: -4px; }
+
+/* ---- Round buttons ---------------------------------------------------- */
+
+.round-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tool);
+  color: var(--on-backdrop);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease);
+}
+.round-button:hover { background: color-mix(in srgb, var(--tool) 80%, var(--on-backdrop)); }
+.round-button--bare { background: transparent; }
+/* The chosen one is filled the other way round, and says so with
+   aria-current, never by colour alone (section 8.6). */
+.round-button.is-current { background: #FFFFFF; color: #000326; }
+[data-theme="dark"] .round-button.is-current { background: var(--primary); color: var(--on-primary); }
+
+/* The sort control: the face is drawn, and the select lies over it unseen,
+   so what opens is the platform's own list. */
+.round-select { position: relative; display: flex; align-items: center; gap: var(--space-2); }
+.round-select__face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--tool);
+  color: var(--on-backdrop);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.round-select.is-changed .round-select__face { padding: 0 var(--space-3); }
+.round-select__field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.round-select__field option { background: var(--surface); color: var(--text); }
+.round-select:has(.round-select__field:focus-visible) .round-select__face {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.topbar .round-select__face { background: transparent; color: var(--text); }
+.topbar .round-select:hover .round-select__face,
+.topbar .round-select.is-changed .round-select__face { background: var(--surface-2); }
+
+@media (max-width: 1099px) {
+  /* The tabs already name every board, so the picker is what gives way. */
+  .topbar__boards { display: none; }
+  .topbar { padding: 0 var(--space-4); }
+  .frame__content { padding: var(--space-4); }
+  .frame__content.is-board { padding: 0 var(--space-4) var(--space-4); }
 }
 
 /* ---- Theme control (8.5) ---------------------------------------------- */
@@ -318,19 +424,6 @@
   cursor: pointer;
   transition: background var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
-/* In the sidebar foot it has 248px minus the padding to live in, not the
-   whole top bar: three equal columns, each only as wide as it needs. */
-.sidebar__foot .theme-control {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
-}
-.sidebar__foot .theme-control__option {
-  justify-content: center;
-  min-width: 0;
-  padding: 0 var(--space-1);
-}
-
 .theme-control__option:hover { color: var(--text); }
 /* Selected is filled and bordered, not merely tinted (8.6). */
 .theme-control__option.is-selected {
@@ -343,97 +436,38 @@
 
 .bottombar { display: none; }
 
-/* ---- 640 to 1099px: the sidebar is a 72px icon rail ------------------- */
-
-@media (max-width: 1099px) {
-  .frame { grid-template-columns: var(--sidebar-collapsed-width) minmax(0, 1fr); }
-
-  .sidebar { padding: 0 var(--space-2) var(--space-4); align-items: center; }
-  /* Crop to the star rather than shrink the wordmark to nothing (8.1). */
-  .sidebar__brand img { width: 40px; object-fit: cover; object-position: left center; }
-  .sidebar__label { display: none; }
-  .sidebar__item { justify-content: center; padding: var(--space-2); position: relative; }
-  .sidebar__item .badge { position: absolute; transform: translate(14px, -12px); }
-  .sidebar__chevron { display: none; }
-
-  /* A group cannot indent inside 72px: its children stand on their own. */
-  .sidebar__list--child { margin-left: 0; padding-left: 0; border-left: 0; }
-
-  .sidebar__foot { width: 100%; justify-items: center; }
-  .sidebar__person { justify-content: center; }
-  /* One icon per row: three labels will not fit across 72px, and the name
-     each option carries for a screen reader is in .theme-control__label. */
-  .sidebar__foot .theme-control { grid-template-columns: minmax(0, 1fr); }
-  .theme-control__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .topbar { padding: var(--space-2) var(--space-4); }
-  .frame__content { padding: var(--space-4); }
-}
-
-/* ---- Under 640px: bottom bar of four items and More -------------------- */
-
 @media (max-width: 640px) {
-  .frame { grid-template-columns: minmax(0, 1fr); }
-
   /* A phone reads one column by scrolling the page, so the board screen
      stops filling the window. */
   .frame:has(.columns) { height: auto; min-height: 100dvh; overflow: visible; }
   .frame:has(.columns) .frame__content { overflow: visible; }
 
-  .sidebar { display: none; }
+  /* The menu is behind More, and what is unread is in the bar below. */
+  .topbar .topbar__menu,
+  .topbar .topbar__bell { display: none; }
+  .topbar { gap: var(--space-2); }
+  .topbar__side--end { gap: var(--space-1); }
 
-  .topbar__menu { display: inline-flex; }
-  .topbar__spacer { display: none; }
-
-  /* Search goes behind its icon: the field itself needs room this screen
-     does not have, and the search screen has a box of its own. */
-  .topbar__search-input,
-  .topbar__shortcut { display: none; }
-  .topbar__search {
-    flex: none;
-    width: var(--touch-target);
-    height: var(--touch-target);
-  }
-  .topbar__search::after {
-    content: "";
+  /* Open, the field takes the bar: there is no room for it beside the
+     rest, and nothing else is being used while somebody types. */
+  .topbar__search:focus-within {
     position: absolute;
     inset: 0;
-    border-radius: 999px;
-    background: var(--surface-2);
+    z-index: 1;
+    padding: 0 var(--space-4);
+    background: var(--surface);
   }
-  .topbar__search-icon { left: 50%; transform: translateX(-50%); z-index: 1; }
+  .topbar__search:focus-within .topbar__search-input { width: 100%; }
+  .topbar__search:focus-within .topbar__search-icon { left: calc(var(--space-4) + var(--space-2)); }
+  .topbar__search:focus-within .topbar__shortcut { display: none; }
+  .topbar__search.is-filled:not(:focus-within) .topbar__search-input { width: 36px; padding-right: 0; color: transparent; }
 
-  .pill-field__select { max-width: 140px; }
-
-  /* The button keeps its name for a screen reader and gives its width to
-     the search box, which is the only thing here that needs room. */
-  .topbar__new-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .topbar__actions .button--primary {
-    min-width: 44px;
-    padding: 0 var(--space-3);
-    justify-content: center;
-  }
-  /* The labels would not fit; the icons stay, each with its own label. */
-  .theme-control__label { display: none; }
-  .theme-control__option { padding: 0 var(--space-1); }
+  /* The button keeps its name for a screen reader and gives up its word. */
+  .topbar__new-label { display: none; }
+  .topbar__create { min-width: 36px; padding: 0; justify-content: center; }
 
   .frame__content { padding: var(--space-4) var(--space-4) calc(var(--bottombar-height) + var(--space-6)); }
+  .frame__content.is-board { padding: 0 var(--space-4) calc(var(--bottombar-height) + var(--space-6)); }
 
   .bottombar {
     display: grid;
@@ -469,7 +503,20 @@
 }
 
 /* Section 8.6: a fingertip needs 44px, and a class beats the element
-   rule in base.css, so the segmented control says so itself. */
+   rule in base.css, so these say so themselves. */
 @media (pointer: coarse) {
   .theme-control__option { min-height: 44px; }
+  .topbar .icon-button,
+  .topbar__person,
+  .round-button,
+  .board-tabs__add { min-width: 44px; min-height: 44px; }
+  .topbar__brand { display: grid; align-items: center; min-height: 44px; }
+  .topbar__create,
+  .board-tabs__tab,
+  .sidebar__item { min-height: 44px; }
+  .topbar__search-input,
+  .round-select__face { min-width: 44px; min-height: 44px; }
+  .topbar__search-input { padding-left: 44px; }
+  .topbar__search-icon { left: var(--space-3); }
+  .topbar__create { min-width: 44px; }
 }

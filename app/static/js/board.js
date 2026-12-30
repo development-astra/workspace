@@ -332,7 +332,13 @@ function initBoard(board) {
         /* Section 7.3: a locked card cannot be dragged. */
         filter: '.is-locked',
         handle: '[data-drag-handle]',
+        /* The place the card would land is an empty dashed slot, and the
+           card itself follows the pointer. The browser's own drag image is
+           a faint screenshot that cannot be styled, so it is not used. */
         ghostClass: 'task-card--ghost',
+        forceFallback: true,
+        fallbackOnBody: true,
+        fallbackClass: 'task-card--dragging',
         onStart: remember,
         onEnd: dropped,
       }));

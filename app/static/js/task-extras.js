@@ -21,7 +21,7 @@
 */
 
 import { announce, csrfToken, send } from './task-actions.js';
-import { writeText } from './text.js';
+import { initials, writeText } from './text.js';
 
 const DAY_MONTH = { day: '2-digit', month: 'short', year: 'numeric' };
 
@@ -273,7 +273,11 @@ function drawComments(section, comments, me, admin, editing) {
       row.dataset.comment = entry.id;
 
       const head = el('p', 'comment__head text-small');
-      const initial = el('span', 'avatar', entry.author.name.slice(0, 1).toUpperCase());
+      const initial = el(
+        'span',
+        `avatar avatar--tone-${entry.author.id % 6}`,
+        initials(entry.author.name),
+      );
       initial.setAttribute('aria-hidden', 'true');
       const when = el('time', 'text-muted', `${stamp(entry.created_at)}`);
       when.dateTime = entry.created_at;

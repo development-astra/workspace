@@ -50,7 +50,7 @@ def board_page(client, board_id: int, query: str = "") -> str:
     return response.get_data(as_text=True)
 
 
-# ---- The segmented control (section 7.3) ---------------------------------
+# ---- The view buttons (section 7.3) --------------------------------------
 
 
 class TestRememberingTheView:
@@ -107,8 +107,8 @@ class TestRememberingTheView:
         assert response.status_code == 404
 
     def test_the_three_views_are_the_only_ones(self):
-        # The order a person reads them in comes from docs/LAYOUT_PROMPT.md.
-        assert board_service.VIEW_NAMES == ("list", "board", "grid")
+        # The order a person reads them in comes from docs/BOARD_DESIGN.md.
+        assert board_service.VIEW_NAMES == ("board", "list", "grid")
 
     def test_the_kanban_view_is_still_stored_as_board(self):
         """Renaming what a person reads is not a reason to migrate a column."""
@@ -416,3 +416,48 @@ class TestTheCardFooter:
         assert "Due Date 04 Mar 2027" in page
         # The icon is decorative; the word "Due" carries the meaning.
         assert "task-card__due" in page
+
+
+# ---- The frame around a board (docs/BOARD_DESIGN.md) ----------------------
+
+
+def tabs_in(page: str) -> str:
+    start = page.index("data-board-tabs")
+    return page[start : page.index("</nav>", start)]
+
+
+class TestTheTabsAndThePeople:
+    """Both are drawn from what the reader may already see, and no more."""
+
+    def test_a_member_gets_a_tab_for_their_own_boards_only(self, signed_in, world):
+        other = make_board(name="Private work", actor=world["admin"])
+        make_task(board=other, title="Not theirs", assignees=[world["stranger"]])
+        db.session.commit()
+
+        tabs = tabs_in(board_page(signed_in(world["maria"]), world["board"].id))
+        assert "Operations" in tabs
+        assert 'aria-current="page"' in tabs
+        assert "Private work" not in tabs
+        assert "New board" not in tabs
+
+    def test_an_admin_gets_every_board_and_a_way_to_add_one(self, signed_in, world):
+        make_board(name="Private work", actor=world["admin"])
+        db.session.commit()
+
+        tabs = tabs_in(board_page(signed_in(world["admin"]), world["board"].id))
+        assert "Operations" in tabs
+        assert "Private work" in tabs
+        assert "New board" in tabs
+
+    def test_a_member_sees_only_people_they_share_a_task_with(self, signed_in, world):
+        make_task(board=world["board"], title="Not theirs", assignees=[world["stranger"]])
+        db.session.commit()
+
+        page = board_page(signed_in(world["maria"]), world["board"].id)
+        assert "Sam Okoro" in page
+        assert "Stranger" not in page
+        assert "Add a person" not in page
+
+        admin_page = board_page(signed_in(world["admin"]), world["board"].id)
+        assert "Stranger" in admin_page
+        assert "Add a person" in admin_page

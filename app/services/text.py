@@ -71,5 +71,18 @@ def linked(value: str | None) -> Markup:
     return Markup("".join(out))
 
 
+def initials(name: str | None) -> str:
+    """Up to two letters for an avatar: the first and the last word's.
+
+    ``initials`` in ``app/static/js/text.js`` is its twin.
+    """
+    words = (name or "").split()
+    if not words:
+        return "?"
+    letters = words[0][:1] + (words[-1][:1] if len(words) > 1 else "")
+    return letters.upper()
+
+
 def register_text_filters(app) -> None:
+    app.jinja_env.filters["initials"] = initials
     app.jinja_env.filters["linked"] = linked

@@ -341,13 +341,14 @@ Use 400 for bad input, 401 when logged out, 403 for an admin-only action, 404 wh
 
 ### 7.1 Frame
 
-Measurements come from `docs/LAYOUT_PROMPT.md`, which replaces the earlier
-numbers in this section. See D97 to D102 in `docs/DECISIONS.md`.
+`docs/BOARD_DESIGN.md` holds the measurements and is the authority on how the
+frame looks. See D115 to D121 in `docs/DECISIONS.md`.
 
-- **Left sidebar, 248 px, full height:** the Astra logo in the top 84 px, then Dashboard, Notifications with an unread count, Handovers and Tasks. A divider, then Settings as a collapsible group (User settings, and People for admins) remembered per person, then Help. The active item is a filled `--primary` pill. Pinned at the foot: the person's avatar and name, which opens the profile menu, and the Day/Night/Auto control.
-- **Top bar, 84 px:** board picker, flexible space, search about 360 px wide with a Ctrl F (⌘ F on a Mac) hint that focuses it, sort, and a **Create New Task** pill. Admins only for that last one; members never see it, and search and sort move right in its place.
-- **Content:** 32 px of padding left and right, 24 px at the top, on `--bg`. The sidebar and top bar are on `--surface`, separated by 1 px `--border` lines.
-- **640 to 1099 px:** the sidebar collapses to a 72 px icon rail with tooltips. **Under 640 px:** a bottom bar with four items and More, and search behind an icon.
+- **Top bar, 56 px:** a menu button, the Astra logo, the workspace name with the board picker, search with a Ctrl F (⌘ F on a Mac) hint that focuses it, Day/Night/Auto, a **Create** button named Create New Task, notifications with an unread count, and the profile menu. Admins only for Create; members never see it.
+- **Menu:** opens over the page with Dashboard, Notifications with an unread count, Handovers and Tasks. A divider, then Settings as a collapsible group (User settings, and People for admins) remembered per person, then Help. The active item is a filled `--primary` pill.
+- **Board tabs, 36 px:** one tab for each board the person can open, and for admins a button for a new board.
+- **Content:** on `--bg`, except the board, which sits on the backdrop.
+- **Under 640 px:** a bottom bar with four items and More, which opens the menu, and search behind an icon.
 
 ### 7.2 Dashboard
 
@@ -358,19 +359,18 @@ Every item opens its task. Do not add charts in version 1.
 
 ### 7.3 Board
 
-The screen starts with a segmented control on its own row, 52 px high, in
-a `--surface` container at the left, aligned with the first column. It
-switches between **List**, **Kanban** and **Grid**, in that order, and
-remembers the last choice per person; the stored value for Kanban is still
-`board`. The board's name is in the top bar's picker, so the heading and
-the board's blurb are in the document for a screen reader and hidden from
-sight. Admins get **Edit board** at the right of that row.
+`docs/BOARD_DESIGN.md` holds the measurements. The screen starts with a
+toolbar: the board's name and description, round buttons that switch between
+**Kanban**, **List** and **Grid**, sort, a link to the handovers, and the
+people on the board. The last view is remembered per person; the stored value
+for Kanban is still `board`. Admins also get the board's options and a button
+to add a person.
 
-- **Kanban:** four columns — To do, In progress, Handover, Done — each 360 px wide with 24 px between them, 20 px of inner padding and 16 px corners. A heading row carries an 8 px coloured dot (orange, blue, gold, green), the name, and the count in words at the right: "3 open tasks", "1 open task", "2 completed tasks", and nothing when the column is empty. Admins get a full-width, 48 px **Add Task** button directly below the heading of **To do** only, because every task starts there. A column is as tall as its cards, up to the height the window leaves; beyond that its card list scrolls on its own while the heading and Add Task stay put. The fourth column runs past the right edge at 1440 px and is reached by the board's horizontal scrollbar. On a phone, one column at a time at about 88 % of the width, swiped sideways; the page itself never scrolls sideways.
+- **Kanban:** four columns (To do, In progress, Handover, Done) that share the width and are never narrower than 280 px. A heading carries the name and the count, with the count in words for a screen reader: "3 open tasks", "1 open task", "2 completed tasks", and nothing when the column is empty. Admins get an **Add a task** button in the heading of **To do** only, because every task starts there. A column is as tall as its cards, up to the height the window leaves; beyond that its card list scrolls on its own while the heading stays put. On a phone, one column at a time at about 88 % of the width, swiped sideways; the page itself never scrolls sideways.
 - **List:** a table with title, status, assignees, priority, due date and current worker, inside one rounded panel.
 - **Grid:** the same cards in a responsive grid of at least 320 px columns.
 
-**Card:** 20 px padding, 12 px corners, 14 px between rows. Up to three label chips at the left and then "+N", with a three-dot menu at the far right offering only what this person may do; the title in two lines at most; a meta row with the calendar icon and "Due Date 24 Jan 2027" at the left and the checklist count at the right; a bottom row with up to three overlapping 24 px avatars and then "+N" at the left and the file and comment counts at the right. Anything that does not exist is left out without moving the rest to the wrong side. Add one status line where relevant:
+**Card:** up to three label chips at the left and then "+N", with a three-dot menu at the far right offering only what this person may do; the title in two lines at most; one row with the due date, files, checklist and comments, each left out when it does not exist; then up to three overlapping avatars and "+N" at the left, with one status at the right where relevant:
 
 - "Maria is working on this" with a lock icon
 - "Ready for you"
@@ -472,8 +472,8 @@ Offer eight named colors: slate, blue, teal, green, olive, orange, red, plum. De
 
 ### 8.4 Type, spacing and shape
 
-- Manrope, self-hosted as WOFF2 with its license, falling back to `system-ui, sans-serif`.
-- Page title 24 px, section title 18 px, card title 15 px semibold, body 15 px, small text 13 px minimum.
+- Archivo semibold for headings and card titles, Poppins for everything else, both self-hosted as WOFF2 with their licenses, falling back to `system-ui, sans-serif`.
+- Page title 24 px, section title 18 px, card title 16 px semibold, body 15 px, small text 13 px minimum.
 - Spacing in multiples of 4 px. Corners: 8 px for controls, 12 px for cards, 16 px for panels.
 - One soft shadow, for the panel, menus and a card being dragged. Other surfaces use a border.
 - Motion of 150 to 200 ms, turned off under `prefers-reduced-motion`.

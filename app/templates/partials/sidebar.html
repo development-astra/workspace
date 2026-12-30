@@ -1,21 +1,19 @@
 {#
-  Left sidebar, 248px (docs/LAYOUT_PROMPT.md, which replaces section 7.1's
-  measurements). Between 640 and 1099px it collapses to a 72px icon rail;
-  under 640px it is hidden and the bottom bar takes over.
+  The main menu: every section of the app (docs/BOARD_DESIGN.md). It opens
+  over the page from the round button in the top bar, or from More on a
+  phone, so the board has the whole width of the window.
 
-  The profile menu and the theme control live here, pinned at the bottom,
-  rather than in the top bar: the reference layout leaves the top bar to the
-  board picker, search, sort and the one primary action.
+  A native popover, so it opens, closes on Escape or a click elsewhere, and
+  gives focus back, without a line of JavaScript.
 #}
-<aside class="sidebar" aria-label="Main">
-  <a class="sidebar__brand" href="{{ url_for('shell.home') }}">
-    <img data-logo
-         data-logo-day="{{ url_for('static', filename='brand/astra-logo-day.png') }}"
-         data-logo-night="{{ url_for('static', filename='brand/astra-logo-night.png') }}"
-         src="{{ url_for('static', filename='brand/astra-logo-' ~ ('night' if resolved_theme == 'dark' else 'day') ~ '.png') }}"
-         alt="{{ app_name }}"
-         width="107" height="44">
-  </a>
+<aside class="sidebar" id="main-menu" popover aria-label="Main">
+  <div class="sidebar__head">
+    <p class="sidebar__title">Menu</p>
+    <button class="icon-button" type="button"
+            popovertarget="main-menu" popovertargetaction="hide">
+      {{ icon('x', title='Close menu') }}
+    </button>
+  </div>
 
   <nav class="sidebar__nav" aria-label="Sections">
     <ul class="sidebar__list">
@@ -80,41 +78,4 @@
       {% endfor %}
     </ul>
   </nav>
-
-  {% if current_user.is_authenticated %}
-    <div class="sidebar__foot">
-      {#
-        The profile menu. A <details>, so it opens, closes on Escape and is
-        reachable by keyboard without a line of JavaScript.
-      #}
-      <details class="menu menu--up" data-profile-menu>
-        <summary class="sidebar__person">
-          <span class="avatar" aria-hidden="true">{{ current_user.name[:1] | upper }}</span>
-          <span class="sidebar__label sidebar__person-name">{{ current_user.name }}</span>
-          <span class="visually-hidden">Your profile and account</span>
-        </summary>
-        <div class="menu__panel card">
-          <p class="menu__who">
-            <span class="menu__name">{{ current_user.name }}</span>
-            <span class="text-small text-muted">{{ current_user.email }}</span>
-          </p>
-          <ul class="menu__list">
-            <li><a href="{{ url_for('settings.profile') }}">Settings</a></li>
-            {% if current_user_is_admin %}
-              <li><a href="{{ url_for('people.index') }}">People</a></li>
-              <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
-            {% endif %}
-            <li><a href="{{ url_for('shell.help') }}">Help</a></li>
-          </ul>
-          {#
-            A link, not a button: with work in hand section 4.5 has to ask
-            for a note on each task first, and /logout is the page that does.
-          #}
-          <a class="button button--small" href="{{ url_for('auth.logout') }}">Sign out</a>
-        </div>
-      </details>
-
-      {% include "partials/theme_control.html" %}
-    </div>
-  {% endif %}
 </aside>

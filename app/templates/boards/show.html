@@ -1,50 +1,97 @@
 {% extends "base.html" %}
 {% block title %}{{ board.name }} · {{ app_name }}{% endblock %}
 
-{% block content %}
-  {#
-    The reference starts the board with the view switch and nothing else:
-    the board's name is already in the top bar's picker, so repeating it
-    here would be a second heading for the same thing. Section 8.6 still
-    wants one h1 on the screen, so it stays in the document and is only
-    hidden from sight, along with the board's blurb.
-  #}
-  <div class="page-head visually-hidden">
-    <div>
-      <h1>{{ board.name }}</h1>
-      {% if board.description %}<p>{{ board.description }}</p>{% endif %}
-    </div>
-  </div>
+{% block content_class %} is-board{% endblock %}
 
+{% block content %}
+  {% from "partials/avatar.html" import avatar %}
   {#
-    Section 7.3: Kanban, List or Grid, remembered per person. A form, so
-    the choice is a change the person makes rather than something a
-    followed link does, and so it works with JavaScript turned off.
+    The board's toolbar (docs/BOARD_DESIGN.md): its name at the left, the
+    round view and tool buttons in the middle, and who is on it at the
+    right.
   #}
   <div class="board-head">
-    <form class="segmented board-views" method="post"
-          action="{{ url_for('boards.choose_view', board_id=board.id) }}"
-          role="group" aria-label="How to show this board">
-      {{ csrf_field() }}
-      <input type="hidden" name="sort" value="{{ sort }}">
-      {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
-      {% for name, label in views %}
-        <button class="segmented__option{% if view == name %} is-current{% endif %}"
-                type="submit" name="view" value="{{ name }}"
-                {% if view == name %}aria-current="true"{% endif %}>
-          {{ icon(view_icons[name], size=16) }}
-          <span>{{ label }}</span>
-        </button>
-      {% endfor %}
-    </form>
+    <div class="board-head__name">
+      <h1>{{ board.name }}</h1>
+      {% if board.description %}
+        <details class="menu" data-board-about>
+          <summary class="round-button round-button--bare" aria-label="About this board"
+                   title="About this board">{{ icon('info', size=18) }}</summary>
+          <div class="menu__panel menu__panel--start card"><p>{{ board.description }}</p></div>
+        </details>
+      {% endif %}
+    </div>
 
-    {#
-      The reference has nothing beside the switch, but an admin still needs
-      a way in to the board's own settings, and the top bar is full.
-    #}
-    {% if current_user_is_admin %}
-      <a class="button" href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a>
-    {% endif %}
+    <div class="board-head__tools">
+      {#
+        Section 7.3: Kanban, List or Grid, remembered per person. A form, so
+        the choice is a change the person makes rather than something a
+        followed link does, and so it works with JavaScript turned off.
+      #}
+      <form class="board-views" method="post"
+            action="{{ url_for('boards.choose_view', board_id=board.id) }}"
+            role="group" aria-label="How to show this board">
+        {{ csrf_field() }}
+        <input type="hidden" name="sort" value="{{ sort }}">
+        {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
+        {% for name, label in views %}
+          <button class="round-button{% if view == name %} is-current{% endif %}"
+                  type="submit" name="view" value="{{ name }}" title="{{ label }}"
+                  {% if view == name %}aria-current="true"{% endif %}>
+            {{ icon(view_icons[name], size=18) }}
+            <span class="visually-hidden">{{ label }}</span>
+          </button>
+        {% endfor %}
+      </form>
+
+      {% include "partials/sort_control.html" %}
+
+      <a class="round-button" href="{{ url_for('shell.handovers') }}" title="Handovers">
+        {{ icon('arrow-left-right', size=18) }}
+        <span class="visually-hidden">Handovers</span>
+      </a>
+    </div>
+
+    <div class="board-head__people">
+      {% if current_user_is_admin %}
+        <details class="menu" data-board-menu>
+          <summary class="round-button" aria-label="Board options" title="Board options">
+            {{ icon('ellipsis', size=18) }}
+          </summary>
+          <div class="menu__panel card">
+            <ul class="menu__list">
+              <li><a href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a></li>
+              <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
+            </ul>
+          </div>
+        </details>
+      {% endif %}
+
+      {% if people %}
+        <ul class="avatar-stack" aria-label="People on this board">
+          {% for person in people[:3] %}
+            <li title="{{ person.name }}">
+              {{ avatar(person) }}<span class="visually-hidden">{{ person.name }}</span>
+            </li>
+          {% endfor %}
+          {% if people | length > 3 %}
+            <li title="{{ people[3:] | map(attribute='name') | join(', ') }}">
+              <span class="avatar avatar--more" aria-hidden="true">+{{ people | length - 3 }}</span>
+              <span class="visually-hidden">
+                and {{ people[3:] | map(attribute='name') | join(', ') }}
+              </span>
+            </li>
+          {% endif %}
+        </ul>
+      {% endif %}
+
+      {% if current_user_is_admin %}
+        <a class="round-button is-current" href="{{ url_for('people.new') }}" title="Add a person">
+          {{ icon('user-plus', size=18) }}
+          <span class="visually-hidden">Add a person</span>
+        </a>
+      {% endif %}
+    </div>
   </div>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
@@ -155,28 +202,27 @@
         {% for status, label in columns %}
           {% set count = by_column[status]|length %}
           <section class="column" aria-labelledby="column-{{ status }}">
-            <h2 class="column__head" id="column-{{ status }}">
-              {#
-                The dot repeats the column, so it is decorative: the name
-                beside it is what carries the meaning (section 8.6).
-              #}
-              <span class="column__dot column__dot--{{ status }}" aria-hidden="true"></span>
-              <span class="column__name">{{ label }}</span>
-              {% if count %}
-                <span class="column__count">{{ column_count_text(status, count) }}</span>
-              {% endif %}
-            </h2>
+            <div class="column__head">
+              <h2 class="column__title" id="column-{{ status }}">
+                <span class="column__name">{{ label }}</span>
+                {% if count %}
+                  {# The figure for the eye, the words for a screen reader. #}
+                  <span class="column__count" aria-hidden="true">{{ count }}</span>
+                  <span class="visually-hidden">{{ column_count_text(status, count) }}</span>
+                {% endif %}
+              </h2>
 
-            {#
-              Section 3: only an admin creates a task, and section 4 starts
-              every task in To do, so this appears nowhere else.
-            #}
-            {% if current_user_is_admin and status == 'todo' %}
-              <a class="column__add" href="{{ url_for('boards.new_task', board=board.id) }}">
-                {{ icon('plus', size=16) }}
-                <span>Add Task</span>
-              </a>
-            {% endif %}
+              {#
+                Section 3: only an admin creates a task, and section 4 starts
+                every task in To do, so this appears nowhere else.
+              #}
+              {% if current_user_is_admin and status == 'todo' %}
+                <a class="column__add" href="{{ url_for('boards.new_task', board=board.id) }}" title="Add a task">
+                  {{ icon('circle-plus', size=20) }}
+                  <span class="visually-hidden">Add a task</span>
+                </a>
+              {% endif %}
+            </div>
 
             <div class="column__body" data-column="{{ status }}"
                  data-column-name="{{ label }}">

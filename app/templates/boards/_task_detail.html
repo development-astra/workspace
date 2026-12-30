@@ -1,3 +1,4 @@
+{% from "partials/avatar.html" import avatar %}
 {#
   One task, in the order section 7.4 lays down. The panel and the full page
   both render this, so there is exactly one description of a task in the
@@ -193,7 +194,7 @@
           <ul class="people-line">
             {% for person in assignees %}
               <li>
-                <span class="avatar" aria-hidden="true">{{ person.name[:1]|upper }}</span>
+                {{ avatar(person) }}
                 <span>{{ person.name }}</span>
                 {% if worker and person.id == worker.id %}
                   <span class="pill pill--accent">Working now</span>
@@ -363,7 +364,7 @@
       {% for entry in comments %}
         <li class="comment" data-comment="{{ entry.id }}">
           <p class="comment__head text-small">
-            <span class="avatar" aria-hidden="true">{{ entry.user.name[:1] | upper }}</span>
+            {{ avatar(entry.user) }}
             <span class="comment__who">{{ entry.user.name }}</span>
             <time class="text-muted" datetime="{{ entry.created_at.isoformat() }}">
               {{ entry.created_at.strftime('%d %b %Y, %H:%M') }} UTC

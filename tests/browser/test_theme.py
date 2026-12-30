@@ -182,6 +182,7 @@ class TestTheThemeControl:
 
     def test_choosing_night_switches_the_page(self, page_at):
         page = page_at("/", theme_cookie="light")
+        page.click("[data-theme-menu] summary")
         page.click('[data-theme-option="dark"]')
         page.wait_for_function(
             "() => document.documentElement.dataset.theme === 'dark'", timeout=2000
@@ -192,6 +193,7 @@ class TestTheThemeControl:
     def test_the_choice_survives_a_reload(self, page_at):
         """Section 8.5: saved in a cookie, so the login page matches too."""
         page = page_at("/", theme_cookie="light")
+        page.click("[data-theme-menu] summary")
         page.click('[data-theme-option="dark"]')
         page.wait_for_function(
             "() => document.documentElement.dataset.theme === 'dark'", timeout=2000

@@ -155,7 +155,7 @@ DOT_NAMES = ["todo", "in-progress", "waiting", "done"]
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 class TestLayoutTokens:
-    """docs/LAYOUT_PROMPT.md: the dots and the unread pill need both themes."""
+    """docs/BOARD_DESIGN.md: the dots and the unread pill need both themes."""
 
     @pytest.mark.parametrize("dot", DOT_NAMES)
     def test_every_column_dot_is_defined_in_both_themes(self, tokens, theme, dot):
@@ -180,3 +180,26 @@ class TestLayoutTokens:
     def test_the_unread_pill_is_visible_against_the_sidebar(self, tokens, theme):
         ratio = contrast_ratio(tokens[theme]["--surface"], tokens[theme]["--unread-bg"])
         assert ratio >= 1.3, f"{theme} --unread-bg on --surface is {ratio:.2f}:1"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+class TestBoardTokens:
+    """docs/BOARD_DESIGN.md: words on the backdrop, and people's initials."""
+
+    @pytest.mark.parametrize(
+        "surface", ["--backdrop-deep", "--backdrop-top", "--tabs-from", "--tabs-to", "--tool"]
+    )
+    def test_words_on_the_backdrop_reach_aa(self, tokens, theme, surface):
+        ratio = contrast_ratio(tokens[theme][surface], tokens[theme]["--on-backdrop"])
+        assert ratio >= AA_NORMAL_TEXT, f"{theme} --on-backdrop on {surface} is {ratio:.2f}:1"
+
+    @pytest.mark.parametrize("tone", range(6))
+    def test_initials_reach_aa_on_every_avatar(self, tokens, theme, tone):
+        """The six tones are the same day and night, so night may inherit them."""
+        colour = tokens[theme].get(f"--avatar-{tone}") or tokens["light"][f"--avatar-{tone}"]
+        assert contrast_ratio(colour, "#FFFFFF") >= AA_NORMAL_TEXT
+
+    @pytest.mark.parametrize("text", ["--text", "--muted"])
+    def test_a_locked_card_stays_readable(self, tokens, theme, text):
+        ratio = contrast_ratio(tokens[theme]["--surface-locked"], tokens[theme][text])
+        assert ratio >= AA_NORMAL_TEXT, f"{theme} {text} on --surface-locked is {ratio:.2f}:1"

@@ -33,7 +33,9 @@
   <link rel="icon" href="{{ url_for('static', filename='brand/favicon.png') }}" type="image/png">
 
   <link rel="preload" as="font" type="font/woff2" crossorigin
-        href="{{ url_for('static', filename='fonts/manrope-latin.woff2') }}">
+        href="{{ url_for('static', filename='fonts/poppins-latin-400.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='fonts/archivo-latin-600.woff2') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/frame.css') }}">
@@ -59,9 +61,12 @@
     {% include "partials/sidebar.html" %}
 
     <div class="frame__main">
-      {% include "partials/topbar.html" %}
+      <div class="frame__head">
+        {% include "partials/topbar.html" %}
+        {% include "partials/board_tabs.html" %}
+      </div>
 
-      <main id="main" class="frame__content" tabindex="-1">
+      <main id="main" class="frame__content{% block content_class %}{% endblock %}" tabindex="-1">
         {% block content %}{% endblock %}
       </main>
     </div>

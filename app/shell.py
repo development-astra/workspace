@@ -1,6 +1,6 @@
 """The frame and the screens that belong to the whole application.
 
-Section 7.1 is the frame: the sidebar, the top bar with its board picker,
+Section 7.1 is the frame: the menu, the top bar with its board picker,
 search and sort, and what happens to both below 900 and 640 pixels. The
 screens here are the ones that are not about one board - the dashboard
 (7.2), the handover feed (7.6), search and the help page.
@@ -40,8 +40,7 @@ class NavItem:
     count: int = 0
 
 
-#: The sidebar, in the order section 7.1 gives.
-#: The sidebar's main menu, in the order of docs/LAYOUT_PROMPT.md.
+#: The main menu, in the order section 7.1 gives.
 MAIN_NAV = (
     ("shell.home", "Dashboard", "layout-dashboard"),
     ("shell.notifications", "Notifications", "bell"),
@@ -50,7 +49,7 @@ MAIN_NAV = (
 )
 
 #: Settings is a group, open by default, whose children are remembered in a
-#: cookie so the sidebar is painted in the right state (no flash).
+#: cookie so the menu is painted in the right state (no flash).
 SETTINGS_NAV = (
     ("settings.profile", "User settings", "user", False),
     ("people.index", "People", "users", True),
@@ -64,7 +63,7 @@ SETTINGS_COOKIE = "astra_settings_open"
 
 def _settings_nav(active_endpoint: str, is_admin_now: bool) -> list[NavItem]:
     """Settings' children. People is for admins; the server refuses it either
-    way, and a link a member cannot use does not belong in their sidebar."""
+    way, and a link a member cannot use does not belong in their menu."""
     return [
         NavItem(
             label=label,
@@ -96,7 +95,7 @@ def _nav(active_endpoint: str, items, counts: dict[str, int] | None = None) -> l
 
 
 def _unread() -> int:
-    """Section 9: how many notifications are waiting, for the sidebar badge.
+    """Section 9: how many notifications are waiting, for the unread badges.
 
     One small count on every page. The browser keeps it current from
     `/api/updates` afterwards, so this is only the number at first paint.

@@ -1,4 +1,4 @@
-{# Under 640px the sidebar becomes a bottom bar: four items and More (7.1). #}
+{# Under 640px a bottom bar carries four items and More (7.1). #}
 <nav class="bottombar" aria-label="Main">
   {% for item in nav_items[:4] %}
     <a class="bottombar__item{% if item.active %} is-active{% endif %}"
@@ -11,7 +11,7 @@
             {% if not item.count %}hidden{% endif %}>{{ item.count or '' }}</span>
     </a>
   {% endfor %}
-  <button class="bottombar__item" type="button" data-more-toggle aria-expanded="false">
+  <button class="bottombar__item" type="button" popovertarget="main-menu">
     {{ icon('ellipsis') }}
     <span class="bottombar__label">More</span>
   </button>

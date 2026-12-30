@@ -1,0 +1,29 @@
+{#
+  The sort control (section 7.1), as a round button with a real select laid
+  over it: the platform's own list opens, and the keyboard and a screen
+  reader meet an ordinary labelled select. When the order is not the board's
+  own, the button grows to say which one it is.
+
+  Sort belongs to the page below, so it goes back to that page with
+  everything it already had.
+#}
+{% set sort_changed = current_sort != sort_options[0][0] %}
+<form class="round-select{% if sort_changed %} is-changed{% endif %}" method="get"
+      action="{{ sort_action }}">
+  {% for name, value in sort_keeps.items() %}
+    <input type="hidden" name="{{ name }}" value="{{ value }}">
+  {% endfor %}
+  <span class="round-select__face" aria-hidden="true">
+    {{ icon('list-filter', size=18) }}
+    {% if sort_changed %}<span>{{ dict(sort_options)[current_sort] }}</span>{% endif %}
+  </span>
+  <label class="visually-hidden" for="sort">Sort by</label>
+  <select id="sort" class="round-select__field" name="sort" title="Sort by" data-auto-submit>
+    {% for name, label in sort_options %}
+      <option value="{{ name }}" {% if name == current_sort %}selected{% endif %}>
+        {{ label }}
+      </option>
+    {% endfor %}
+  </select>
+  <button class="button button--small" type="submit">Sort</button>
+</form>

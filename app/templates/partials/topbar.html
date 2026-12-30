@@ -1,23 +1,33 @@
 {#
-  Top bar, 84px (docs/LAYOUT_PROMPT.md): board picker, search, sort, and the
-  one primary action. The theme control and the profile menu are in the
-  sidebar's foot, so this bar holds only what the reference layout shows.
+  Top bar, 56px (docs/BOARD_DESIGN.md): the menu, the logo, the workspace
+  and its boards, then search, appearance, the one primary action, what is
+  unread, and the person.
 
-  The picker and the sort are plain forms that submit, so the whole bar
-  works with no JavaScript and nothing here can get out of step with the
-  page it is sitting above.
+  The picker and the search are plain forms that submit, so the bar works
+  with no JavaScript and nothing here can get out of step with the page it
+  is sitting above.
 #}
+{% from "partials/avatar.html" import avatar %}
 <header class="topbar">
-  <button class="topbar__menu icon-button" type="button"
-          data-sidebar-toggle aria-expanded="false" aria-controls="main">
-    {{ icon('menu', title='Menu') }}
-  </button>
+  <div class="topbar__side">
+    <button class="topbar__menu icon-button" type="button" popovertarget="main-menu">
+      {{ icon('menu', size=18, title='Menu') }}
+    </button>
+    <a class="topbar__brand" href="{{ url_for('shell.home') }}">
+      <img data-logo
+           data-logo-day="{{ url_for('static', filename='brand/astra-logo-day.png') }}"
+           data-logo-night="{{ url_for('static', filename='brand/astra-logo-night.png') }}"
+           src="{{ url_for('static', filename='brand/astra-logo-' ~ ('night' if resolved_theme == 'dark' else 'day') ~ '.png') }}"
+           alt="{{ app_name }}"
+           width="98" height="40">
+    </a>
+  </div>
 
   {% if picker_boards %}
-    <form class="topbar__boards pill-field" method="get"
-          action="{{ url_for('shell.go_to_board') }}">
+    <form class="topbar__boards" method="get" action="{{ url_for('shell.go_to_board') }}">
+      <span class="topbar__workspace">Astra Results Marketing</span>
       <label class="visually-hidden" for="board-picker">Board</label>
-      <select id="board-picker" class="input pill-field__select" name="board" data-auto-submit>
+      <select id="board-picker" class="topbar__picker" name="board" data-auto-submit>
         <option value="">All boards</option>
         {% for board in picker_boards %}
           <option value="{{ board.id }}"
@@ -28,56 +38,87 @@
     </form>
   {% endif %}
 
-  <div class="topbar__spacer"></div>
-
-  <form class="topbar__search" method="get" action="{{ url_for('shell.search') }}"
-        role="search">
-    <label class="visually-hidden" for="search">Search tasks</label>
-    {{ icon('search', css_class='topbar__search-icon') }}
-    <input id="search" class="input topbar__search-input" type="search" name="q"
-           placeholder="Search" autocomplete="off" data-search-field
-           value="{{ search_text or '' }}">
+  <div class="topbar__side topbar__side--end">
     {#
-      The shortcut that focuses this field. Decorative: the label above is
-      the field's name, and the key still works for anyone who never sees
-      this hint. frame.js writes the right word for the platform.
+      A round icon until it is used: focusing it opens the field, and it
+      stays open while there is something typed in it.
     #}
-    <kbd class="topbar__shortcut" data-search-hint aria-hidden="true">Ctrl F</kbd>
-  </form>
-
-  {# A spacer on each side, so search sits in the middle at any width. #}
-  <div class="topbar__spacer"></div>
-
-  {% if sort_options %}
-    {#
-      Sort belongs to the page below, so it posts back to that page with
-      everything it already had.
-    #}
-    <form class="topbar__sort pill-field" method="get" action="{{ sort_action }}">
-      {% for name, value in sort_keeps.items() %}
-        <input type="hidden" name="{{ name }}" value="{{ value }}">
-      {% endfor %}
-      <label class="visually-hidden" for="sort">Sort by</label>
-      {{ icon('arrow-up-down', css_class='pill-field__icon', size=16) }}
-      <select id="sort" class="input pill-field__select pill-field__select--iconed"
-              name="sort" data-auto-submit>
-        {% for name, label in sort_options %}
-          <option value="{{ name }}" {% if name == current_sort %}selected{% endif %}>
-            {{ label }}
-          </option>
-        {% endfor %}
-      </select>
-      <button class="button button--small" type="submit">Sort</button>
+    <form class="topbar__search{% if search_text %} is-filled{% endif %}" method="get"
+          action="{{ url_for('shell.search') }}" role="search">
+      <label class="visually-hidden" for="search">Search tasks</label>
+      {{ icon('search', css_class='topbar__search-icon') }}
+      <input id="search" class="input topbar__search-input" type="search" name="q"
+             placeholder="Search" autocomplete="off" data-search-field
+             title="Search tasks" value="{{ search_text or '' }}">
+      {# Decorative: the label above is the field's name. frame.js writes
+         the right word for the platform. #}
+      <kbd class="topbar__shortcut" data-search-hint aria-hidden="true">Ctrl F</kbd>
     </form>
-  {% endif %}
 
-  {% if current_user_is_admin %}
-    {# Lands on the board you are looking at, when you are on one. #}
-    <a class="button button--primary topbar__create"
-       href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
-               else url_for('boards.new_task') }}">
-      {{ icon('plus', size=18) }}
-      <span class="topbar__new-label">Create New Task</span>
-    </a>
-  {% endif %}
+    {# A board has its own place for this, in the toolbar over the columns. #}
+    {% if sort_options and not current_board_id %}
+      {% include "partials/sort_control.html" %}
+    {% endif %}
+
+    <details class="menu topbar__theme" data-theme-menu>
+      <summary class="icon-button" aria-label="Appearance" title="Appearance">
+        {{ icon('sun', css_class='only-day') }}
+        {{ icon('moon', css_class='only-night') }}
+      </summary>
+      <div class="menu__panel card">
+        {% include "partials/theme_control.html" %}
+      </div>
+    </details>
+
+    {% if current_user_is_admin %}
+      {# Lands on the board you are looking at, when you are on one. #}
+      <a class="button button--primary topbar__create"
+         aria-label="Create New Task" title="Create New Task"
+         href="{{ url_for('boards.new_task', board=current_board_id) if current_board_id
+                 else url_for('boards.new_task') }}">
+        {{ icon('plus', size=18) }}
+        <span class="topbar__new-label">Create</span>
+      </a>
+    {% endif %}
+
+    {% if current_user.is_authenticated %}
+      {% set notices = nav_items | selectattr('icon', 'equalto', 'bell') | first %}
+      <a class="icon-button topbar__bell" href="{{ notices.href }}" title="Notifications">
+        {{ icon('bell') }}
+        <span class="visually-hidden">Notifications</span>
+        <span class="badge badge--unread" data-unread
+              {% if not notices.count %}hidden{% endif %}>{{ notices.count or '' }}</span>
+      </a>
+
+      {#
+        The profile menu. A <details>, so it opens and is reachable by
+        keyboard without a line of JavaScript.
+      #}
+      <details class="menu" data-profile-menu>
+        <summary class="topbar__person" title="{{ current_user.name }}">
+          {{ avatar(current_user) }}
+          <span class="visually-hidden">Your profile and account</span>
+        </summary>
+        <div class="menu__panel card">
+          <p class="menu__who">
+            <span class="menu__name">{{ current_user.name }}</span>
+            <span class="text-small text-muted">{{ current_user.email }}</span>
+          </p>
+          <ul class="menu__list">
+            <li><a href="{{ url_for('settings.profile') }}">Settings</a></li>
+            {% if current_user_is_admin %}
+              <li><a href="{{ url_for('people.index') }}">People</a></li>
+              <li><a href="{{ url_for('boards.labels') }}">Labels</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('shell.help') }}">Help</a></li>
+          </ul>
+          {#
+            A link, not a button: with work in hand section 4.5 has to ask
+            for a note on each task first, and /logout is the page that does.
+          #}
+          <a class="button button--small" href="{{ url_for('auth.logout') }}">Sign out</a>
+        </div>
+      </details>
+    {% endif %}
+  </div>
 </header>

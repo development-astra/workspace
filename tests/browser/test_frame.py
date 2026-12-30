@@ -15,6 +15,11 @@ TABLET = {"width": 768, "height": 1024}
 DESKTOP = {"width": 1440, "height": 900}
 
 
+def open_menu(page) -> None:
+    page.get_by_role("button", name="Menu", exact=True).click()
+    page.locator(".sidebar").wait_for(state="visible")
+
+
 def horizontal_overflow(page) -> bool:
     return page.evaluate(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
@@ -37,17 +42,22 @@ class TestNoSidewaysScroll:
 
 
 class TestDesktop:
-    def test_the_sidebar_is_248px(self, page_at):
+    def test_the_page_has_the_whole_width(self, page_at):
+        """docs/BOARD_DESIGN.md: nothing stands beside the content."""
         page = page_at("/", viewport=DESKTOP)
-        width = page.evaluate("document.querySelector('.sidebar').getBoundingClientRect().width")
-        assert width == pytest.approx(248, abs=1)
+        assert not page.locator(".sidebar").is_visible()
+        width = page.evaluate(
+            "document.querySelector('.frame__content').getBoundingClientRect().width"
+        )
+        assert width == pytest.approx(DESKTOP["width"], abs=1)
 
-    def test_the_sidebar_shows_its_labels(self, page_at):
+    def test_the_menu_opens_and_shows_its_labels(self, page_at):
         page = page_at("/", viewport=DESKTOP)
+        open_menu(page)
         assert page.locator(".sidebar__item.is-active .sidebar__label").is_visible()
 
     def test_every_section_in_7_1_is_present(self, page_at):
-        """The order is docs/LAYOUT_PROMPT.md's, which replaces section 7.1's.
+        """The order is docs/BOARD_DESIGN.md's, which replaces section 7.1's.
 
         "Tasks" is what the list in 7.1 calls "Boards". Settings is a group
         below the divider, and Help sits under it.
@@ -67,6 +77,7 @@ class TestDesktop:
 
     def test_the_settings_group_holds_the_settings_screens(self, page_at):
         page = page_at("/", viewport=DESKTOP)
+        open_menu(page)
         group = page.locator(".sidebar__group")
         group.locator("summary").click()
         children = group.locator(".sidebar__item--child .sidebar__label").all_text_contents()
@@ -78,21 +89,19 @@ class TestDesktop:
         assert not page.locator(".bottombar").is_visible()
 
 
-class TestUnder900:
-    """Section 7.1: the sidebar collapses to icons."""
+class TestOnATablet:
+    """docs/BOARD_DESIGN.md: the same bar, and the tabs name the boards."""
 
-    def test_the_sidebar_narrows(self, page_at):
+    def test_the_menu_is_still_behind_its_button(self, page_at):
         page = page_at("/", viewport=TABLET)
-        width = page.evaluate("document.querySelector('.sidebar').getBoundingClientRect().width")
-        assert width == pytest.approx(72, abs=1)
+        open_menu(page)
+        assert page.locator(".sidebar .sidebar__label").first.is_visible()
 
-    def test_the_labels_are_hidden_but_the_icons_remain(self, page_at):
+    def test_the_board_picker_gives_way(self, page_at):
         page = page_at("/", viewport=TABLET)
-        assert not page.locator(".sidebar .sidebar__label").first.is_visible()
-        assert page.locator(".sidebar__item").first.is_visible()
+        assert not page.locator("#board-picker").is_visible()
 
     def test_the_links_keep_their_accessible_names(self, page_at):
-        """Collapsing to icons must not strip the names (section 8.6)."""
         page = page_at("/", viewport=TABLET)
         name = page.locator(".sidebar__item").first.evaluate("el => el.textContent.trim()")
         assert name == "Dashboard"
@@ -105,6 +114,11 @@ class TestUnder640:
         page = page_at("/", viewport=PHONE)
         assert not page.locator(".sidebar").is_visible()
         assert page.locator(".bottombar").is_visible()
+
+    def test_more_opens_the_whole_menu(self, page_at):
+        page = page_at("/", viewport=PHONE)
+        page.locator(".bottombar__item").last.click()
+        assert page.locator(".sidebar").get_by_text("Help").is_visible()
 
     def test_the_bottom_bar_has_four_items_and_more(self, page_at):
         page = page_at("/", viewport=PHONE)
@@ -148,8 +162,24 @@ class TestKeyboardAndFocus:
         page.wait_for_timeout(100)
         assert page.evaluate("document.activeElement.id") == "main"
 
+    def test_the_menu_works_by_keyboard_and_gives_focus_back(self, page_at):
+        page = page_at("/", viewport=DESKTOP)
+        button = page.get_by_role("button", name="Menu", exact=True)
+        button.focus()
+        page.keyboard.press("Enter")
+        page.locator(".sidebar").wait_for(state="visible")
+        page.keyboard.press("Tab")
+        assert page.evaluate("Boolean(document.activeElement.closest('.sidebar'))")
+        page.keyboard.press("Escape")
+        page.locator(".sidebar").wait_for(state="hidden")
+        assert page.evaluate("document.activeElement.classList.contains('topbar__menu')")
+
     def test_focus_is_visible_on_the_navigation(self, page_at):
         page = page_at("/", viewport=DESKTOP)
+        # By keyboard, because a ring is only drawn for somebody using one.
+        page.get_by_role("button", name="Menu", exact=True).focus()
+        page.keyboard.press("Enter")
+        page.locator(".sidebar").wait_for(state="visible")
         page.locator(".sidebar__item").first.focus()
         outline = page.evaluate(
             """
@@ -164,6 +194,8 @@ class TestKeyboardAndFocus:
 
     def test_the_theme_control_is_reachable_by_keyboard(self, page_at):
         page = page_at("/", viewport=DESKTOP, theme_cookie="light")
+        page.locator("[data-theme-menu] summary").focus()
+        page.keyboard.press("Enter")
         page.locator('[data-theme-option="dark"]').focus()
         page.keyboard.press("Enter")
         page.wait_for_function(
