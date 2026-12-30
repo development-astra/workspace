@@ -244,7 +244,23 @@ class TestSearch:
     def test_it_finds_a_task_by_its_title(self, signed_in, world):
         body = page(signed_in(world["maria"]), "/search?q=invoice")
         assert "Chase the invoice" in body
-        assert "1 task" in body
+        # The chip shows the figure; the live region says it in words.
+        assert "1 task found" in body
+        assert "count-chip" in body
+
+    def test_a_result_wears_its_column_dot_and_a_quiet_normal(self, signed_in, world):
+        """Six columns of plain text are hard to read down. The status
+        carries the board's own colour and a normal priority is muted, so
+        what stands out is what is not normal."""
+        body = page(signed_in(world["maria"]), "/search?q=invoice")
+        assert "status-pill__dot" in body
+        assert "priority--normal" in body
+
+    def test_every_result_cell_carries_its_own_heading(self, signed_in, world):
+        """On a phone the heading row goes and each row becomes a card."""
+        body = page(signed_in(world["maria"]), "/search?q=invoice")
+        for label in ("Board", "Status", "Priority", "Due", "Working on it"):
+            assert f'data-label="{label}"' in body
 
     def test_it_never_finds_somebody_elses(self, signed_in, world):
         body = page(signed_in(world["maria"]), "/search?q=photographer")

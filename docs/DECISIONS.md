@@ -1189,3 +1189,35 @@ and it was the loudest thing on the screen. It still appears in "Due
 soon", which is where it tells you something. The empty sentence for
 "You are working on" said to pick one up "below"; the groups are side by
 side, so it names the group instead.
+
+### D114. A table of results is read down its columns, not across them
+
+Section 7.3 says search shows its results in the List layout, and
+section 7.1 says search is a screen. Neither says how a row reads. Six
+columns of plain text with four identical grey status pills gave the eye
+nothing: "Handover" and "To do" looked the same, "Normal" repeated down
+the priority column, and the count of results sat at the far side of a
+1120 px screen from the heading it counted.
+
+- The status is `partials/status_pill.html` now: the column the task is
+  in, with that column's own dot from section 7.3 — orange, blue, gold,
+  green. Grouping by column rather than by status is the rule everywhere
+  else, so a `paused` task reads "Handover" and carries its own Paused
+  badge. The board's List view used it too and was saying "Paused"
+  twice; now it says it once. `column_of` is a template global beside
+  `status_label`.
+- A normal or low priority is muted and an urgent one is in the danger
+  colour, because what a reader scanning that column wants is what is
+  not normal.
+- The heading row is a `--surface-2` band in small capitals, so it reads
+  as the key to the table rather than as its first row, and the row
+  under the pointer is tinted. `.table-wrap` clips, so the band's
+  corners are the panel's; it keeps `overflow-x: auto` for a wide table.
+- The count of results is a chip against the heading, as a group's count
+  is on the dashboard. It is still a live region, and it still says
+  "3 tasks found" in words for a screen reader; the chip shows the
+  figure.
+- On a phone a table becomes a card per row and the heading row goes, so
+  every cell carries `data-label` and shows it. Without that a card read
+  "Shift Desk / Normal / 03 Jan 2027 / —" and named none of it. The
+  first cell stays the row's title, full width, with a rule under it.

@@ -4,11 +4,16 @@
 {% endblock %}
 
 {% block content %}
-  <div class="page-head">
+  {# The count belongs beside the heading it counts, not at the far side
+     of a wide screen from it (D114). It stays a live region. #}
+  <div class="page-head page-head--tight">
     <h1>{% if text %}Results for &ldquo;{{ text }}&rdquo;{% else %}Search{% endif %}</h1>
     {% if text %}
-      <p class="text-small text-muted" role="status">
-        {{ tasks | length }} {{ 'task' if tasks | length == 1 else 'tasks' }}
+      {# On one line: a screen reader should hear "3 tasks found", not the
+         template's indentation. #}
+      <p class="count-chip" role="status">
+        <span class="visually-hidden">{{ tasks | length }} {{ 'task' if tasks | length == 1 else 'tasks' }} found</span>
+        <span aria-hidden="true">{{ tasks | length }}</span>
       </p>
     {% endif %}
   </div>
@@ -21,7 +26,7 @@
     </div>
   {% elif tasks %}
     {# The List layout of section 7.3, because results come from every board. #}
-    <div class="table-wrap card">
+    <div class="table-wrap">
       <table class="table board-table">
         <caption class="visually-hidden">Tasks matching {{ text }}</caption>
         <thead>
@@ -40,14 +45,20 @@
               <td>
                 <a href="{{ url_for('boards.task_page', task_id=task.id) }}">{{ task.title }}</a>
               </td>
-              <td>
+              <td data-label="Board">
                 <a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a>
               </td>
-              <td><span class="pill">{{ status_label(task.status) }}</span></td>
-              <td>{{ task.priority | capitalize }}</td>
-              <td>
+              <td data-label="Status">{% include "partials/status_pill.html" %}</td>
+              <td class="text-small" data-label="Priority">
+                {# Normal is the default, so it is said quietly; what is
+                   above or below it is what a reader is looking for. #}
+                <span class="priority priority--{{ task.priority }}">
+                  {{ task.priority | capitalize }}
+                </span>
+              </td>
+              <td class="text-small" data-label="Due">
                 {% if not task.due_date %}
-                  &mdash;
+                  <span class="text-muted">&mdash;</span>
                 {% elif task.status != 'done' and task.due_date < today %}
                   <span class="task-card__due is-overdue">
                     Overdue &middot; {{ task.due_date.strftime('%d %b') }}
@@ -56,13 +67,13 @@
                   {{ task.due_date.strftime('%d %b %Y') }}
                 {% endif %}
               </td>
-              <td>
+              <td class="text-small" data-label="Working on it">
                 {% if workers.get(task.id) %}
                   <span class="task-card__status">
                     {{ icon('lock', size=14) }}<span>{{ workers[task.id].name }}</span>
                   </span>
                 {% else %}
-                  &mdash;
+                  <span class="text-muted">&mdash;</span>
                 {% endif %}
               </td>
             </tr>

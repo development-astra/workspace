@@ -283,6 +283,9 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
    what the screen is for, and it should start close to the top. */
 .page-head h1 { line-height: 1.2; margin-bottom: 2px; }
 .page-head > div > p { margin: 0; font-size: var(--text-small); }
+/* A count belongs against its heading: pushed to the far side of a wide
+   screen it read as something that had come adrift (D114). */
+.page-head--tight { justify-content: flex-start; gap: var(--space-3); }
 
 .notice {
   padding: var(--space-3) var(--space-4);
@@ -317,7 +320,21 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   vertical-align: top;
   border-bottom: 1px solid var(--border);
 }
-.table thead th { font-size: var(--text-small); color: var(--muted); font-weight: var(--weight-semibold); }
+.table thead th {
+  font-size: var(--text-small);
+  color: var(--muted);
+  font-weight: var(--weight-semibold);
+  /* A band, so six columns of headings read as the key to the table
+     rather than as its first row. */
+  background: var(--surface-2);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+/* Six columns are a long way to carry the eye; the row under the pointer
+   holds it. A tap on a phone is not a hover, so nothing is lost there. */
+@media (hover: hover) {
+  .table tbody tr:hover { background: var(--surface-2); }
+}
 .table tbody th { font-weight: var(--weight-semibold); }
 /* The second line of a row heading, e.g. an address under a name. */
 .table tbody th .text-small { display: block; font-weight: var(--weight-regular); }
@@ -330,11 +347,42 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 }
 .table tr.is-inactive { color: var(--muted); }
 
+/* On a phone a table becomes a card per row. The heading row goes, so
+   each cell carries its own heading instead: without them a card read
+   "Shift Desk / Normal / 03 Jan 2027 / --" and said nothing (D114). */
 @media (max-width: 640px) {
   .table, .table tbody, .table tr, .table td, .table th { display: block; }
   .table thead { display: none; }
-  .table tr { border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: var(--space-3); }
-  .table td, .table th { border-bottom: 0; }
+  .table tr {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    margin-bottom: var(--space-3);
+    padding-block: var(--space-2);
+  }
+  .table tr:last-child { margin-bottom: 0; }
+  .table td, .table th { border-bottom: 0; padding-block: var(--space-2); }
+  /* The first cell is the row's title, so it keeps the full width and a
+     rule under it; the rest are label and value side by side. */
+  .table tr > :first-child {
+    padding-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--text-card-title);
+    font-weight: var(--weight-semibold);
+  }
+  .table td[data-label] {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: baseline;
+    /* A pill is as wide as its word, not as wide as the column. */
+    justify-items: start;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
 }
 
 /* ---- Boards and cards (section 7.3) ------------------------------------ */
@@ -546,6 +594,37 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .pill--high { border-color: var(--muted); }
 .pill--urgent { background: var(--danger); color: var(--surface); border-color: var(--danger); }
 
+/* A status in a list reads as the column it is in, with that column's own
+   dot: four identical grey pills told a reader nothing (D114). */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-3) 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.status-pill__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.status-pill--todo .status-pill__dot { background: var(--dot-todo); }
+.status-pill--in-progress .status-pill__dot { background: var(--dot-in-progress); }
+.status-pill--waiting .status-pill__dot { background: var(--dot-waiting); }
+.status-pill--done .status-pill__dot { background: var(--dot-done); }
+
+/* Normal is most tasks, so it is said quietly; a reader scanning the
+   column is looking for what is not normal. */
+.priority { font-weight: var(--weight-semibold); }
+.priority--low, .priority--normal { color: var(--muted); font-weight: var(--weight-regular); }
+.priority--urgent { color: var(--danger); }
+
 .checkbox-list, .colour-list { display: grid; gap: var(--space-1); }
 .colour-list { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 
@@ -674,7 +753,16 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   align-items: start;
 }
 
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+/* The heading band reaches the panel's edge, so its corners are the
+   panel's: `overflow` clips them, and `-x: auto` keeps the sideways
+   scroll a wide table needs. */
+.table-wrap {
+  overflow: hidden;
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
 .board-table tbody th a { font-weight: var(--weight-semibold); }
 .board-table td .icon { vertical-align: text-bottom; }
 

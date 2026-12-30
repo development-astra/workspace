@@ -122,6 +122,21 @@ class TestWhatEachViewShows:
         for heading in ("Task", "Status", "Assignees", "Priority", "Due", "Working now"):
             assert f">{heading}<" in page
 
+    def test_the_list_marks_a_status_with_its_column_dot(self, signed_in, world):
+        """Section 7.3 gives each column a colour. Four identical grey
+        pills in a list told a reader nothing, so the pill carries the
+        column's own dot."""
+        page = board_page(signed_in(world["maria"]), world["board"].id, "?view=list")
+        assert "status-pill--todo" in page
+        assert "status-pill__dot" in page
+
+    def test_every_cell_in_the_list_carries_its_own_heading(self, signed_in, world):
+        """On a phone the heading row goes and each row becomes a card, so
+        a cell with no label of its own is a value with no name."""
+        page = board_page(signed_in(world["maria"]), world["board"].id, "?view=list")
+        for label in ("Status", "Assignees", "Priority", "Due", "Working now"):
+            assert f'data-label="{label}"' in page
+
     def test_the_list_says_who_is_working_on_it(self, signed_in, world):
         maria = world["maria"]
         client = signed_in(maria)
@@ -173,6 +188,29 @@ class TestThePausedColumn:
         handover_column = page.split('data-column="waiting"')[1].split("</section>")[0]
         assert "Chase the invoice" in handover_column
         assert "Paused, no other assignee" in handover_column
+
+    def test_the_list_calls_it_handover_and_badges_it_paused(self, signed_in, world):
+        """Grouping is by column, never by status, so the status pill says
+        the column; "Paused" is the badge beside it, said once."""
+        maria, task = world["maria"], world["task"]
+        signed_in(world["admin"]).put(
+            f"/api/tasks/{task.id}/assignees",
+            json={"assignee_ids": [maria.id], "version": task.version},
+        )
+        client = signed_in(maria)
+        client.post(f"/api/tasks/{task.id}/start", json={})
+        client.post(
+            f"/api/tasks/{task.id}/handover",
+            json={"done": "Rang them twice.", "not_done": "No order number yet."},
+        )
+        db.session.expire_all()
+        assert task.status == TaskStatus.PAUSED.value
+
+        page = board_page(client, world["board"].id, "?view=list")
+        row = page.split("Chase the invoice")[1].split("</tr>")[0]
+        assert "status-pill--waiting" in row
+        assert ">Handover<" in row
+        assert row.count("Paused") == 1
 
     def test_the_count_on_the_boards_page_puts_it_in_handover(self, world):
         task = world["task"]

@@ -1,0 +1,16 @@
+{#
+  A task's status as the board shows it: the column it belongs to, with
+  that column's dot (section 7.3). Grouping by column rather than by
+  status is the rule everywhere else, so a `paused` task reads "Handover"
+  and carries its own Paused badge beside it.
+
+  Expects: task.
+#}
+{% set column = column_of(task.status) %}
+<span class="status-pill status-pill--{{ column | replace('_', '-') }}">
+  <span class="status-pill__dot" aria-hidden="true"></span>
+  <span>{{ status_label(column) }}</span>
+</span>
+{% if task.status == 'paused' %}
+  <span class="pill pill--muted">Paused</span>
+{% endif %}
