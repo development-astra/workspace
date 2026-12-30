@@ -153,6 +153,16 @@ gold edge and a round button that marks only that one. The newest line about a
 task that is waiting or paused says so. The whole row opens the task, and
 opening it marks the line as read.
 
+## Signing in and invites
+
+No frame, on the backdrop, one card in the middle. **Invite:** 880 px in two
+halves. At the left, on the navy of the tabs, the logo, "Welcome" with the
+person's name, and three numbered steps at the bottom. At the right "Choose a
+password", the person's avatar, name and email, the two boxes each with an eye
+to show it, the rules that tick as they are met, and one full-width button.
+Under 760 px it reads down: welcome, form, steps. **Reset, sign in and a link
+that cannot be used** are a single 420 px card with the logo at the top.
+
 ## Type
 
 Archivo semibold for headings, board names, column names and card titles.

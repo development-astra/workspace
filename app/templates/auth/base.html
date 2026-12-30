@@ -32,12 +32,14 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
 <body class="auth-page">
-  <main class="auth-card" id="main">
+  <main class="{% block card_class %}auth-card{% endblock %}" id="main">
+    {% block logo %}
     <img data-logo
          data-logo-day="{{ url_for('static', filename='brand/astra-logo-day.png') }}"
          data-logo-night="{{ url_for('static', filename='brand/astra-logo-night.png') }}"
          src="{{ url_for('static', filename='brand/astra-logo-' ~ ('night' if resolved_theme == 'dark' else 'day') ~ '.png') }}"
          alt="{{ app_name }}" class="auth-card__logo" width="107" height="44">
+    {% endblock %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
@@ -52,5 +54,6 @@
     import { initTheme } from "{{ url_for('static', filename='js/theme.js') }}";
     initTheme();
   </script>
+  <script type="module" src="{{ url_for('static', filename='js/password.js') }}"></script>
 </body>
 </html>

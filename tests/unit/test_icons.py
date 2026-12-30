@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from app.icons import IconNotFound, available_icons, render_icon
+from app.icons import ICON_DIR, IconNotFound, available_icons, render_icon
 
 
 class TestRendering:
@@ -56,6 +58,13 @@ class TestMissingIcons:
 class TestTheSet:
     def test_only_the_icons_in_use_are_shipped(self):
         """Section 2: Lucide SVGs, only the ones used."""
+        app = ICON_DIR.parent.parent
+        code = "".join(
+            path.read_text(encoding="utf-8")
+            for pattern in ("*.html", "*.py", "*.js")
+            for path in app.rglob(pattern)
+        )
         icons = available_icons()
         assert "bell" in icons
-        assert len(icons) < 40, "The icon set is growing beyond the ones in use"
+        unused = [name for name in icons if not re.search(f"['\"]{name}['\"]", code)]
+        assert unused == [], "Icons nothing uses"
