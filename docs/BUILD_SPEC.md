@@ -358,9 +358,13 @@ Every item opens its task. Do not add charts in version 1.
 
 ### 7.3 Board
 
-A segmented control on its own row, 52 px high, switches between **List**,
-**Kanban** and **Grid**, in that order. Remember the last choice per person.
-The stored value for Kanban is still `board`.
+The screen starts with a segmented control on its own row, 52 px high, in
+a `--surface` container at the left, aligned with the first column. It
+switches between **List**, **Kanban** and **Grid**, in that order, and
+remembers the last choice per person; the stored value for Kanban is still
+`board`. The board's name is in the top bar's picker, so the heading and
+the board's blurb are in the document for a screen reader and hidden from
+sight. Admins get **Edit board** at the right of that row.
 
 - **Kanban:** four columns — To do, In progress, Handover, Done — each 360 px wide with 24 px between them, 20 px of inner padding and 16 px corners. A heading row carries an 8 px coloured dot (orange, blue, gold, green), the name, and the count in words at the right: "3 open tasks", "1 open task", "2 completed tasks", and nothing when the column is empty. Admins get a full-width, 48 px **Add Task** button directly below the heading of **To do** only, because every task starts there. A column is as tall as its cards, up to the height the window leaves; beyond that its card list scrolls on its own while the heading and Add Task stay put. The fourth column runs past the right edge at 1440 px and is reached by the board's horizontal scrollbar. On a phone, one column at a time at about 88 % of the width, swiped sideways; the page itself never scrolls sideways.
 - **List:** a table with title, status, assignees, priority, due date and current worker, inside one rounded panel.

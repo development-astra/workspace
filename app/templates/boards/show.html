@@ -2,41 +2,50 @@
 {% block title %}{{ board.name }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-  <div class="page-head">
+  {#
+    The reference starts the board with the view switch and nothing else:
+    the board's name is already in the top bar's picker, so repeating it
+    here would be a second heading for the same thing. Section 8.6 still
+    wants one h1 on the screen, so it stays in the document and is only
+    hidden from sight, along with the board's blurb.
+  #}
+  <div class="page-head visually-hidden">
     <div>
       <h1>{{ board.name }}</h1>
-      {% if board.description %}<p class="text-muted">{{ board.description }}</p>{% endif %}
-    </div>
-
-    <div class="page-head__tools">
-      {% if current_user_is_admin %}
-        <a class="button" href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a>
-      {% endif %}
+      {% if board.description %}<p>{{ board.description }}</p>{% endif %}
     </div>
   </div>
 
   {#
-    The view switch sits on its own row at the left, aligned with the first
-    column (docs/LAYOUT_PROMPT.md). Section 7.3: Kanban, List or Grid,
-    remembered per person. A form, so the choice is a change the person
-    makes rather than something a followed link does, and so it works with
-    JavaScript turned off.
+    Section 7.3: Kanban, List or Grid, remembered per person. A form, so
+    the choice is a change the person makes rather than something a
+    followed link does, and so it works with JavaScript turned off.
   #}
-  <form class="segmented board-views" method="post"
-        action="{{ url_for('boards.choose_view', board_id=board.id) }}"
-        role="group" aria-label="How to show this board">
-    {{ csrf_field() }}
-    <input type="hidden" name="sort" value="{{ sort }}">
-    {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
-    {% for name, label in views %}
-      <button class="segmented__option{% if view == name %} is-current{% endif %}"
-              type="submit" name="view" value="{{ name }}"
-              {% if view == name %}aria-current="true"{% endif %}>
-        {{ icon(view_icons[name], size=16) }}
-        <span>{{ label }}</span>
-      </button>
-    {% endfor %}
-  </form>
+  <div class="board-head">
+    <form class="segmented board-views" method="post"
+          action="{{ url_for('boards.choose_view', board_id=board.id) }}"
+          role="group" aria-label="How to show this board">
+      {{ csrf_field() }}
+      <input type="hidden" name="sort" value="{{ sort }}">
+      {% set view_icons = {'board': 'kanban', 'list': 'list', 'grid': 'layout-grid'} %}
+      {% for name, label in views %}
+        <button class="segmented__option{% if view == name %} is-current{% endif %}"
+                type="submit" name="view" value="{{ name }}"
+                {% if view == name %}aria-current="true"{% endif %}>
+          {{ icon(view_icons[name], size=16) }}
+          <span>{{ label }}</span>
+        </button>
+      {% endfor %}
+    </form>
+
+    {#
+      The reference has nothing beside the switch, but an admin still needs
+      a way in to the board's own settings, and the top bar is full.
+    #}
+    {% if current_user_is_admin %}
+      <a class="button" href="{{ url_for('boards.edit', board_id=board.id) }}">Edit board</a>
+    {% endif %}
+  </div>
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}

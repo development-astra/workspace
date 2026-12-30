@@ -969,11 +969,12 @@ rewritten to the new numbers rather than left to contradict the code:
 in the menu. Nothing in section 4, in the routes or in the permission
 checks moved, and no test of either was weakened.
 
-The reference image the brief names, `docs/reference/board-layout.png`,
-is not in the repository. The work was done from the brief's own
-measurements and from the mockup the owner pasted into the conversation,
-and checked against screenshots of the running app. Where this file says
-"the reference" below, that is what is meant.
+The reference image the brief names is `docs/reference/board-layout.png`.
+It was missing while the work was done, so the layout was built from the
+brief's own measurements and from the mockup the owner pasted into the
+conversation; the owner has since added the image, and it is the same
+mockup. The screenshots the brief asks for sit beside it in the same
+folder, which `docs/reference/README.md` lists.
 
 ### D98. The profile menu and the theme control moved into the sidebar
 
@@ -983,12 +984,15 @@ control had to go somewhere, so they are pinned at the foot of the
 sidebar, which the reference leaves empty. On the 72 px rail the three
 theme options stack as icons and keep their names for a screen reader.
 
-### D99. The view switch sits on its own row
+### D99. The board starts with the view switch
 
 The reference has no board title: the board's name lives in the top bar's
-picker. Astra Tasks also needs one `h1` per screen (section 8.6), so the
-name and its description keep a row of their own and the switch sits
-below them, left aligned with the first column as the reference shows.
+picker, and the content begins with List / Kanban / Grid at the left,
+aligned with the first column. Astra Tasks matches that. Section 8.6
+still wants one `h1` on every screen, so the name and the board's blurb
+stay in the document and are hidden from sight only. "Edit board" sits at
+the right of that row, which the reference leaves empty: an admin needs a
+way into the board's own settings and the top bar is full.
 
 ### D100. The board screen fills the window
 

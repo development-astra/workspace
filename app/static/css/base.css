@@ -431,14 +431,23 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   overflow-y: auto;
   /* A slim rounded bar at the column's right edge, not a chrome-wide one. */
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: var(--border) var(--surface-2);
 }
 
 /* Firefox has the two properties above; this is the same bar for the rest. */
 .column__body::-webkit-scrollbar,
 .columns::-webkit-scrollbar { width: 8px; height: 8px; }
-.column__body::-webkit-scrollbar-track,
-.columns::-webkit-scrollbar-track { background: transparent; }
+.column__body::-webkit-scrollbar-track {
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+/* The board's own bar stays visible: it is how the fourth column is
+   reached, so it has to look like something to drag. */
+.columns::-webkit-scrollbar-track {
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+.columns { scrollbar-color: var(--border) var(--surface-2); }
 .column__body::-webkit-scrollbar-thumb,
 .columns::-webkit-scrollbar-thumb {
   background: var(--border);
@@ -577,8 +586,18 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .segmented__option.is-current:hover { color: var(--on-primary); }
 
-/* The view switch, on its own row below the board's name. */
-.board-views { align-self: start; margin-bottom: var(--space-6); }
+/* The view switch, on its own row below the board's name. The reference
+   holds it in a white container, not the tinted one the control uses
+   elsewhere (docs/reference/board-layout.png). */
+.board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+.board-views { align-self: start; background: var(--surface); }
 .board-views .segmented__option { min-height: 46px; }
 
 .card-grid {
