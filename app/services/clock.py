@@ -35,6 +35,16 @@ def to_local(moment: datetime, user: object | None) -> datetime:
     return moment.astimezone(zone_for(user))
 
 
+def local_time(moment: datetime, pattern: str = "%d %b %Y, %H:%M") -> str:
+    """The template filter: an instant as the signed-in person's clock had it.
+
+    No zone is named beside it, because it is the reader's own.
+    """
+    from flask_login import current_user
+
+    return to_local(moment, current_user).strftime(pattern)
+
+
 def today_for(user: object | None, now: datetime | None = None) -> date:
     """The reader's own calendar date, which decides what counts as overdue."""
     return to_local(now or utc_now(), user).date()

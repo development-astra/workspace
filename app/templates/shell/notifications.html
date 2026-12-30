@@ -1,31 +1,47 @@
 {% extends "base.html" %}
 {% block title %}Notifications · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-notices{% endblock %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <div class="page-head">
-      <h1>Notifications</h1>
-      {% if unread %}
-        <form method="post" action="{{ url_for('shell.read_notifications') }}">
-          {{ csrf_field() }}
-          <button class="button" type="submit">
-            {{ icon('check', size=16) }}<span>Mark all as read</span>
-          </button>
-        </form>
-      {% endif %}
-    </div>
+  <div class="page-head boards-head">
+    <h1>Notifications</h1>
+  </div>
 
-    {% if rows %}
-      {#
-        Section 9's events, newest first. The tint and the icon are never the
-        only sign that something is unread: the row says "New" as well
-        (section 10).
-      #}
-      <ol class="notice-list card">
-        {% for entry in rows %}
-          <li class="notice-row{% if not entry.row.read_at %} is-unread{% endif %}">
+  <div class="notice-bar">
+    <nav class="notice-tabs" aria-label="Which notifications">
+      <a href="{{ url_for('shell.notifications') }}"
+         {% if not unread_only %}aria-current="page"{% endif %}>All</a>
+      <a href="{{ url_for('shell.notifications', show='unread') }}"
+         {% if unread_only %}aria-current="page"{% endif %}>
+        Unread
+        <span class="badge badge--unread" data-unread
+              {% if not unread %}hidden{% endif %}>{{ unread or '' }}</span>
+      </a>
+    </nav>
+    {% if unread %}
+      <form method="post" action="{{ url_for('shell.read_notifications') }}" data-read-all>
+        {{ csrf_field() }}
+        {% if unread_only %}<input type="hidden" name="show" value="unread">{% endif %}
+        <button class="button button--small" type="submit">
+          {{ icon('check', size=16) }}<span>Mark all as read</span>
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  {#
+    Section 9's events, newest first, under the day they happened on. The
+    edge and the weight are never the only sign that something is unread:
+    the row says "New" as well (section 8.6).
+  #}
+  {% set seen = namespace(tasks=[]) %}
+  {% for day in days %}
+    <section class="card notice-day" aria-labelledby="day-{{ day.day.isoformat() }}">
+      <h2 id="day-{{ day.day.isoformat() }}">{{ day.label }}</h2>
+      <ol class="notice-list">
+        {% for entry in day.entries %}
+          {% set unread_row = not entry.row.read_at %}
+          <li class="notice-row{% if unread_row %} is-unread{% endif %}" data-notice="{{ entry.row.id }}">
             <span class="notice-row__icon notice-row__icon--{{ entry.tone }}" aria-hidden="true">
               {{ icon(entry.icon, size=18) }}
             </span>
@@ -33,10 +49,8 @@
             <div class="notice-row__text">
               {% if entry.title %}
                 <p class="notice-row__task">
-                  {% if entry.link %}
-                    <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">
-                      {{ entry.title }}
-                    </a>
+                  {% if entry.task %}
+                    <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">{{ entry.title }}</a>
                   {% else %}
                     {# Taken off the task, so the title stays but the way in goes. #}
                     <span class="text-muted">{{ entry.title }}</span>
@@ -44,29 +58,66 @@
                 </p>
               {% endif %}
               <p class="notice-row__what">{{ entry.sentence }}</p>
+              {% if entry.task %}
+                <p class="notice-row__where">
+                  {{ entry.task.board.name }}
+                  {# How the task stands now, once, on its newest line. #}
+                  {% if entry.task.id not in seen.tasks %}
+                    {% set seen.tasks = seen.tasks + [entry.task.id] %}
+                    {% if entry.task.status == 'waiting' %}
+                      <span aria-hidden="true">&middot;</span> Now waiting for pickup
+                    {% elif entry.task.status == 'paused' %}
+                      <span aria-hidden="true">&middot;</span> Now paused
+                    {% endif %}
+                  {% endif %}
+                </p>
+              {% endif %}
             </div>
 
-            <p class="notice-row__meta">
-              {% if not entry.row.read_at %}
-                <span class="pill pill--accent">New</span>
-              {% endif %}
-              <time class="text-small text-muted"
-                    datetime="{{ entry.row.created_at.isoformat() }}">
-                {{ entry.row.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+            <div class="notice-row__meta">
+              {% if unread_row %}<span class="pill pill--accent" data-new>New</span>{% endif %}
+              <time class="text-small text-muted" datetime="{{ entry.row.created_at.isoformat() }}">
+                {{- entry.row.created_at | local_time('%H:%M') -}}
               </time>
-            </p>
+              {% if unread_row %}
+                <form method="post" action="{{ url_for('shell.read_notifications') }}" data-read-one>
+                  {{ csrf_field() }}
+                  <input type="hidden" name="id" value="{{ entry.row.id }}">
+                  {% if unread_only %}<input type="hidden" name="show" value="unread">{% endif %}
+                  <button class="notice-row__read" type="submit" title="Mark as read"
+                          aria-label="Mark as read: {{ entry.title or entry.sentence }}">
+                    {{ icon('check', size=16) }}
+                  </button>
+                </form>
+              {% endif %}
+            </div>
           </li>
         {% endfor %}
       </ol>
-    {% else %}
-      <div class="empty-state card">
+    </section>
+  {% else %}
+    <div class="empty-state card">
+      {% if unread_only %}
+        {{ icon('square-check-big', size=32) }}
+        <h2>You are up to date</h2>
+        <p>Nothing is unread. Everything you have been sent is under All.</p>
+        <a class="button" href="{{ url_for('shell.notifications') }}">Show all</a>
+      {% else %}
         {{ icon('bell', size=32) }}
         <h2>Nothing yet</h2>
         <p>
           Who started what, what was handed to you, and when a shift is ending
           will show up here.
         </p>
-      </div>
-    {% endif %}
-  </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if limit %}<p class="notice-end">These are the latest {{ limit }}.</p>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initNotices } from "{{ url_for('static', filename='js/notices.js') }}";
+    initNotices();
+  </script>
 {% endblock %}

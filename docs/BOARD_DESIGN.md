@@ -118,6 +118,18 @@ with its length and, when it runs past midnight, the day it ends on. The total
 for the week is beside the heading. At the right, what happens after the button
 is pressed. Editing leaves that out and is one column.
 
+## Notifications
+
+On the backdrop at 720 px, because they are sentences. All and Unread are two
+round tabs at the left, and Mark all as read is at the right while anything is
+unread. A card for each day, called Today, Yesterday or by its date.
+
+**Row:** the event's icon on a wash of its own colour; the task, what happened,
+and the board; at the right the time and, on an unread one, the word "New", a
+gold edge and a round button that marks only that one. The newest line about a
+task that is waiting or paused says so. The whole row opens the task, and
+opening it marks the line as read.
+
 ## Type
 
 Archivo semibold for headings, board names, column names and card titles.

@@ -10,7 +10,7 @@ longer see loses its link but keeps its line.
 from __future__ import annotations
 
 import pathlib
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -184,6 +184,76 @@ class TestTheScreen:
         body = page(signed_in(world["maria"]))
         assert "Chase the invoice" in body
         assert f'href="/tasks/{world["task"].id}"' not in body
+
+
+class TestReadingThemByDay:
+    """docs/BOARD_DESIGN.md: a card for each day, in the reader's own zone."""
+
+    def test_the_day_and_the_time_are_the_readers(self, signed_in, world):
+        """One minute past four in the afternoon in London is already the
+        next morning in Manila (section 11: stored in UTC, shown locally)."""
+        world["maria"].timezone = "Asia/Manila"
+        tell(world["maria"], world["task"], service.Kind.STARTED, worker="Sam Okoro", title="A")
+        row = db.session.scalar(db.select(Notification).where(Notification.kind == "task_started"))
+        row.created_at = datetime(2020, 3, 1, 16, 1, tzinfo=UTC)
+        db.session.commit()
+
+        body = page(signed_in(world["maria"]))
+        assert "Monday 2 March 2020" in body
+        assert ">00:01<" in body
+        assert "UTC" not in body
+
+    def test_days_are_named_as_a_person_would(self):
+        today = date(2026, 1, 1)
+        assert service.day_label(today, today) == "Today"
+        assert service.day_label(date(2025, 12, 31), today) == "Yesterday"
+        assert service.day_label(date(2025, 12, 30), today) == "Tuesday 30 December 2025"
+        assert service.day_label(date(2026, 1, 1), date(2026, 1, 9)) == "Thursday 1 January"
+
+
+class TestReadingThemOneAtATime:
+    def two(self, world) -> list[int]:
+        for name in ("First", "Second"):
+            tell(world["maria"], world["task"], service.Kind.STARTED, worker=name, title="A")
+        return list(
+            db.session.scalars(
+                db.select(Notification.id)
+                .where(
+                    Notification.user_id == world["maria"].id,
+                    Notification.kind == service.Kind.STARTED,
+                )
+                .order_by(Notification.id)
+            )
+        )
+
+    def test_one_button_marks_one_and_the_unread_list_drops_it(self, signed_in, world):
+        first, _ = self.two(world)
+        before = service.unread_count(world["maria"].id)
+        client = signed_in(world["maria"])
+        response = client.post("/notifications/read", data={"id": first, "show": "unread"})
+        assert response.headers["Location"].endswith("/notifications?show=unread")
+        assert service.unread_count(world["maria"].id) == before - 1
+
+        body = client.get("/notifications?show=unread").get_data(as_text=True)
+        assert "Second started" in body
+        assert "First started" not in body
+        assert "First started" in page(client)
+
+    def test_an_id_that_is_not_a_number_does_not_mark_everything(self, signed_in, world):
+        self.two(world)
+        before = service.unread_count(world["maria"].id)
+        signed_in(world["maria"]).post("/notifications/read", data={"id": "x"})
+        assert service.unread_count(world["maria"].id) == before
+
+    def test_nobody_can_mark_somebody_elses(self, signed_in, world):
+        first, _ = self.two(world)
+        before = service.unread_count(world["maria"].id)
+        signed_in(world["sam"]).post("/notifications/read", data={"id": first})
+        assert service.unread_count(world["maria"].id) == before
+
+    def test_an_empty_unread_list_says_so(self, signed_in, world):
+        body = signed_in(world["maria"]).get("/notifications?show=unread").get_data(as_text=True)
+        assert "You are up to date" in body
 
 
 # ---- The badge ------------------------------------------------------------

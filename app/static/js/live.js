@@ -46,7 +46,7 @@ export function hasUnsentText(root) {
   );
 }
 
-function setUnread(count) {
+export function setUnread(count) {
   document.querySelectorAll('[data-unread]').forEach((badge) => {
     badge.textContent = String(count);
     badge.hidden = count === 0;

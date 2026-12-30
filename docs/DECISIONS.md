@@ -1318,3 +1318,15 @@ form now refuses it.
 
 A new person's time zone starts as the admin's own, with the time there shown
 beside it, so a wrong one is noticed before the first handover.
+
+### D125. A notification is read when it is opened, and times are the reader's
+
+D57 still holds: looking at the list marks nothing. Opening a task from it now
+marks the line that led there, and each unread line has its own button, so the
+count on the bell means something without pressing Mark all as read. The API
+could always do this; nothing on the screen asked it to. Without JavaScript the
+buttons still work and opening a task marks nothing.
+
+Notifications, handovers, comments, the history of a task and the expiry of an
+invite link were shown in UTC. Section 11 says the reader's own time zone, so
+they now go through one filter, `local_time`, and no longer name a zone.

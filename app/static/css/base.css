@@ -1376,72 +1376,113 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 
 /* ---- Notifications (sections 7.1 and 9) ------------------------------- */
 
-/* Sentences, so a readable measure rather than the whole window. */
-/* The panel's padding is the row's instead, so an unread row's tint is a
-   band across the list with an even margin, not a box floating in it. */
-.notice-list { display: grid; gap: 0; list-style: none; margin: 0; padding: var(--space-2); }
+/* On the backdrop like the other screens (docs/BOARD_DESIGN.md), at a
+   readable measure because these are sentences: a card for each day. */
+.is-notices > * { max-width: var(--panel-measure); margin-inline: auto; }
+.notice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.notice-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.notice-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.notice-tabs a:hover { color: var(--text); }
+.notice-tabs a[aria-current] { background: var(--primary); color: var(--on-primary); }
+
+.notice-day { margin-bottom: var(--space-4); padding: 0; overflow: hidden; border-color: var(--card-edge); }
+.notice-day h2 {
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  font-size: var(--text-card-title);
+}
+.notice-list { margin: 0; padding: 0; list-style: none; }
 .notice-row {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-control);
+  padding: var(--space-3) var(--space-5);
 }
-.notice-row + .notice-row { box-shadow: 0 -1px 0 var(--border); }
+.notice-row + .notice-row { border-top: 1px solid var(--border); }
+.notice-row:has(.notice-row__task a):hover { background: var(--surface-2); }
 
 /* One shape per kind of event, so a long list is read before it is read
-   as sentences. The badge is the same grey on every row; only the mark
-   inside it carries the colour, which keeps the list calm. */
+   as sentences, on a wash of the event's own colour. */
 .notice-row__icon {
+  --tone: var(--muted);
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+  color: var(--tone);
 }
-.notice-row__icon--done { color: var(--dot-done); }
-.notice-row__icon--working { color: var(--dot-in-progress); }
-.notice-row__icon--waiting { color: var(--dot-waiting); }
+.notice-row__icon--done { --tone: var(--dot-done); }
+.notice-row__icon--working { --tone: var(--dot-in-progress); }
+.notice-row__icon--waiting { --tone: var(--dot-waiting); }
 
 .notice-row__text { display: grid; gap: 2px; min-width: 0; }
-.notice-row__task { margin: 0; font-weight: var(--weight-semibold); }
-.notice-row__task a:hover { color: var(--focus); }
+.notice-row__task { margin: 0; font-weight: var(--weight-medium); }
+/* The whole row opens the task; the button sits above the link. */
+.notice-row__task a { color: inherit; text-decoration: none; }
+.notice-row__task a::after { content: ""; position: absolute; inset: 0; }
+.notice-row__task a:focus-visible { outline: none; }
+.notice-row__task a:focus-visible::after { outline: 2px solid var(--focus); outline-offset: -3px; }
 .notice-row__what { margin: 0; color: var(--muted); font-size: var(--text-small); }
+.notice-row__where { margin: 0; color: var(--muted); font-size: var(--text-small); }
 
-/* The time sits beside the row rather than under it: three lines of
-   left-aligned text gave the eye nothing to follow down the list. */
-.notice-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin: 0;
-  text-align: right;
+.notice-row__meta { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; margin: 0; }
+.notice-row__meta form { position: relative; z-index: 1; display: flex; }
+.notice-row__read {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
 }
+.notice-row__read:hover { border-color: var(--primary); color: var(--text); }
 
-/* Unread is marked by the word "New" first; these are second signals, so
-   colour is never carrying it alone (section 8.6). */
-.notice-row.is-unread { background: var(--surface-2); }
-.notice-row.is-unread .notice-row__icon { background: var(--surface); }
+/* Unread is said by the word "New" first. The weight and the edge are
+   second signals, so colour is never carrying it alone (section 8.6). */
+.notice-row.is-unread { box-shadow: inset 4px 0 0 var(--accent); }
+.notice-row.is-unread .notice-row__task { font-weight: var(--weight-semibold); }
 .notice-row.is-unread .notice-row__what { color: var(--text); }
+.notice-end { color: var(--on-backdrop); font-size: var(--text-small); text-align: center; }
 
 /* On a phone the time cannot keep a column of its own: holding one left
    the sentence a word wide. It drops under the row's own text instead. */
 @media (max-width: 640px) {
-  .notice-row { grid-template-columns: auto minmax(0, 1fr); }
-  .notice-row__icon { grid-column: 1; grid-row: 1; }
-  .notice-row__text { grid-column: 2; grid-row: 1; }
-  .notice-row__meta {
-    grid-column: 2;
-    grid-row: 2;
-    justify-content: flex-start;
-    margin-top: var(--space-2);
-    text-align: left;
-  }
+  .notice-day h2 { padding-inline: var(--space-4); }
+  .notice-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; padding-inline: var(--space-4); }
+  .notice-row__meta { grid-column: 2; }
+  .notice-row__meta form { margin-left: auto; }
 }
 
 /* ---- Dashboard (7.2) --------------------------------------------------- */
@@ -1684,6 +1725,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   [role="radio"],
   [role="tab"],
   .choice__face,
+  .notice-tabs a,
+  .notice-row__read,
   .label-option .label-chip,
   .chip-toggle__face {
     min-height: 44px;
@@ -1700,6 +1743,10 @@ h1.task-detail__title { font-size: var(--text-page-title); }
     align-items: center;
     min-height: 44px;
   }
+
+  .notice-row__read { width: 44px; }
+  /* The room a fingertip needs, without the gap it would leave. */
+  .notice-row__task:has(a) { margin-block: -4px -10px; }
 
   /* Small is a matter of width and weight, not of how hard it is to hit. */
   .button--small { min-height: 44px; }

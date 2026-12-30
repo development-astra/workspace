@@ -214,7 +214,7 @@
       {% if task.completed_at %}
         <div>
           <dt>Finished</dt>
-          <dd>{{ task.completed_at.strftime('%d %B %Y') }}</dd>
+          <dd>{{ task.completed_at | local_time('%d %B %Y') }}</dd>
         </div>
       {% endif %}
     </dl>
@@ -367,7 +367,7 @@
             {{ avatar(entry.user) }}
             <span class="comment__who">{{ entry.user.name }}</span>
             <time class="text-muted" datetime="{{ entry.created_at.isoformat() }}">
-              {{ entry.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+              {{ entry.created_at | local_time }}
             </time>
             {% if entry.edited_at %}<span class="text-muted">&middot; edited</span>{% endif %}
           </p>
@@ -415,7 +415,7 @@
             <span class="history__who">{{ event.actor.name if event.actor else 'Astra Tasks' }}</span>
             <span>{{ event_sentence(event.kind) }}</span>
             <time class="text-small text-muted" datetime="{{ event.created_at.isoformat() }}">
-              {{ event.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+              {{ event.created_at | local_time }}
             </time>
           </li>
         {% endfor %}

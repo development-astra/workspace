@@ -18,7 +18,7 @@ business, because it is a rule. This module knows how to tell them.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -122,6 +122,29 @@ def unread_count(user_id: int) -> int:
         )
         or 0
     )
+
+
+def recent(user_id: int, *, unread_only: bool = False, limit: int = 100) -> list[Notification]:
+    """One person's notifications, newest first."""
+    query = (
+        select(Notification)
+        .where(Notification.user_id == user_id)
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
+        .limit(limit)
+    )
+    if unread_only:
+        query = query.where(Notification.read_at.is_(None))
+    return list(db.session.scalars(query))
+
+
+def day_label(day: date, today: date) -> str:
+    """The heading over one day's notifications, as a person would say it."""
+    if day == today:
+        return "Today"
+    if day == today - timedelta(days=1):
+        return "Yesterday"
+    label = f"{day:%A} {day.day} {day:%B}"
+    return label if day.year == today.year else f"{label} {day.year}"
 
 
 def mark_read(user_id: int, *, now: datetime, ids: Iterable[int] | None = None) -> int:
