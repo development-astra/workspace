@@ -11,7 +11,7 @@
       {# Assumption A9: the app sends no email; the admin passes the link on. #}
       <p>
         Send this link to {{ invite.user.name }}, for example on WhatsApp. It
-        works once, and expires {{ invite.expires_at.strftime('%d %B %Y at %H:%M') }} UTC.
+        works once, and expires {{ invite.expires_at | local_time('%d %B %Y at %H:%M') }}.
       </p>
 
       <div class="copy-row">

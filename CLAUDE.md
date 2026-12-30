@@ -141,6 +141,7 @@
   any other way.
 - `tests/integration/test_security_review.py` is section 12 read bullet by
   bullet. Add to it when a rule changes; it is where a reviewer looks.
+- Print an instant with `| local_time`, never `strftime` on it: that shows UTC.
 
 ## Deployment
 - `.do/app.yaml` is the only description of production: `web` (Gunicorn),

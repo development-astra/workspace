@@ -16,19 +16,24 @@ from dataclasses import dataclass
 
 from flask import Blueprint, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.orm import joinedload
 
 from app.extensions import db
+from app.models import Task
 from app.services import dashboard as dashboard_service
 from app.services import feed as feed_service
 from app.services import handover
 from app.services import search as search_service
 from app.services.clock import to_local, today_for, utc_now
-from app.services.permissions import is_admin
+from app.services.permissions import is_admin, visible_tasks
 from app.services.theme import THEME_COOKIE, theme_for_request
 
 bp = Blueprint("shell", __name__)
 
 APP_NAME = "Astra Tasks"  # Assumption A10.
+
+#: As far back as the notifications screen goes.
+NOTICES_SHOWN = 100
 
 
 @dataclass(frozen=True)
@@ -253,60 +258,68 @@ def search():
 @bp.get("/notifications")
 @login_required
 def notifications():
-    """Section 9's events, newest first, in words (section 7.1).
+    """Section 9's events in words, newest first and a day at a time (7.1).
 
     Nothing is marked read by looking: a glance at the list on the way past
-    should not lose the one thing you meant to come back to. The button
-    does it, and the API does it for a single notification that is opened.
+    should not lose the one thing you meant to come back to. Opening one
+    does it, and so do the buttons.
     """
-    from sqlalchemy import select
-
-    from app.models import Notification, Task
     from app.services import notifications as service
 
-    rows = db.session.scalars(
-        select(Notification)
-        .where(Notification.user_id == current_user.id)
-        .order_by(Notification.created_at.desc(), Notification.id.desc())
-        .limit(100)
-    ).all()
+    unread_only = request.args.get("show") == "unread"
+    rows = service.recent(current_user.id, unread_only=unread_only, limit=NOTICES_SHOWN)
 
     # Only the tasks this person may still see: somebody taken off a task
     # keeps the notification but loses the link (section 3).
-    from app.services.permissions import visible_tasks
-
-    visible = set(
-        db.session.scalars(
-            visible_tasks(current_user, include_archived=True).with_only_columns(Task.id)
+    tasks = {
+        task.id: task
+        for task in db.session.scalars(
+            visible_tasks(current_user, include_archived=True)
+            .where(Task.id.in_({row.task_id for row in rows if row.task_id}))
+            .options(joinedload(Task.board))
         )
-    )
+    }
 
-    return render_template(
-        "shell/notifications.html",
-        rows=[
+    today = today_for(current_user)
+    days: list[dict] = []
+    for row in rows:
+        day = to_local(row.created_at, current_user).date()
+        if not days or days[-1]["day"] != day:
+            days.append({"day": day, "label": service.day_label(day, today), "entries": []})
+        days[-1]["entries"].append(
             {
                 "row": row,
                 "sentence": service.sentence(row),
                 "title": service.title_of(row),
-                "link": row.task_id in visible,
+                "task": tasks.get(row.task_id),
                 "icon": service.icon_of(row),
                 "tone": service.tone_of(row),
             }
-            for row in rows
-        ],
+        )
+
+    return render_template(
+        "shell/notifications.html",
+        days=days,
         unread=service.unread_count(current_user.id),
+        unread_only=unread_only,
+        limit=NOTICES_SHOWN if len(rows) == NOTICES_SHOWN else None,
     )
 
 
 @bp.post("/notifications/read")
 @login_required
 def read_notifications():
-    """Mark everything read, from the page's own button."""
+    """Mark one read when the form names it, and everything when it does not."""
     from app.services.notifications import mark_read
 
-    mark_read(current_user.id, now=utc_now())
+    ids = None
+    if "id" in request.form:
+        chosen = request.form.get("id", type=int)
+        ids = [] if chosen is None else [chosen]
+    mark_read(current_user.id, now=utc_now(), ids=ids)
     db.session.commit()
-    return redirect(url_for("shell.notifications"))
+    show = "unread" if request.form.get("show") == "unread" else None
+    return redirect(url_for("shell.notifications", show=show))
 
 
 @bp.get("/go-to-board")
