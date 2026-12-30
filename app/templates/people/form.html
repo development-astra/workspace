@@ -1,65 +1,111 @@
 {% extends "base.html" %}
 {% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-form{% endblock %}
+
+{# One text field: its label, a hint, and what was wrong with it, all three
+   tied to the box so a screen reader hears them together. #}
+{% macro text_field(field, help='', help_id='', css_class='') %}
+  <div class="field{% if css_class %} {{ css_class }}{% endif %}">
+    {{ field.label }}
+    {% set described = [help_id if help or help_id else '', field.id ~ '-error' if field.errors else ''] | select | join(' ') %}
+    {% set attrs = {'aria-describedby': described} if described else {} %}
+    {% if field.errors %}{% set _ = attrs.update({'aria-invalid': 'true'}) %}{% endif %}
+    {{ field(class="input", autocomplete="off", **dict(attrs, **kwargs)) }}
+    {% if help %}<p class="field__help text-small" id="{{ help_id }}">{{ help }}</p>{% endif %}
+    {% if caller %}{{ caller() }}{% endif %}
+    <div class="field__error" id="{{ field.id }}-error">{% for m in field.errors %}<p>{{ m }}</p>{% endfor %}</div>
+  </div>
+{% endmacro %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <h1>{{ heading }}</h1>
+  {# Section 7.7, laid out like the task form (docs/BOARD_DESIGN.md): who they
+     are, then when they work, with the buttons always in reach. #}
+  <form method="post" novalidate class="create{% if person %} create--single{% endif %}" data-person-form>
+    {{ form.csrf_token }}
+    <h1 class="create__title">{{ heading }}</h1>
 
-    <form method="post" novalidate class="card stack">
-      {{ form.csrf_token }}
+    <div class="create__main">
+      <section class="card stack">
+        <h2>Their details</h2>
+        {{ text_field(form.name) }}
+        <div class="field-pair">
+          {{ text_field(form.email, inputmode="email") }}
+          {{ text_field(form.whatsapp, inputmode="tel", placeholder="+15550100123",
+                        help="Start with the country code. The next person uses it if a handover note is missing.",
+                        help_id="whatsapp-help") }}
+        </div>
 
-      <div class="field">
-        {{ form.name.label }}
-        {{ form.name(class="input", autocomplete="name") }}
-        <div class="field__error">{% for m in form.name.errors %}<p>{{ m }}</p>{% endfor %}</div>
-      </div>
+        <fieldset class="create__group">
+          <legend class="create__label">Role</legend>
+          <div class="role-picker">
+            {% for value, label, about in [
+                ('member', 'Member', 'Works on tasks during their shifts and hands them over.'),
+                ('admin', 'Admin', 'Creates and assigns tasks. Is not assigned any.')] %}
+              <label class="role-option">
+                <input type="radio" name="role" value="{{ value }}"
+                       {% if (form.role.data or 'member') == value %}checked{% endif %}>
+                <span>
+                  <span class="role-option__name">{{ label }}</span>
+                  <span class="role-option__about">{{ about }}</span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          <div class="field__error">{% for m in form.role.errors %}<p>{{ m }}</p>{% endfor %}</div>
+        </fieldset>
+      </section>
 
-      <div class="field">
-        {{ form.email.label }}
-        {{ form.email(class="input", autocomplete="email", inputmode="email") }}
-        <div class="field__error">{% for m in form.email.errors %}<p>{{ m }}</p>{% endfor %}</div>
-      </div>
+      <fieldset class="card create__group" data-shifts>
+        <legend class="visually-hidden">Weekly shifts</legend>
+        <div class="create__head">
+          <h2>Weekly shifts</h2>
+          <span class="badge" data-shift-total hidden></span>
+          <span class="pill pill--muted only-admin-role">Optional for an admin</span>
+        </div>
 
-      <div class="field">
-        {{ form.whatsapp.label }}
-        {{ form.whatsapp(class="input", inputmode="tel", placeholder="+15550100123",
-                         **{'aria-describedby': 'whatsapp-help'}) }}
-        <p id="whatsapp-help" class="field__help text-small">
-          Include the country code. It is shown on a handover note when someone
-          leaves without one, so the next person can reach them.
-        </p>
-        <div class="field__error">{% for m in form.whatsapp.errors %}<p>{{ m }}</p>{% endfor %}</div>
-      </div>
-
-      <div class="field">
-        {{ form.role.label }}
-        {{ form.role(class="input") }}
-        <p class="field__help text-small">Admins manage tasks and are not assigned to them.</p>
-        <div class="field__error">{% for m in form.role.errors %}<p>{{ m }}</p>{% endfor %}</div>
-      </div>
-
-      <div class="field">
-        {{ form.timezone.label }}
-        {{ form.timezone(class="input", list="timezones", autocomplete="off") }}
+        {% call text_field(form.timezone, list="timezones", help_id="timezone-help") %}
+          <p id="timezone-help" class="field__help text-small">
+            Shifts and handovers follow this time zone. <span data-zone-clock></span>
+          </p>
+        {% endcall %}
         <datalist id="timezones">
           {% for value, label in timezones %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </datalist>
-        <p class="field__help text-small">
-          Shifts are written in this time zone, and handovers happen by it.
-        </p>
-        <div class="field__error">{% for m in form.timezone.errors %}<p>{{ m }}</p>{% endfor %}</div>
-      </div>
 
-      <fieldset class="fieldset">
-        <legend>Weekly shifts</legend>
-        <p class="field__help text-small">
-          Members need at least one. A day can have more than one, and a shift
-          ending at or before it starts finishes the next day.
-        </p>
+        {#
+          Most people work the same hours on several days, so the days are
+          picked together and added in one press. It needs JavaScript, so it
+          stays hidden without it, and nothing in it is posted.
+        #}
+        <div class="shift-planner" data-shift-planner hidden>
+          <fieldset class="create__group">
+            <legend class="create__label">Days</legend>
+            <div class="day-picker">
+              {% for day in weekdays %}
+                <label class="choice">
+                  <input type="checkbox" value="{{ loop.index0 }}" data-plan-day aria-label="{{ day }}">
+                  <span class="choice__face" aria-hidden="true">{{ day[:3] }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <div class="shift-planner__times">
+            <div class="field">
+              <label for="plan-start">Starts</label>
+              <input class="input" id="plan-start" type="time" value="09:00" data-plan-start>
+            </div>
+            <div class="field">
+              <label for="plan-end">Ends</label>
+              <input class="input" id="plan-end" type="time" value="17:00" data-plan-end>
+            </div>
+            <button class="button" type="button" data-plan-add>
+              {{ icon('plus', size=18) }}<span>Add shifts</span>
+            </button>
+          </div>
+        </div>
+        <p class="field__error" data-plan-message role="status"></p>
 
-        <div class="field__error">{% for m in form.shifts.errors %}<p>{{ m }}</p>{% endfor %}</div>
+        <div class="field__error">{% for m in form.shifts.errors if m is string %}<p>{{ m }}</p>{% endfor %}</div>
 
         <ol class="shift-list" data-shift-list>
           {% for entry in form.shifts %}
@@ -68,30 +114,50 @@
               {{ entry.start_time(class="input", **{'aria-label': 'Starts'}) }}
               <span aria-hidden="true">to</span>
               {{ entry.end_time(class="input", **{'aria-label': 'Ends'}) }}
+              <span class="shift-row__length" data-shift-length></span>
               <button class="icon-button" type="button" data-remove-shift
                       aria-label="Remove this shift">{{ icon('x', size=18) }}</button>
             </li>
           {% endfor %}
         </ol>
-
-        <button class="button" type="button" data-add-shift>
-          {{ icon('plus', size=18) }}<span>Add a shift</span>
-        </button>
+        <p class="shift-empty" data-shift-empty hidden>
+          No shifts yet. Choose the days and hours above, then press Add shifts.
+        </p>
+        <p class="field__help text-small">
+          A day can have more than one shift. One that ends at or before it
+          starts finishes the next day.
+        </p>
       </fieldset>
+    </div>
 
-      <div class="form__actions">
-        <button class="button button--primary" type="submit">
-          {{ 'Save changes' if person else 'Add person' }}
-        </button>
-        <a class="button" href="{{ url_for('people.index') }}">Cancel</a>
-      </div>
-    </form>
-  {% endblock %}
+    {% if not person %}
+      <aside class="create__side" aria-labelledby="next-heading">
+        <section class="card stack">
+          <h2 id="next-heading">What happens next</h2>
+          <ol class="steps">
+            <li>You get a private link for them. The app sends no email.</li>
+            <li>Copy it and send it, for example on WhatsApp. It works once, for 7 days.</li>
+            <li>They open it and choose their own password.</li>
+          </ol>
+        </section>
+      </aside>
+    {% endif %}
 
-  {% block scripts %}
-    <script type="module" nonce="{{ csp_nonce }}">
-      import { initShiftList } from "{{ url_for('static', filename='js/shifts.js') }}";
-      initShiftList();
-    </script>
-  </div>
+    <div class="create__bar">
+      <p class="field__error" role="alert">
+        {%- if form.errors %}Nothing is saved yet. Check what is marked in red above.{% endif -%}
+      </p>
+      <a class="button" href="{{ url_for('people.index') }}">Cancel</a>
+      <button class="button button--primary" type="submit">
+        {{ 'Save changes' if person else 'Add person' }}
+      </button>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initPersonForm } from "{{ url_for('static', filename='js/shifts.js') }}";
+    initPersonForm();
+  </script>
 {% endblock %}

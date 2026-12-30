@@ -1304,3 +1304,17 @@ saw before.
 
 The bar is an SVG because its widths are attributes, and section 12's policy
 refuses inline styles.
+
+### D124. Shifts are added by the week, and a missing time is refused
+
+Section 7.7 asks for at least one weekly shift. Five equal days meant pressing
+Add a shift five times and typing ten times of day. The planner on the form
+adds the same hours to every day picked. It is JavaScript over the same posted
+rows; without it there is still one row to fill in.
+
+A shift with a start and no end, or the other way round, used to be saved with
+midnight in the gap, which would have handed tasks over at the wrong hour. The
+form now refuses it.
+
+A new person's time zone starts as the admin's own, with the time there shown
+beside it, so a wrong one is noticed before the first handover.

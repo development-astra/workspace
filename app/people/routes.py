@@ -13,7 +13,7 @@ from app.models import User
 from app.people.forms import PersonForm, timezone_choices
 from app.services import people
 from app.services.permissions import admin_required
-from app.services.shifts import describe
+from app.services.shifts import WEEKDAY_NAMES, describe
 
 bp = Blueprint("people", __name__, url_prefix="/settings/people")
 
@@ -57,7 +57,8 @@ def index():
 @bp.route("/new", methods=["GET", "POST"])
 @admin_required
 def new():
-    form = PersonForm()
+    # Most people work where their admin does; it is one field to change.
+    form = PersonForm(data={"timezone": current_user.timezone})
     if not form.shifts.entries:
         form.shifts.append_entry()
 
@@ -91,6 +92,7 @@ def new():
         form=form,
         person=None,
         timezones=timezone_choices(),
+        weekdays=WEEKDAY_NAMES,
         heading="Add a person",
     )
 
@@ -134,6 +136,7 @@ def edit(person_id: int):
         form=form,
         person=person,
         timezones=timezone_choices(),
+        weekdays=WEEKDAY_NAMES,
         heading=f"Edit {person.name}",
     )
 

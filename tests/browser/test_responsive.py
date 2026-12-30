@@ -182,6 +182,11 @@ class TestEveryScreen:
         page = at("/settings/people/", viewport, sign_in_as="admin")
         check(page, "People", width)
 
+    def test_the_person_form(self, at, world, width, viewport):
+        page = at("/settings/people/new", viewport, sign_in_as="admin")
+        page.get_by_role("button", name="Add shifts").click()
+        check(page, "The person form", width)
+
     def test_the_labels_screen(self, at, world, width, viewport):
         page = at("/settings/labels", viewport, sign_in_as="admin")
         check(page, "Labels", width)

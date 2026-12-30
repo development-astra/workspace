@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import zoneinfo
-from datetime import time
 
 from flask_wtf import FlaskForm
 from wtforms import FieldList, FormField, SelectField, StringField, TimeField
@@ -40,11 +39,15 @@ class ShiftForm(FlaskForm):
     def is_blank(self) -> bool:
         return self.start_time.data is None and self.end_time.data is None
 
+    @property
+    def is_half_filled(self) -> bool:
+        return (self.start_time.data is None) != (self.end_time.data is None)
+
     def to_spec(self) -> ShiftSpec:
         return ShiftSpec(
             weekday=int(self.weekday.data),
-            start_time=self.start_time.data or time(0, 0),
-            end_time=self.end_time.data or time(0, 0),
+            start_time=self.start_time.data,
+            end_time=self.end_time.data,
         )
 
 
@@ -99,6 +102,12 @@ class PersonForm(FlaskForm):
 
     def validate(self, extra_validators=None) -> bool:
         if not super().validate(extra_validators):
+            return False
+
+        # One time without the other is a slip. Guessing midnight for it would
+        # hand somebody's tasks over at the wrong hour (D124).
+        if any(entry.form.is_half_filled for entry in self.shifts):
+            self.shifts.errors.append("Each shift needs a start and an end time.")
             return False
 
         # Section 7.7: members need at least one shift. Admins are not

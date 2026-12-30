@@ -34,6 +34,7 @@ PLAIN_SCREENS = [
     ("help", "/help", "member"),
     ("settings", "/settings/profile", "member"),
     ("people", "/settings/people/", "admin"),
+    ("adding a person", "/settings/people/new", "admin"),
     ("labels", "/settings/labels", "admin"),
     ("the logout page", "/logout", "member"),
 ]

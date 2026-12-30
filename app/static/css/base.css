@@ -256,18 +256,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .fieldset legend { padding: 0 var(--space-2); font-weight: var(--weight-semibold); }
 
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.shift-list { display: grid; gap: var(--space-2); }
-.shift-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-@media (max-width: 640px) {
-  .shift-row { grid-template-columns: 1fr 1fr; }
-  .shift-row > span { display: none; }
-}
-
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
 /* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */
@@ -396,6 +384,89 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   outline-offset: 2px;
 }
 
+.create--single { grid-template-columns: minmax(0, var(--panel-measure)); justify-content: center; }
+.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+
+/* Two roles, each with what it means, rather than a list with a footnote. */
+.role-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.role-option {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.role-option:hover { border-color: var(--muted); }
+.role-option input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
+.role-option:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.role-option__name { display: block; font-weight: var(--weight-medium); }
+.role-option__about { display: block; color: var(--muted); font-size: var(--text-small); }
+.create:not(:has([name="role"][value="admin"]:checked)) .only-admin-role { display: none; }
+
+/* The week: pick the days, give the hours, add them together. */
+.shift-planner {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.day-picker .choice__face { min-height: 40px; border: 1px solid var(--border); background: var(--surface); }
+.day-picker input:checked + .choice__face { border-color: var(--primary); background: var(--primary); }
+.shift-planner .button { background: var(--surface); }
+.shift-planner__times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+.shift-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.shift-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.shift-row + .shift-row { border-top: 1px solid var(--border); }
+.shift-row__length { color: var(--muted); font-size: var(--text-small); }
+.shift-empty {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.steps { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: var(--space-3);
+  counter-increment: step;
+  font-size: var(--text-small);
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: var(--weight-semibold);
+}
+
 /* The buttons stay in reach however long the form gets, and what went
    wrong is said beside them, where the person is looking. */
 .create__bar {
@@ -457,9 +528,20 @@ html:has(.create__bar) { scroll-padding-bottom: 100px; }
 .board-preview__card span:first-child { width: 45%; }
 
 @media (max-width: 899px) {
-  .create, .create--board { grid-template-columns: minmax(0, 1fr); }
+  .create, .create--board, .create--single { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .field-pair, .role-picker { grid-template-columns: minmax(0, 1fr); }
+  .shift-planner { padding: var(--space-3); }
+  .shift-planner__times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shift-planner__times .button { grid-column: 1 / -1; justify-content: center; }
+  /* The day and the cross on one line, the hours under them. */
+  .shift-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .shift-row > span[aria-hidden] { display: none; }
+  .shift-row select { grid-area: 1 / 1; }
+  .shift-row__length { grid-area: 1 / 2; }
+  .shift-row .icon-button { grid-area: 1 / 3; }
+  .shift-row input { grid-row: 2; }
   /* Clear of the bottom bar. */
   .create__bar { bottom: var(--bottombar-height); }
   .create__bar { flex-wrap: wrap; }
