@@ -5,7 +5,7 @@
   whole app and the two can never disagree.
 
   Expects the context that boards._task_context builds, plus:
-    panel  - true inside the sliding panel, false on the full page.
+    panel  - true inside the board's window, false on the full page.
 #}
 {% set panel = panel | default(false) %}
 {% set title_tag = 'h2' if panel else 'h1' %}
@@ -33,7 +33,7 @@
 <div class="task-detail" data-task="{{ task.id }}" data-status="{{ task.status }}">
 
   {# 1. Status and main action ------------------------------------------ #}
-  <div class="task-detail__lead">
+  <div class="task-detail__lead" data-task-lead>
     <p class="task-detail__tags">
       {% include "partials/status_pill.html" %}
       {% if worker %}
@@ -156,87 +156,156 @@
     </section>
   {% endif %}
 
-  {# 3. Title, labels, priority, due date -------------------------------- #}
-  <div class="card stack task-detail__about">
-    <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
-
-    {% if labels %}
-      <p class="task-detail__labels">
-        {% for label in labels %}
-          <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
-        {% endfor %}
-      </p>
+  {# 3 and 4. The people, the labels and the dates, then the title -------- #}
+  {% macro change(what) %}
+    {% if current_user_is_admin %}
+      <a class="round-tool" href="{{ url_for('boards.edit_task', task_id=task.id) }}"
+         aria-label="Change {{ what }}" title="Change {{ what }}">{{ icon('plus', size=16) }}</a>
     {% endif %}
-
-    {# The board is named at the top of the panel and of the page. #}
-    <dl class="task-facts">
+  {% endmacro %}
+  <dl class="task-facts">
+    <div>
+      <dt>Assignees</dt>
+      <dd>
+        <ul class="people-chips">
+          {% for person in assignees %}
+            <li{% if worker and person.id == worker.id %} class="is-working"{% endif %}>
+              {{ avatar(person) }}
+              <span>{{ person.name }}</span>
+              {% if worker and person.id == worker.id %}
+                <span class="pill pill--accent">Working now</span>
+              {% elif task.reserved_for_id == person.id %}
+                <span class="pill pill--muted">Reserved</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {{ change('assignees') }}
+      </dd>
+    </div>
+    {% if labels or current_user_is_admin %}
       <div>
-        <dt>Due</dt>
+        <dt>Labels</dt>
         <dd>
-          {% if not task.due_date %}
-            <span class="text-muted">No date</span>
-          {% elif task.status != 'done' and task.due_date < today %}
-            {# The word, never the colour alone (section 10). #}
-            <span class="task-card__due is-overdue">
-              Overdue &middot; {{ task.due_date.strftime('%d %B %Y') }}
-            </span>
-          {% else %}
-            {{ icon('calendar', size=16) }}<span>{{ task.due_date.strftime('%d %B %Y') }}</span>
-          {% endif %}
+          {% for label in labels %}
+            <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+          {% endfor %}
+          {{ change('labels') }}
         </dd>
       </div>
+    {% endif %}
+    <div>
+      <dt>Due</dt>
+      <dd>
+        {% if not task.due_date %}
+          <span class="text-muted">No date</span>
+        {% elif task.status != 'done' and task.due_date < today %}
+          {# The word, never the colour alone (section 10). #}
+          <span class="task-card__due is-overdue">
+            Overdue &middot; {{ task.due_date.strftime('%d %B %Y') }}
+          </span>
+        {% else %}
+          {{ icon('calendar', size=16) }}<span>{{ task.due_date.strftime('%d %B %Y') }}</span>
+        {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>Priority</dt>
+      <dd><span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span></dd>
+    </div>
+    {% if task.completed_at %}
       <div>
-        <dt>Priority</dt>
-        <dd><span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span></dd>
-      </div>
-      {% if task.completed_at %}
-        <div>
-          <dt>Finished</dt>
-          <dd>
-            {{ icon('square-check-big', size=16) }}
-            <span>{{ task.completed_at | local_time('%d %B %Y') }}</span>
-          </dd>
-        </div>
-      {% endif %}
-
-      {# 4. Assignees, showing the current worker ------------------------- #}
-      <div class="task-facts__wide">
-        <dt>Assignees</dt>
+        <dt>Finished</dt>
         <dd>
-          <ul class="people-chips">
-            {% for person in assignees %}
-              <li{% if worker and person.id == worker.id %} class="is-working"{% endif %}>
-                {{ avatar(person) }}
-                <span>{{ person.name }}</span>
-                {% if worker and person.id == worker.id %}
-                  <span class="pill pill--accent">Working now</span>
-                {% elif task.reserved_for_id == person.id %}
-                  <span class="pill pill--muted">Reserved</span>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
+          {{ icon('square-check-big', size=16) }}
+          <span>{{ task.completed_at | local_time('%d %B %Y') }}</span>
         </dd>
       </div>
-    </dl>
-
-    {# 5. Description --------------------------------------------------- #}
-    {% if task.description %}
-      <div>
-        <{{ section_tag }}>Description</{{ section_tag }}>
-        {# Plain text with line breaks; escaped by Jinja (section 12). #}
-        <p class="task-detail__description">{{ task.description | linked }}</p>
-      </div>
     {% endif %}
-  </div>
+  </dl>
 
-  {# 6. Checklist with progress ----------------------------------------- #}
+  <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
+
+  {# 5. Description ----------------------------------------------------- #}
+  {% if task.description %}
+    <section class="card task-detail__about" aria-labelledby="description-heading-{{ task.id }}">
+      <{{ section_tag }} id="description-heading-{{ task.id }}">Description</{{ section_tag }}>
+      {# Plain text with line breaks; escaped by Jinja (section 12). #}
+      <p class="task-detail__description">{{ task.description | linked }}</p>
+    </section>
+  {% endif %}
+
+  {# 6. Files ------------------------------------------------------------ #}
+  {#
+    Section 11: the link is never the storage key. Each file points at
+    /attachments/<id>, which checks who is asking and then signs a link
+    that lasts five minutes.
+
+    A pill that opens the list, and a plus that asks for a file and sends
+    it as soon as it is chosen.
+  #}
+  <section class="files" data-files-section
+           data-may-upload="{{ 'yes' if may_upload else 'no' }}"
+           data-max-files="{{ max_files }}"
+           aria-labelledby="files-heading-{{ task.id }}">
+    <{{ section_tag }} class="visually-hidden" id="files-heading-{{ task.id }}">Files</{{ section_tag }}>
+    <details class="files__fold" data-files-fold>
+      <summary>
+        {{ icon('paperclip', size=16) }}
+        <span>Attachments</span>
+        <span class="badge badge--unread" data-files-count>{{ attachments | length }}</span>
+        {{ icon('chevron-down', size=16) }}
+      </summary>
+      <div class="card files__list">
+        {# The icons for a row the browser adds later, kept once. #}
+        <template data-remove-icon>{{ icon('x', size=16) }}</template>
+        <template data-file-icon>{{ icon('paperclip', size=16) }}</template>
+
+        <ul class="file-list" data-files>
+          {% for file in attachments %}
+            <li class="file" data-file="{{ file.id }}">
+              {{ icon('paperclip', size=16) }}
+              <a class="file__name" href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
+              <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+              {% if current_user_is_admin or file.uploaded_by == current_user.id %}
+                <button class="icon-button icon-button--small" type="button"
+                        data-remove-file aria-label="Remove {{ file.filename }}">
+                  {{ icon('x', size=16) }}
+                </button>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+
+        <p class="text-small text-muted" data-files-empty
+           {% if attachments %}hidden{% endif %}>No files yet.</p>
+        {% if may_upload %}
+          <p class="text-small text-muted">
+            Up to {{ max_file_mb }} MB each and {{ max_files }} files on a task.
+            Pictures, PDFs, documents, spreadsheets, text and zip files.
+          </p>
+        {% endif %}
+      </div>
+    </details>
+
+    {% if may_upload %}
+      <form class="files__add" data-files-form>
+        <input type="file" name="file" aria-label="Choose a file" hidden>
+        <button class="round-tool" type="button" data-add-file
+                aria-label="Add a file" title="Add a file">{{ icon('plus', size=16) }}</button>
+      </form>
+    {% endif %}
+    <p class="text-small text-muted" role="status" data-files-busy hidden>Uploading&hellip;</p>
+    <p class="notice notice--error" role="alert" data-files-error hidden></p>
+  </section>
+
+  {# 7. Checklist with progress ----------------------------------------- #}
   {#
     Section 3: an admin, or the assignee who is working on it, ticks items.
     Adding, renaming and removing them is the admin's. Everyone else reads
     the same list with the inputs gone.
   #}
-  <section class="card stack" data-checklist-section
+  <section class="stack" data-checklist-section
            data-may-tick="{{ 'yes' if may_tick else 'no' }}"
            data-may-manage="{{ 'yes' if may_manage_checklist else 'no' }}"
            aria-labelledby="checklist-heading-{{ task.id }}">
@@ -244,6 +313,8 @@
       <{{ section_tag }} id="checklist-heading-{{ task.id }}">Checklist</{{ section_tag }}>
       <p class="badge" data-checklist-progress
          aria-live="polite">{{ checklist_done }} of {{ checklist_total }} done</p>
+      <button class="link-button section-head__tool" type="button" data-hide-done
+              {% if not checklist_done %}hidden{% endif %}>Hide completed</button>
     </div>
 
     {#
@@ -292,78 +363,66 @@
     {% endif %}
   </section>
 
-  {# 7. Files ------------------------------------------------------------ #}
-  {#
-    Section 11: the link is never the storage key. Each file points at
-    /attachments/<id>, which checks who is asking and then signs a link
-    that lasts five minutes.
-  #}
-  <section class="card stack" data-files-section
-           data-may-upload="{{ 'yes' if may_upload else 'no' }}"
-           data-max-files="{{ max_files }}"
-           aria-labelledby="files-heading-{{ task.id }}">
-    <div class="section-head">
-      <{{ section_tag }} id="files-heading-{{ task.id }}">Files</{{ section_tag }}>
-      <p class="badge" data-files-count>{{ attachments | length }} of {{ max_files }}</p>
-    </div>
-
-    <p class="notice notice--error" role="alert" data-files-error hidden></p>
-
-    {# The icon for a row the browser adds later, kept once. #}
-    <template data-remove-icon>{{ icon('x', size=16) }}</template>
-    <template data-file-icon>{{ icon('paperclip', size=16) }}</template>
-
-    <ul class="file-list" data-files>
-      {% for file in attachments %}
-        <li class="file" data-file="{{ file.id }}">
-          {{ icon('paperclip', size=16) }}
-          <a class="file__name" href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
-          <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
-          {% if current_user_is_admin or file.uploaded_by == current_user.id %}
-            <button class="icon-button icon-button--small" type="button"
-                    data-remove-file aria-label="Remove {{ file.filename }}">
-              {{ icon('x', size=16) }}
-            </button>
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-
-    <p class="text-small text-muted" data-files-empty
-       {% if attachments %}hidden{% endif %}>No files yet.</p>
-
-    {% if may_upload %}
-      <form class="inline-form file-picker" data-files-form>
-        <label class="visually-hidden" for="file-{{ task.id }}">Add a file</label>
-        <input class="input" id="file-{{ task.id }}" type="file" name="file">
-        <button class="button button--small" type="submit">Upload</button>
-      </form>
-      <p class="text-small text-muted">
-        Up to {{ max_file_mb }} MB each and {{ max_files }} files on a task.
-        Pictures, PDFs, documents, spreadsheets, text and zip files.
-      </p>
-    {% endif %}
-  </section>
-
-  {# 8. Comments --------------------------------------------------------- #}
+  {# 8. Activity: the comments, newest first --------------------------------------------------------- #}
   {#
     Assumption A2: an assignee who is not working may comment, but only
     while nobody holds the task. The server decides; this only keeps a box
     off the screen that could not be sent.
   #}
-  <section class="card stack" data-comments-section
+  <section class="stack activity" data-comments-section
            data-me="{{ current_user.id }}"
            data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
            aria-labelledby="comments-heading-{{ task.id }}">
     <div class="section-head">
-      <{{ section_tag }} id="comments-heading-{{ task.id }}">Comments</{{ section_tag }}>
+      <{{ section_tag }} id="comments-heading-{{ task.id }}">Activity</{{ section_tag }}>
       <p class="badge" data-comments-count>{{ comments | length }}</p>
     </div>
 
+    {# 9. History, closed by default ------------------------------------- #}
+    <details class="history">
+      <summary>
+        <span class="history__show">Show history</span>
+        <span class="history__hide">Hide history</span>
+      </summary>
+      {% if history %}
+        <ol class="history__list card">
+          {% for event in history %}
+            <li>
+              <span class="history__who">{{ event.actor.name if event.actor else 'Astra Tasks' }}</span>
+              <span>{{ event_sentence(event.kind) }}</span>
+              <time class="text-small text-muted" datetime="{{ event.created_at.isoformat() }}">
+                {{ event.created_at | local_time }}
+              </time>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="text-small text-muted">Nothing has happened to this task yet.</p>
+      {% endif %}
+    </details>
+
     <p class="notice notice--error" role="alert" data-comments-error hidden></p>
 
+    {% if may_comment %}
+      <form class="comment-form" data-comment-form>
+        {{ avatar(current_user) }}
+        <div class="field">
+          <label class="visually-hidden" for="comment-{{ task.id }}">Write a comment</label>
+          <textarea id="comment-{{ task.id }}" name="body" rows="1" maxlength="4000"
+                    placeholder="Write a comment"></textarea>
+        </div>
+        <div class="form__actions">
+          <button class="button button--primary button--small" type="submit">Comment</button>
+        </div>
+      </form>
+    {% elif i_am_assignee %}
+      <p class="text-small text-muted">
+        You can comment on this task once nobody is working on it.
+      </p>
+    {% endif %}
+
     <ol class="comments" data-comments>
-      {% for entry in comments %}
+      {% for entry in comments | reverse %}
         <li class="comment" data-comment="{{ entry.id }}">
           <p class="comment__head text-small">
             {{ avatar(entry.user) }}
@@ -389,43 +448,7 @@
     <p class="text-small text-muted" data-comments-empty
        {% if comments %}hidden{% endif %}>No comments yet.</p>
 
-    {% if may_comment %}
-      <form class="comment-form" data-comment-form>
-        <div class="field">
-          <label class="visually-hidden" for="comment-{{ task.id }}">Write a comment</label>
-          <textarea id="comment-{{ task.id }}" name="body" rows="3" maxlength="4000"
-                    placeholder="Write a comment"></textarea>
-        </div>
-        <div class="form__actions">
-          <button class="button button--primary button--small" type="submit">Comment</button>
-        </div>
-      </form>
-    {% elif i_am_assignee %}
-      <p class="text-small text-muted">
-        You can comment on this task once nobody is working on it.
-      </p>
-    {% endif %}
   </section>
-
-  {# 9. History, closed by default --------------------------------------- #}
-  <details class="card history">
-    <summary>History</summary>
-    {% if history %}
-      <ol class="history__list">
-        {% for event in history %}
-          <li>
-            <span class="history__who">{{ event.actor.name if event.actor else 'Astra Tasks' }}</span>
-            <span>{{ event_sentence(event.kind) }}</span>
-            <time class="text-small text-muted" datetime="{{ event.created_at.isoformat() }}">
-              {{ event.created_at | local_time }}
-            </time>
-          </li>
-        {% endfor %}
-      </ol>
-    {% else %}
-      <p class="text-small text-muted">Nothing has happened to this task yet.</p>
-    {% endif %}
-  </details>
 
   {#
     Section 4.4. A dialog, so the two notes are asked for together and the

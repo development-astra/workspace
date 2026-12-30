@@ -1201,68 +1201,56 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .avatar--more { background: var(--surface-2); color: var(--muted); }
 .board-head .avatar--more { background: var(--tool); color: var(--on-backdrop); }
 
-/* ---- The task panel (section 7.4) -------------------------------------- */
+/* ---- The task window (section 7.4, docs/BOARD_DESIGN.md) ---------------- */
 
 .panel {
-  width: min(var(--panel-width), 100vw);
-  max-width: 100vw;
-  height: 100dvh;
-  max-height: 100dvh;
-  /* Opens from the right; the browser dims the page behind it. */
-  margin: 0 0 0 auto;
+  width: min(var(--panel-measure), 100vw - var(--space-8));
+  max-width: none;
+  max-height: calc(100dvh - var(--space-12));
+  /* In the middle of the board, which the browser dims behind it. */
+  margin: auto;
   padding: 0;
-  border: 0;
-  border-left: 1px solid var(--border);
-  border-radius: 0;
-  background: var(--surface);
+  border: 1px solid var(--card-edge);
+  border-radius: 16px;
+  background: var(--bg);
   color: var(--text);
   box-shadow: var(--shadow-soft);
 }
 .panel::backdrop { background: rgb(0 0 0 / 50%); }
 /* Only the body scrolls. Labels for screen readers are absolute, so without
    a positioned parent they hung below the dialog and gave it a second bar. */
-.panel[open] { overflow: hidden; }
-.panel__inner { display: flex; flex-direction: column; height: 100%; }
-/* The colour of the board tabs, so the panel reads as part of the board. */
+.panel[open] { display: flex; overflow: hidden; }
+.panel__inner { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .panel__head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
-  min-height: 56px;
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
-  background: linear-gradient(90deg, var(--tabs-from), var(--tabs-to));
-  color: var(--on-backdrop);
+  flex: none;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-3);
+  background: var(--surface);
 }
-.panel__crumb {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  margin: 0;
-  font-family: var(--font-heading);
-  font-weight: var(--weight-semibold);
-}
-.panel__crumb a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel__head a { color: inherit; text-decoration: none; }
+.panel__crumb { min-width: 0; margin: 0; font-family: var(--font-heading); font-weight: var(--weight-semibold); }
+.panel__crumb a { color: inherit; text-decoration: none; }
 .panel__crumb a:hover { text-decoration: underline; }
 .panel__tool {
   display: inline-grid;
   place-items: center;
-  flex: none;
+  justify-self: start;
   min-height: 36px;
   padding: 0 var(--space-3);
   border: 0;
   border-radius: 999px;
-  background: var(--tool);
-  color: inherit;
+  background: none;
+  color: var(--muted);
   font: inherit;
   font-size: var(--text-small);
+  text-decoration: none;
   cursor: pointer;
 }
-.panel__tool--icon { width: 36px; padding: 0; }
-.panel__tool:hover { text-decoration: underline; }
-.panel__head :focus-visible { outline-color: var(--on-backdrop); }
+.panel__tool--icon { justify-self: end; width: 36px; padding: 0; }
+.panel__tool:hover { background: var(--surface-2); color: var(--text); }
 
 .panel__body {
   position: relative;
@@ -1272,18 +1260,33 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  padding: var(--space-5);
 }
-/* The panel is one sheet: sections are divided by a line, not boxed, which
-   gives their words the 42px that two more borders and paddings took. */
-.panel__body > .task-detail > .card:not(.handover-note) {
-  padding: var(--space-5) 0 0;
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
+.panel__body[data-loading] { min-height: 320px; padding: var(--space-5); }
+
+/* The same sheet on a page of its own. */
+.task-sheet { overflow: clip; border-radius: 16px; background: var(--bg); }
+
+/* A small round button beside the thing it adds to. */
+.round-tool {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
 }
-.panel__body > .task-detail > .task-detail__about { padding-top: 0; border-top: 0; }
-.panel__body > .task-detail { gap: var(--space-5); }
+.round-tool:hover { border-color: var(--primary); }
+.round-tool:disabled { opacity: 0.55; cursor: not-allowed; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] { animation: window-in 140ms ease-out; }
+}
+@keyframes window-in { from { opacity: 0; transform: translateY(8px); } }
 
 .button--icon {
   min-width: var(--touch-target);
@@ -1293,25 +1296,41 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   place-items: center;
 }
 
-@media (max-width: 640px) {
-  /* Full screen on phones (section 7.4). */
-  .panel { width: 100vw; border-left: 0; }
-}
 
 /* ---- One task, panel or page (section 7.4) ----------------------------- */
 
-.task-detail { display: grid; gap: var(--space-4); }
-/* Status at the left, the action at the right, on one line: they were
-   stacking into two short rows with a gap between them. */
+/* One sheet: the status and the actions in a white strip that stays at the
+   top, and everything else on a tint, so what is written stands out white. */
+.task-detail { display: grid; gap: var(--space-5); padding: 0 var(--space-6) var(--space-6); }
+.task-detail > * { min-width: 0; }
 .task-detail__lead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  margin: 0 calc(var(--space-6) * -1);
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 .task-detail__lead > .notice,
 .task-detail__lead > .task-detail__locked { flex: 1 0 100%; }
+.task-detail__lead > .task-actions { margin-top: 0; }
+.task-detail__lead .button { min-height: 40px; }
+.task-detail__title { margin: 0; font-size: var(--text-section-title); }
+.task-detail__about { display: grid; gap: var(--space-2); }
+.task-detail__about h2, .task-detail__about h3 {
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+}
+.task-detail__description { margin: 0; }
+.task-detail__locked { flex: 1 0 100%; }
 .task-detail__lead > .task-actions { margin-top: 0; }
 .task-detail__title { font-size: var(--text-section-title); }
 .task-detail__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
@@ -1326,13 +1345,13 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .task-actions:empty { display: none; }
 
-/* What there is to know at a glance: small names over their values, two
-   to a row, and the people underneath with a row of their own. */
-.task-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-.task-facts__wide { grid-column: 1 / -1; }
+/* What there is to know at a glance, each with a small name over it. */
+.task-facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); margin: 0; }
 .task-facts dt { margin-bottom: var(--space-1); color: var(--muted); font-size: var(--text-small); }
-.task-facts dd { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; margin: 0; }
+.task-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 36px; margin: 0; }
 .task-facts dd > .icon { flex: none; color: var(--muted); }
+.task-facts .label-chip { padding: 5px 14px; border-radius: var(--radius-control); }
+.people-chips li { background: var(--surface); }
 .people-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .people-chips li {
   display: flex;
@@ -1346,16 +1365,35 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .people-chips .is-working { padding-right: 4px; border-color: var(--accent); }
 
+/* Beside the heading it belongs to, and opened under it. */
+.activity { position: relative; }
+/* Closed, it is only the button above, so it takes no row of its own. */
+.history:not([open]) { margin-bottom: calc(var(--space-4) * -1); }
+.history summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.history summary::-webkit-details-marker { display: none; }
+.history summary:hover { color: var(--text); }
+.history[open] .history__show, .history:not([open]) .history__hide { display: none; }
 /* A thread down the side, with a bead for each thing that happened. */
-.history summary { cursor: pointer; font-weight: var(--weight-semibold); }
-.history__list { display: grid; margin: var(--space-4) 0 0 5px; padding: 0; border-left: 2px solid var(--border); list-style: none; }
+.history__list { display: grid; margin: 0; list-style: none; }
+.history__list li { border-left: 2px solid var(--border); }
 .history__list li { position: relative; padding: 0 0 var(--space-4) var(--space-5); font-size: var(--text-small); }
 .history__list li:last-child { padding-bottom: 0; }
 .history__list li::before {
   content: "";
   position: absolute;
   top: 5px;
-  left: -6px;
+  left: -7px;
   width: 10px;
   height: 10px;
   border: 2px solid var(--surface);
@@ -1378,11 +1416,19 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* On its own page a task is prose, so it keeps a readable measure; in the
    panel the 480px is already the measure. */
 .is-task > * { max-width: var(--panel-measure); margin-inline: auto; }
-.is-task .card { border-color: var(--card-edge); }
-.is-task .task-detail__lead { padding: var(--space-3) var(--space-5); border-radius: var(--radius-card); background: var(--surface); }
 .task-back { margin-top: var(--space-4); color: var(--on-backdrop); font-weight: var(--weight-medium); }
 .task-back a { color: inherit; }
 h1.task-detail__title { font-size: var(--text-page-title); }
+
+@media (max-width: 640px) {
+  /* Full screen on phones (section 7.4). */
+  .panel { width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  /* The window is the whole screen already, and its address can be shared. */
+  .panel__full { display: none; }
+  .panel__crumb { grid-column: 2; }
+  .panel__tool--icon { grid-column: 3; }
+  .task-detail__lead { position: static; }
+}
 
 /* ---- Checklist, files and comments (sections 7.4.6 to 7.4.8) ---------- */
 
@@ -1394,7 +1440,10 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   gap: var(--space-2);
 }
 .section-head h3, .section-head h2 { margin: 0; }
-.task-detail .section-head h2, .task-detail__about h2:not(.task-detail__title) { font-size: var(--text-card-title); }
+/* The count sits against its heading and the tool at the far side. */
+.task-detail .section-head { justify-content: flex-start; align-items: center; }
+.section-head .section-head__tool { margin-left: auto; font-size: var(--text-small); }
+.task-detail .section-head h2, .task-detail .section-head h3 { font-size: var(--text-card-title); }
 
 /* Progress is never only a bar: the count beside it says the same thing.
    A real <progress>, so no inline width is needed - section 12's policy
@@ -1413,6 +1462,34 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .progress::-webkit-progress-bar { background: var(--surface-2); }
 .progress::-webkit-progress-value { background: var(--success); }
 .progress::-moz-progress-bar { background: var(--success); }
+
+/* The attachments fold away behind a pill; the plus is beside it. */
+.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
+.files > .notice { flex: 1 0 100%; margin: 0; }
+.files > [data-files-busy] { align-self: center; margin: 0; }
+.files__fold[open] { flex: 1 0 100%; order: 2; }
+.files__fold summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  list-style: none;
+  cursor: pointer;
+}
+.files__fold summary::-webkit-details-marker { display: none; }
+.files__fold summary:hover { border-color: var(--muted); }
+.files__fold[open] summary .icon:last-child { transform: rotate(180deg); }
+.files__list { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3) var(--space-4); }
+.files__list p { margin: 0; }
+.files__add .round-tool { width: 36px; height: 36px; }
+
+.is-hiding-done .checklist__item.is-done { display: none; }
 
 /* Each row is one target from the box to the end of its words. */
 .checklist { display: grid; list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; }
@@ -1445,20 +1522,6 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .file > .icon { color: var(--muted); }
 .file__name { overflow-wrap: anywhere; font-weight: var(--weight-medium); }
 .file__size { white-space: nowrap; }
-.file-picker .input { padding: 5px; border-style: dashed; color: var(--muted); font-size: var(--text-small); }
-.file-picker .input::file-selector-button {
-  min-height: 32px;
-  margin-right: var(--space-3);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
 /* The person at the left, and everything they said in line beside them. */
 .comments { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
 .comment { position: relative; display: grid; gap: var(--space-1); padding-left: 38px; }
@@ -1470,13 +1533,20 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: 4px var(--radius-card) var(--radius-card);
-  background: var(--surface-2);
+  background: var(--surface);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .comment__actions { display: flex; gap: var(--space-3); margin: 0; }
-.comment-form { display: grid; gap: var(--space-2); }
-.comment-form .form__actions { justify-content: flex-end; }
+/* One line until somebody writes in it; then room, and the button. */
+.comment-form { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3); }
+.comment-form > .avatar { margin-top: 9px; }
+.comment-form textarea { min-height: var(--touch-target); }
+.comment-form.is-open textarea { min-height: 88px; }
+/* It stays open once used: closing when the box is left would move the
+   comments under the very press that left it. */
+.comment-form.is-folded:not(.is-open) .form__actions { display: none; }
+.comment-form .form__actions { grid-column: 2; justify-content: flex-end; }
 
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .inline-form .input { flex: 1 1 12rem; min-width: 0; }
@@ -1868,6 +1938,10 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 
   .notice-row__read, .panel__tool--icon { width: 44px; }
   .panel__tool { min-height: 44px; }
+  .round-tool, .files__add .round-tool { width: 44px; height: 44px; }
+  .task-detail__lead .button { min-height: 44px; }
+  .link-button { min-height: 44px; }
+  .panel__crumb a, .task-back a { display: flex; align-items: center; min-height: 44px; }
   /* The room a fingertip needs, without the gap it would leave. */
   .notice-row__task:has(a) { margin-block: -4px -10px; }
 

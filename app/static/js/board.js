@@ -153,6 +153,17 @@ function initBoard(board) {
     if (panel.open) panel.close();
   }
 
+  /* Pressing the dimmed board closes the window too. Both ends of the press
+     must be out there, so selecting text and letting go outside does not;
+     and it never throws away a comment somebody has started. */
+  let pressedOutside = false;
+  panel?.addEventListener('pointerdown', (event) => {
+    pressedOutside = event.target === panel;
+  });
+  panel?.addEventListener('click', (event) => {
+    if (event.target === panel && pressedOutside && !hasUnsentText(panelContent)) closePanel();
+  });
+
   /* Escape and the close button land here. Going back restores the board's
      URL, and the browser hands focus to the card that opened the panel. */
   panel?.addEventListener('close', () => {

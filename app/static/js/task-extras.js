@@ -72,6 +72,25 @@ function trouble(box, text) {
   announce(box.textContent);
 }
 
+const HIDE_DONE = 'astra-hide-done';
+
+/* A browser that keeps nothing still works; it only forgets. */
+function remembered(key) {
+  try {
+    return window.localStorage.getItem(key) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+function remember(key, on) {
+  try {
+    window.localStorage.setItem(key, on ? 'yes' : 'no');
+  } catch {
+    /* Private windows may refuse. */
+  }
+}
+
 function settle(box) {
   if (box) box.hidden = true;
 }
@@ -111,6 +130,7 @@ function drawChecklist(section, items, progress) {
   section.querySelector('[data-checklist-empty]').hidden = total > 0;
 
   const bar = section.querySelector('[data-checklist-bar]');
+  section.querySelector('[data-hide-done]').hidden = done === 0;
   bar.hidden = total === 0;
   bar.max = total || 1;
   bar.value = done;
@@ -132,6 +152,19 @@ function initChecklist(detail, taskId, onChanged) {
     if (onChanged) onChanged();
     return true;
   }
+
+  /* Kept for the next task too: somebody who hides them means it. */
+  const hide = section.querySelector('[data-hide-done]');
+  function hideDone(on) {
+    section.classList.toggle('is-hiding-done', on);
+    hide.textContent = on ? 'Show completed' : 'Hide completed';
+  }
+  hideDone(remembered(HIDE_DONE));
+  hide.addEventListener('click', () => {
+    const on = !section.classList.contains('is-hiding-done');
+    hideDone(on);
+    remember(HIDE_DONE, on);
+  });
 
   section.addEventListener('change', (event) => {
     const tick = event.target.closest('.checklist__tick');
@@ -191,7 +224,7 @@ function drawFiles(section, files, me, admin) {
   );
 
   const count = section.querySelector('[data-files-count]');
-  count.textContent = `${files.length} of ${section.dataset.maxFiles}`;
+  count.textContent = String(files.length);
   section.querySelector('[data-files-empty]').hidden = files.length > 0;
 }
 
@@ -219,23 +252,36 @@ function initFiles(detail, taskId, me, admin, onChanged) {
   });
 
   const form = section.querySelector('[data-files-form]');
-  form?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const picker = form.querySelector('[type="file"]');
+  const picker = form?.querySelector('[type="file"]');
+  const add = form?.querySelector('[data-add-file]');
+  const busy = section.querySelector('[data-files-busy]');
+  add?.addEventListener('click', () => picker.click());
+  form?.addEventListener('submit', (event) => event.preventDefault());
+
+  /* Choosing the file is the decision, so it goes straight up. */
+  picker?.addEventListener('change', async () => {
     if (!picker.files.length) return;
 
     /* multipart, not JSON: the bytes never pass through a string here. */
     const parcel = new FormData();
     parcel.append('file', picker.files[0]);
 
-    const button = form.querySelector('[type="submit"]');
-    button.disabled = true;
+    settle(error);
+    add.disabled = true;
+    busy.hidden = false;
     const response = await fetch(`/api/tasks/${taskId}/attachments`, {
       method: 'POST',
       headers: { 'X-CSRFToken': csrfToken() },
       body: parcel,
-    });
-    button.disabled = false;
+    }).catch(() => null);
+    add.disabled = false;
+    busy.hidden = true;
+    /* Emptied either way, so choosing the same file again is a change. */
+    picker.value = '';
+    if (!response) {
+      trouble(error);
+      return;
+    }
 
     let payload = null;
     try {
@@ -254,9 +300,8 @@ function initFiles(detail, taskId, me, admin, onChanged) {
       );
       return;
     }
-    settle(error);
-    picker.value = '';
     show(payload);
+    section.querySelector('[data-files-fold]').open = true;
     if (onChanged) onChanged();
   });
 
@@ -271,7 +316,9 @@ function drawComments(section, comments, me, admin, editing) {
   const list = section.querySelector('[data-comments]');
 
   list.replaceChildren(
-    ...comments.map((entry) => {
+    /* The API answers oldest first; the box to write in is at the top, so
+       the newest sits under it. */
+    ...[...comments].reverse().map((entry) => {
       const row = el('li', 'comment');
       row.dataset.comment = entry.id;
 
@@ -401,6 +448,8 @@ function initComments(detail, taskId, me, admin, onChanged) {
   });
 
   const composer = section.querySelector('[data-comment-form]');
+  composer?.classList.add('is-folded');
+  composer?.addEventListener('focusin', () => composer.classList.add('is-open'));
   composer?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const box = composer.querySelector('[name="body"]');

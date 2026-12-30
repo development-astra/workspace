@@ -67,13 +67,12 @@ def test_a_file_goes_up_and_comes_back_as_a_download(page_at, browser_people, tm
 
     member = page_at(f"/tasks/{task_id}", sign_in_as="member")
     member.get_by_role("button", name="Start").click()
-    expect(member.locator("[data-files-form]")).to_be_visible()
+    expect(member.get_by_role("button", name="Add a file")).to_be_visible()
 
     quote = tmp_path / "quote.pdf"
     quote.write_bytes(b"%PDF-1.4\nThe quote is 400.\n%%EOF\n")
 
     member.locator("[data-files-form] input[type=file]").set_input_files(str(quote))
-    member.get_by_role("button", name="Upload").click()
     expect(member.locator(".file__name")).to_have_text("quote.pdf")
 
     # Section 11: the link is the attachment's id, never its storage key,
@@ -100,11 +99,10 @@ def test_an_svg_is_refused_with_a_reason(page_at, browser_people, tmp_path):
     nasty.write_text('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
 
     member.locator("[data-files-form] input[type=file]").set_input_files(str(nasty))
-    member.get_by_role("button", name="Upload").click()
 
     # Section 11 refuses SVG outright, and the person is told why.
     expect(member.locator("[data-files-error]")).to_be_visible()
-    expect(member.locator("[data-files-empty]")).to_be_visible()
+    expect(member.locator("[data-files-count]")).to_have_text("0")
 
 
 def test_a_comment_can_be_written_edited_and_removed(page_at, browser_people):

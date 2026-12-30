@@ -76,24 +76,28 @@ slot of its own size where it would land.
 person's id from six tones, so somebody has the same one everywhere. It is
 decoration: the name is always there for a screen reader.
 
-## The task panel
+## The task window
 
-480 px from the right, full screen on a phone. The order of its parts is
-section 7.4's; this is how they look.
+A window in the middle of the dimmed board, 720 px wide with 16 px corners, and
+the whole screen on a phone. It is as tall as the task up to the window's
+height, and then only its body scrolls.
 
-**Head:** a strip in the board tabs' navy with the board's name, "Open as a
-page" and a round close button. It stays while the rest scrolls, and there is
-one scrollbar. **Body:** one sheet, its sections divided by a line rather than
-boxed. Only a handover note keeps a box, because it is the thing to read first.
+**Head:** white, with "Open as a page" at the left, the board's name in the
+middle and close at the right. **Strip:** the status at the left and the actions
+at the right, white, staying at the top while the rest scrolls. **Body:** a tint,
+so what people wrote stands out on white.
 
-The status is the column's pill with its dot, and the action is beside it. Under
-the title are the labels, then the due date and priority side by side, then the
-assignees as chips with the one working in gold. Checklist rows and files light
-up under the pointer, and the cross that removes one appears with it; it is
-always there on a touch screen. Comments sit beside the person's circle.
-History is a thread with a bead for each event.
+The body starts with the people as chips, the one working in gold, beside the
+labels, then the due date and priority. For an admin a small round plus beside
+the people and the labels opens the edit form. Then the title, the description
+on a white card, and the attachments as a pill with their count that opens the
+list, with a plus that sends a file as soon as it is chosen. The checklist has
+"Hide completed" at the right, remembered in the browser. A row lights up under
+the pointer and its cross appears with it; on a touch screen it is always there.
+Activity is one line to write in, then the comments, newest first, with "Show
+history" at the right.
 
-The full page is the same parts as cards on the backdrop, 720 px wide.
+The full page is the same sheet on the backdrop.
 
 ## The list of boards
 

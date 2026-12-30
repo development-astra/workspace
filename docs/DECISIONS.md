@@ -1344,3 +1344,16 @@ first thing on the panel and on the full page.
 Pressing Edit on a comment did nothing until some comment had been added or the
 task had been updated, because the browser had only the server's HTML. It now
 fetches the comments the first time they are needed.
+
+### D127. A task opens in a window in the middle, not a panel at the side
+
+The owner asked for this with a picture, so section 7.4 now says so and the 480
+px panel is gone. It is still the native dialog of D43, with the address pushed
+and the focus returned.
+
+Three things follow from the shape. Pressing the dimmed board closes the window,
+unless a comment is half written. Files go up as soon as they are chosen,
+because a plus that then needs a second button is a step nobody expects; one
+sent by mistake is removed from its row. Comments read newest first on the
+screen, because the box to write in is now above them; the API still answers
+oldest first.

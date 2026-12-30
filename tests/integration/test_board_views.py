@@ -260,7 +260,7 @@ class TestThePanel:
             body.index("data-task-actions"),
             body.index("task-detail__title"),
             body.index("task-detail__description"),
-            body.index("<summary>History</summary>"),
+            body.index("Show history"),
         ]
         assert order == sorted(order)
 
@@ -268,7 +268,7 @@ class TestThePanel:
         body = (
             signed_in(world["maria"]).get(f"/tasks/{world['task'].id}/panel").get_data(as_text=True)
         )
-        details = re.search(r"<details[^>]*class=\"card history\"[^>]*>", body)
+        details = re.search(r"<details[^>]*class=\"history\"[^>]*>", body)
         assert details is not None
         assert "open" not in details.group(0)
 
