@@ -150,6 +150,17 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
    so say it once, here, for all of them. */
 [hidden] { display: none !important; }
 
+/* The backdrop, behind a board and behind signing in. Four soft gradients
+   rather than a picture: nothing to download, and it changes with the
+   theme. The deep corner is under the board's name. */
+.frame__content.is-board, .auth-page {
+  background:
+    radial-gradient(70% 90% at 82% 108%, var(--glow-gold), transparent),
+    radial-gradient(60% 75% at 0% 0%, var(--backdrop-deep), transparent),
+    linear-gradient(170deg, var(--backdrop-top) 0%, var(--backdrop-top) 12%,
+      var(--backdrop-mid) 58%, var(--backdrop-low) 100%);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

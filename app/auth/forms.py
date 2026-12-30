@@ -30,7 +30,11 @@ class SetPasswordForm(FlaskForm):
 
     password = PasswordField(
         "New password",
-        validators=[DataRequired("Choose a password."), Length(min=MIN_LENGTH, max=MAX_LENGTH)],
+        validators=[
+            DataRequired("Choose a password."),
+            Length(min=MIN_LENGTH, message=f"Use at least {MIN_LENGTH} characters."),
+            Length(max=MAX_LENGTH, message=f"Use at most {MAX_LENGTH} characters."),
+        ],
     )
     confirm = PasswordField(
         "Repeat the password", validators=[DataRequired("Repeat the password.")]

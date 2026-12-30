@@ -42,16 +42,9 @@
 }
 .frame__content:focus { outline: none; }
 
-/* A board uses the whole window, over the backdrop. Four soft gradients
-   rather than a picture: nothing to download, and it changes with the
-   theme. The deep corner is under the board's name. */
+/* A board uses the whole window, over the backdrop in base.css. */
 .frame__content.is-board {
   padding: 0 var(--space-6) var(--space-4);
-  background:
-    radial-gradient(70% 90% at 82% 108%, var(--glow-gold), transparent),
-    radial-gradient(60% 75% at 0% 0%, var(--backdrop-deep), transparent),
-    linear-gradient(170deg, var(--backdrop-top) 0%, var(--backdrop-top) 12%,
-      var(--backdrop-mid) 58%, var(--backdrop-low) 100%);
 }
 
 /* ---- The main menu ---------------------------------------------------- */

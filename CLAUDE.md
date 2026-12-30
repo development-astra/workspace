@@ -72,6 +72,8 @@
   top bar, or from More on a phone. Appearance and the profile menu are in
   the top bar.
 - The task, board and person forms share `.create` in `base.css`, on the same backdrop.
+- The signed-out pages (`auth/base.html`, `auth.css`) share the backdrop rule in
+  `base.css`. `password.js` only helps; the server decides on a password.
 - `partials/avatar.html` is the only way to draw a person. The tone comes
   from their id, and `initials` has a twin in `text.js`.
 - The board screen is the one screen that fills the window instead of

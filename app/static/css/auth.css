@@ -1,27 +1,124 @@
-/* The signed-out pages: sign in, invite, reset (specification section 7). */
+/* The signed-out pages: sign in, invite, reset (specification section 7).
+   They stand on the board's backdrop, which is in base.css. */
 
 .auth-page {
   display: grid;
   place-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: var(--space-6);
-  background: var(--bg);
+  padding: var(--space-6) var(--space-4);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
   padding: var(--space-8);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-edge);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-soft);
 }
+.auth-card p { margin: 0; }
+.auth-card h1 { margin: 0; }
+.auth-card h1 + .text-muted { margin-top: calc(var(--space-3) * -1); }
 
 .auth-card__logo { width: 107px; height: auto; }
-.auth-card__hint { margin-top: var(--space-2); }
+
+.auth-form { display: grid; gap: var(--space-5); }
+.auth-form .field { gap: var(--space-2); }
 
 .button--full { width: 100%; justify-content: center; }
+
+/* ---- The invite: hello on navy, the form beside it --------------------- */
+
+.auth-card--invite {
+  max-width: 880px;
+  grid-template: "hello form" auto "next form" 1fr / minmax(0, 5fr) minmax(0, 6fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  /* One sheet of navy under both halves of the left side. */
+  background: linear-gradient(160deg, var(--tabs-from), var(--tabs-to));
+}
+.auth-welcome, .auth-next { padding: var(--space-10); color: var(--on-backdrop); }
+.auth-welcome { grid-area: hello; display: grid; gap: var(--space-3); align-content: start; }
+.auth-welcome .auth-card__logo { margin-bottom: var(--space-6); }
+.auth-welcome__hello {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+}
+.auth-next { grid-area: next; display: grid; gap: var(--space-4); align-content: end; }
+.auth-next h2 { margin: 0; font-size: var(--text-card-title); }
+.auth-main { display: grid; gap: var(--space-5); min-width: 0; }
+.auth-card--invite .auth-main {
+  grid-area: form;
+  padding: var(--space-10);
+  background: var(--surface);
+}
+
+/* Whose password this is. */
+.auth-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.auth-who p { display: grid; min-width: 0; }
+.auth-who .avatar { width: 36px; height: 36px; font-size: var(--text-small); }
+
+/* ---- Typing a password -------------------------------------------------- */
+
+.password-box { position: relative; }
+.password-box:has(.password-box__show:not([hidden])) .input { padding-right: 72px; }
+.password-box__show {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: 60px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.password-box__show:hover { text-decoration: underline; }
+
+.auth-rules { display: grid; gap: var(--space-2); color: var(--muted); }
+.auth-rules ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.auth-rules li { display: flex; align-items: center; gap: var(--space-2); }
+.auth-rules .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: transparent;
+}
+.auth-rules .is-met { color: var(--success); }
+.auth-rules .is-met .icon {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--surface);
+}
+
+/* A phone reads down: hello, the form, then what happens next. */
+@media (max-width: 760px) {
+  .auth-card { padding: var(--space-6); }
+  .auth-card--invite {
+    max-width: 480px;
+    grid-template: "hello" auto "form" auto "next" auto / minmax(0, 1fr);
+    padding: 0;
+  }
+  .auth-welcome, .auth-next, .auth-card--invite .auth-main { padding: var(--space-6); }
+  .auth-welcome .auth-card__logo { margin-bottom: var(--space-2); }
+}

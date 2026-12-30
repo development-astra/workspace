@@ -24,7 +24,7 @@ from app.auth.forms import LoginForm, SetPasswordForm
 from app.extensions import db, limiter
 from app.models import TokenKind, User
 from app.services import handover, login_attempts, tokens
-from app.services.passwords import hash_password, needs_rehash, verify_password
+from app.services.passwords import MIN_LENGTH, hash_password, needs_rehash, verify_password
 from app.services.theme import VALID_THEMES, remember
 
 bp = Blueprint("auth", __name__)
@@ -254,7 +254,12 @@ def _set_password_page(kind: str, token: str, heading: str, success: str):
         return redirect(url_for("auth.login"))
 
     return render_template(
-        "auth/set_password.html", form=form, heading=heading, user=user, kind=kind
+        "auth/set_password.html",
+        form=form,
+        heading=heading,
+        user=user,
+        kind=kind,
+        min_length=MIN_LENGTH,
     )
 
 

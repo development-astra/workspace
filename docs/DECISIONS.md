@@ -1357,3 +1357,19 @@ because a plus that then needs a second button is a step nobody expects; one
 sent by mistake is removed from its row. Comments read newest first on the
 screen, because the box to write in is now above them; the API still answers
 oldest first.
+
+### D128. An invite says hello, and the signed-out pages share the backdrop
+
+The owner asked for the invite page to be redesigned. It is the first screen a
+new person sees, so it greets them, shows whose account it is and says what
+happens next, with the password form beside that. A reset is the same form on a
+plain card. Signing in and "This link cannot be used" stand on the same
+backdrop, and that last page still says the same for every bad link.
+
+Two rules tick themselves as somebody types: the length, and that both boxes
+agree. The third, common passwords and one's own name, is only written down,
+because the list stays on the server and a tick the browser cannot stand behind
+would be a promise. The server checks all of them again.
+
+"Show" turns both boxes to plain text, switches off spell checking first
+because some browsers send that text away, and hides them again on submit.

@@ -3,13 +3,14 @@
 
 {% block content %}
   <h1>Sign in</h1>
+  <p class="text-muted">Open your board and pick up where the last shift left off.</p>
 
   {% if error %}
     {# Section 12: the same message whether or not the email exists. #}
     <p class="notice notice--error" role="alert">{{ error }}</p>
   {% endif %}
 
-  <form method="post" novalidate>
+  <form method="post" class="auth-form" data-password-form novalidate>
     {{ form.csrf_token }}
 
     <div class="field">
@@ -23,8 +24,11 @@
 
     <div class="field">
       {{ form.password.label }}
-      {{ form.password(class="input", autocomplete="current-password",
-                       **{'aria-describedby': 'password-error'}) }}
+      <div class="password-box">
+        {{ form.password(class="input", autocomplete="current-password",
+                         **{'aria-describedby': 'password-error'}) }}
+        {% include "partials/show_password.html" %}
+      </div>
       <div id="password-error" class="field__error">
         {% for message in form.password.errors %}<p>{{ message }}</p>{% endfor %}
       </div>
