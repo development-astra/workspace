@@ -1,47 +1,46 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ 'Edit task' if task else 'New task' }} · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-form{% endblock %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <h1>{{ 'Edit task' if task else 'New task' }}</h1>
+  {#
+    Section 7.5, laid out as docs/BOARD_DESIGN.md says: what the task is and
+    who can take it on the left, how it is filed on the right, and the
+    buttons always in reach. Saved through the JSON API, so the version
+    check in section 6 applies to this form as well as to dragging.
+  #}
+  <form class="create" data-task-form
+        data-task-id="{{ task.id if task else '' }}"
+        data-version="{{ task.version if task else '' }}"
+        data-csrf-token="{{ csrf_token() }}">
+    <h1 class="create__title">{{ 'Edit task' if task else 'New task' }}</h1>
 
-    {# Section 7.5. Saved through the JSON API, so the version check in
-       section 6 applies to this form as well as to dragging. #}
-    <form class="card stack" data-task-form
-          data-task-id="{{ task.id if task else '' }}"
-          data-version="{{ task.version if task else '' }}"
-          data-csrf-token="{{ csrf_token() }}">
+    <div class="create__main">
+      <section class="card stack">
+        <div class="field">
+          <label for="title">Title</label>
+          <input id="title" class="input input--title" name="title" maxlength="200" required
+                 placeholder="What needs doing?" autocomplete="off"
+                 value="{{ task.title if task else '' }}">
+        </div>
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea id="description" class="input" name="description" rows="5"
+                    placeholder="What should whoever picks this up know?"
+                    maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
+        </div>
+      </section>
 
-      <div class="field__error" data-form-error role="alert"></div>
-
-      <div class="field">
-        <label for="title">Title</label>
-        <input id="title" class="input" name="title" maxlength="200" required
-               value="{{ task.title if task else '' }}">
-      </div>
-
-      <div class="field">
-        <label for="board_id">Board</label>
-        <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
-          {% for board in boards %}
-            <option value="{{ board.id }}"
-              {% if board.id == board_id %}selected{% endif %}>{{ board.name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="description">Description</label>
-        <textarea id="description" class="input" name="description" rows="5"
-                  maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
-      </div>
-
-      <fieldset class="fieldset" data-picker>
-        <legend>Assignees</legend>
+      <fieldset class="card create__group" data-picker>
+        <legend class="visually-hidden">Assignees</legend>
+        <div class="create__head">
+          <h2>Assignees</h2>
+          <span class="badge" data-picker-count
+                {% if not chosen_assignees %}hidden{% endif %}>{{ chosen_assignees | length }}</span>
+        </div>
         <p class="field__help text-small">
-          At least one. Admins run the board rather than take shifts, so they are not listed.
+          Choose at least one. Whoever starts first takes it, and the others can pick it up at handover.
         </p>
         {% if not members %}
           <p class="text-muted">
@@ -54,24 +53,26 @@
             reaches by keyboard, and the whole thing works with the filter
             box ignored.
           #}
-          <div class="field">
+          <div class="create__search">
+            {{ icon('search', size=16) }}
             <label class="visually-hidden" for="assignee-filter">Find a person</label>
             <input id="assignee-filter" class="input" type="search" autocomplete="off"
                    placeholder="Find a person" data-picker-filter>
           </div>
         {% endif %}
-        <ul class="checkbox-list">
+        <ul class="person-picker">
           {% for member in members %}
             <li data-picker-option data-name="{{ member.person.name | lower }}">
-              <label class="field--checkbox">
+              <label class="person-option">
                 <input type="checkbox" name="assignee_ids" value="{{ member.person.id }}"
                   {% if member.person.id in chosen_assignees %}checked{% endif %}>
-                <span>{{ member.person.name }}</span>
+                {{ avatar(member.person) }}
+                <span class="person-option__name">{{ member.person.name }}</span>
                 {#
                   Section 7.5: each person's shift status, so an admin is not
                   assigning work to somebody who went home an hour ago.
                 #}
-                <span class="pill {{ 'pill--accent' if member.on_shift else 'pill--muted' }}">
+                <span class="person-option__shift{% if member.on_shift %} is-on{% endif %}">
                   {{ 'On shift' if member.on_shift else 'Off shift' }}
                 </span>
               </label>
@@ -81,47 +82,10 @@
         <p class="text-small text-muted" data-picker-empty hidden>Nobody by that name.</p>
       </fieldset>
 
-      <fieldset class="fieldset">
-        <legend>Labels</legend>
-        {% if not labels %}
-          <p class="text-muted">
-            No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
-          </p>
-        {% endif %}
-        <ul class="checkbox-list">
-          {% for label in labels %}
-            <li>
-              <label class="field--checkbox">
-                <input type="checkbox" name="label_ids" value="{{ label.id }}"
-                  {% if task and label.id in chosen_labels %}checked{% endif %}>
-                <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
-              </label>
-            </li>
-          {% endfor %}
-        </ul>
-      </fieldset>
-
-      <div class="field">
-        <label for="priority">Priority</label>
-        <select id="priority" class="input" name="priority">
-          {% for value in ['low', 'normal', 'high', 'urgent'] %}
-            <option value="{{ value }}"
-              {% if (task.priority if task else 'normal') == value %}selected{% endif %}>
-              {{ value|capitalize }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="due_date">Due date</label>
-        <input id="due_date" class="input" type="date" name="due_date"
-               value="{{ task.due_date.isoformat() if task and task.due_date else '' }}">
-      </div>
-
-      {# Section 7.5: the checklist. ----------------------------------- #}
-      <fieldset class="fieldset" data-new-checklist>
-        <legend>Checklist</legend>
+      {# Section 7.5: the checklist. ------------------------------------- #}
+      <fieldset class="card create__group" data-new-checklist>
+        <legend class="visually-hidden">Checklist</legend>
+        <h2>Checklist</h2>
         {% if task %}
           {#
             The task exists, so the real thing: the same list the task panel
@@ -129,10 +93,6 @@
           #}
           <p class="field__help text-small">
             Changes here are saved as you make them, not when you save the task.
-          </p>
-        {% else %}
-          <p class="field__help text-small">
-            Added with the task. You can add more once it exists.
           </p>
         {% endif %}
 
@@ -158,10 +118,66 @@
           <button class="button" type="button" data-add-draft>Add</button>
         </div>
       </fieldset>
+    </div>
+
+    <div class="create__side">
+      <section class="card stack">
+        <div class="field">
+          <label for="board_id">Board</label>
+          <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
+            {% for board in boards %}
+              <option value="{{ board.id }}"
+                {% if board.id == board_id %}selected{% endif %}>{{ board.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="due_date">Due date</label>
+          <input id="due_date" class="input" type="date" name="due_date"
+                 value="{{ task.due_date.isoformat() if task and task.due_date else '' }}">
+        </div>
+
+        <fieldset class="create__group">
+          <legend class="create__label">Priority</legend>
+          <div class="choice-row">
+            {% for value in ['low', 'normal', 'high', 'urgent'] %}
+              <label class="choice">
+                <input type="radio" name="priority" value="{{ value }}"
+                  {% if (task.priority if task else 'normal') == value %}checked{% endif %}>
+                <span class="choice__face">{{ value | capitalize }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </section>
+
+      <fieldset class="card create__group">
+        <legend class="visually-hidden">Labels</legend>
+        <h2>Labels</h2>
+        {% if not labels %}
+          <p class="text-muted">
+            No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
+          </p>
+        {% endif %}
+        <ul class="label-picker">
+          {% for label in labels %}
+            <li>
+              <label class="label-option">
+                <input type="checkbox" name="label_ids" value="{{ label.id }}"
+                  {% if task and label.id in chosen_labels %}checked{% endif %}>
+                <span class="label-chip label-chip--{{ label.color }}">
+                  {{ icon('check', size=14) }}{{ label.name }}
+                </span>
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+      </fieldset>
 
       {# Section 7.5: files. --------------------------------------------- #}
-      <fieldset class="fieldset">
-        <legend>Files</legend>
+      <section class="card stack">
+        <h2>Files</h2>
         {% if task %}
           <ul class="file-list">
             {% for file in attachments %}
@@ -188,21 +204,22 @@
             straight afterwards, with a place to add them.
           </p>
         {% endif %}
-      </fieldset>
+      </section>
+    </div>
 
-      <div class="form__actions">
-        <button class="button button--primary" type="submit">
-          {{ 'Save task' if task else 'Create task' }}
-        </button>
-        <a class="button" href="{{ url_for('boards.show', board_id=board_id) if board_id else url_for('boards.index') }}">Cancel</a>
-      </div>
-    </form>
-  {% endblock %}
+    <div class="create__bar">
+      <p class="field__error" data-form-error role="alert"></p>
+      <a class="button" href="{{ url_for('boards.show', board_id=board_id) if board_id else url_for('boards.index') }}">Cancel</a>
+      <button class="button button--primary" type="submit">
+        {{ 'Save task' if task else 'Create task' }}
+      </button>
+    </div>
+  </form>
+{% endblock %}
 
-  {% block scripts %}
-    <script type="module" nonce="{{ csp_nonce }}">
-      import { initTaskForm } from "{{ url_for('static', filename='js/task-form.js') }}";
-      initTaskForm();
-    </script>
-  </div>
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initTaskForm } from "{{ url_for('static', filename='js/task-form.js') }}";
+    initTaskForm();
+  </script>
 {% endblock %}

@@ -199,3 +199,43 @@ def test_a_new_task_can_be_created_with_a_checklist(page_at, browser_people):
 
     expect(admin.locator("[data-checklist-progress]")).to_have_text("0 of 2 done")
     expect(admin.locator(".checklist__text", has_text="Ring the supplier")).to_be_visible()
+
+
+def test_the_form_counts_who_is_chosen_and_says_what_is_missing(page_at, browser_people):
+    """docs/BOARD_DESIGN.md: the count is by the heading, the reason by the button."""
+    admin = page_at("/boards/new", sign_in_as="admin")
+    admin.fill("#name", f"Priority board for {browser_people['member']['name']}")
+    admin.get_by_role("button", name="Create board").click()
+    admin.wait_for_url(re.compile(r"/boards/\d+$"))
+    board_id = re.search(r"/boards/(\d+)", admin.url).group(1)
+
+    admin.goto(f"/tasks/new?board={board_id}")
+    count = admin.locator("[data-picker-count]")
+    expect(count).to_be_hidden()
+    admin.fill("#title", "Order the parts")
+    expect(admin.get_by_role("radio", name="Normal")).to_be_checked()
+    admin.get_by_role("radio", name="Urgent").check()
+
+    admin.get_by_role("button", name="Create task").click()
+    expect(admin.locator(".create__bar [data-form-error]")).to_contain_text("at least one person")
+
+    admin.get_by_label(browser_people["member"]["name"]).check()
+    expect(count).to_have_text("1")
+    admin.get_by_role("button", name="Create task").click()
+    admin.wait_for_url(re.compile(r"/tasks/\d+$"))
+    expect(admin.locator(".detail-list")).to_contain_text("Urgent")
+
+    # And the edit form opens on what was saved.
+    admin.goto(f"{admin.url}/edit")
+    expect(admin.get_by_role("radio", name="Urgent")).to_be_checked()
+    expect(count).to_have_text("1")
+
+
+def test_the_new_board_is_drawn_with_its_name_as_text(page_at):
+    admin = page_at("/boards/new", sign_in_as="admin")
+    preview = admin.locator(".board-preview__name")
+    expect(preview).to_have_text("Your new board")
+    admin.fill("#name", "<b>Holiday</b> Campaign")
+    expect(preview).to_have_text("<b>Holiday</b> Campaign")
+    admin.fill("#name", "")
+    expect(preview).to_have_text("Your new board")

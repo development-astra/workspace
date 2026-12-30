@@ -1,46 +1,86 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit board' if board else 'New board' }} · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-form{% endblock %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <h1>{{ 'Edit board' if board else 'New board' }}</h1>
+  {# Laid out like the task form (docs/BOARD_DESIGN.md), with the board as it
+     will look where the task form has its details. #}
+  <div class="create create--board">
+    <h1 class="create__title">{{ 'Edit board' if board else 'New board' }}</h1>
 
-    {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
+    <div class="create__main">
+      {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
 
-    <form method="post" class="card stack">
-      {{ csrf_field() }}
-
-      <div class="field">
-        <label for="name">Name</label>
-        <input id="name" class="input" name="name" maxlength="120" required
-               value="{{ board.name if board else '' }}">
-      </div>
-
-      <div class="field">
-        <label for="description">Description</label>
-        <textarea id="description" class="input" name="description" rows="3">{{ board.description or '' if board else '' }}</textarea>
-      </div>
-
-      <div class="form__actions">
-        <button class="button button--primary" type="submit">
-          {{ 'Save board' if board else 'Create board' }}
-        </button>
-        <a class="button" href="{{ url_for('boards.index') }}">Cancel</a>
-      </div>
-    </form>
-
-    {% if board %}
-      <form method="post" action="{{ url_for('boards.archive', board_id=board.id) }}"
-            class="card stack">
+      <form method="post" class="card stack">
         {{ csrf_field() }}
-        <h2>Archive this board</h2>
-        <p class="text-muted">
-          Only possible once every task on it is done or archived.
-        </p>
-        <p><button class="button" type="submit">Archive board</button></p>
+
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" class="input input--title" name="name" maxlength="120" required
+                 placeholder="A client, a team or a project" autocomplete="off"
+                 data-mirror="board-name"
+                 value="{{ board.name if board else '' }}">
+        </div>
+
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea id="description" class="input" name="description" rows="4"
+                    placeholder="What belongs on this board?">{{ board.description or '' if board else '' }}</textarea>
+        </div>
+
+        {% if not board %}
+          <p class="field__help text-small">
+            People see a board once they are given a task on it.
+          </p>
+        {% endif %}
+
+        <div class="form__actions form__actions--end">
+          <a class="button" href="{{ url_for('boards.show', board_id=board.id) if board else url_for('boards.index') }}">Cancel</a>
+          <button class="button button--primary" type="submit">
+            {{ 'Save board' if board else 'Create board' }}
+          </button>
+        </div>
       </form>
-    {% endif %}
+
+      {% if board %}
+        <form method="post" action="{{ url_for('boards.archive', board_id=board.id) }}"
+              class="card stack">
+          {{ csrf_field() }}
+          <h2>Archive this board</h2>
+          <p class="text-muted">
+            Only possible once every task on it is done or archived.
+          </p>
+          <p><button class="button" type="submit">Archive board</button></p>
+        </form>
+      {% endif %}
+    </div>
+
+    {# A picture of the board, drawn with the board's own colours. Everything
+       in it is said by the form, so a screen reader passes it by. #}
+    <div class="board-preview" aria-hidden="true">
+      <p class="board-preview__tab" data-mirror-to="board-name"
+         data-empty="Your new board">{{ board.name if board else 'Your new board' }}</p>
+      <div class="board-preview__board">
+        <p class="board-preview__name" data-mirror-to="board-name"
+           data-empty="Your new board">{{ board.name if board else 'Your new board' }}</p>
+        <div class="board-preview__columns">
+          {% for column, cards in [('To do', 3), ('In progress', 2), ('Handover', 1), ('Done', 2)] %}
+            <div class="board-preview__column">
+              <p class="board-preview__head">{{ column }}</p>
+              {% for _ in range(cards) %}
+                <div class="board-preview__card"><span></span><span></span></div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initMirrors } from "{{ url_for('static', filename='js/board-form.js') }}";
+    initMirrors();
+  </script>
 {% endblock %}

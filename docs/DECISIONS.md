@@ -1279,3 +1279,28 @@ what is under the pointer every 50 ms, which the browser tests allow for.
 The placeholders from D8 are gone, with the script that drew them. The logos
 are the supplied files, unchanged, and the favicon is the star cropped from the
 day version, as section 8.1 asks.
+
+### D122. The forms that make a task or a board look like the board
+
+Section 7.5 lists what the task form holds, not how it reads. It was one long
+column with the button under a screen and a half of fields. It is now two
+columns of cards on the board's backdrop, and the buttons stay in reach. A
+refusal from the server appears beside the button that was pressed.
+
+Priority is a row of radio buttons rather than a list, because there are four
+and seeing them all is quicker than opening them. Assignees are tiles, so the
+shift status lines up. What is sent to the API has not changed.
+
+The board form shows a picture of the board beside it, since the four columns
+are fixed and nobody is asked about them.
+
+### D123. A board's tile says what its reader will find inside
+
+The list of boards showed a member the board's whole count, while the board
+itself showed only their own tasks, so "8" opened onto two cards. The numbers,
+the people and what is overdue are now worked out from `visible_tasks`
+(`boards.summarise`), so the tile and the board agree. An admin sees what they
+saw before.
+
+The bar is an SVG because its widths are attributes, and section 12's policy
+refuses inline styles.

@@ -185,5 +185,7 @@ def test_the_task_form_renders_for_an_admin(signed_in, people):
     assert "Maria" in body
     # Assumption A1: an admin is not offered as somebody to assign. Their
     # own name is in the profile menu, so look at the picker, not the page.
-    picker = body[body.index("<legend>Assignees</legend>") : body.index("<legend>Labels</legend>")]
+    start = body.index("data-picker>")
+    picker = body[start : body.index("</fieldset>", start)]
+    assert "Maria" in picker
     assert "Admin Person" not in picker

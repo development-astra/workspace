@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
 
 from sqlalchemy import func, select
 
@@ -102,6 +103,33 @@ def task_counts(board_id: int) -> dict[str, int]:
     for status, count in rows:
         counts[column_of(status)] += count
     return counts
+
+
+@dataclass(frozen=True)
+class BoardSummary:
+    """One board on the list of boards, as its reader may see it."""
+
+    counts: dict[str, int]
+    total: int
+    overdue: int
+    people: list[User]
+
+
+def summarise(tasks: list[Task], *, today: date) -> BoardSummary:
+    """What the list of boards says about one board (docs/BOARD_DESIGN.md).
+
+    Worked out from the tasks a reader was already given, like ``people_on``,
+    so the numbers are the ones they find when they open the board.
+    """
+    counts = dict.fromkeys((status for status, _ in COLUMNS), 0)
+    for task in tasks:
+        counts[column_of(task.status)] += 1
+    overdue = sum(
+        1
+        for task in tasks
+        if task.due_date and task.due_date < today and task.status != TaskStatus.DONE.value
+    )
+    return BoardSummary(counts=counts, total=len(tasks), overdue=overdue, people=people_on(tasks))
 
 
 def people_on(tasks: list[Task]) -> list[User]:

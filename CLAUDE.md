@@ -70,6 +70,7 @@
   sidebar: the menu (`partials/sidebar.html`) is a popover opened from the
   top bar, or from More on a phone. Appearance and the profile menu are in
   the top bar.
+- The task and board forms share `.create` in `base.css`, on the same backdrop.
 - `partials/avatar.html` is the only way to draw a person. The tone comes
   from their id, and `initials` has a twin in `text.js`.
 - The board screen is the one screen that fills the window instead of
