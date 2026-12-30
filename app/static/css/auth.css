@@ -75,22 +75,24 @@
 /* ---- Typing a password -------------------------------------------------- */
 
 .password-box { position: relative; }
-.password-box:has(.password-box__show:not([hidden])) .input { padding-right: 72px; }
+.password-box:has(.password-box__show:not([hidden])) .input { padding-right: 52px; }
+/* The eye the browser draws for itself would be a second one. */
+.password-box .input::-ms-reveal { display: none; }
 .password-box__show {
   position: absolute;
   inset: 0 0 0 auto;
-  min-width: 60px;
-  padding: 0 var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
+  color: var(--muted);
   cursor: pointer;
 }
-.password-box__show:hover { text-decoration: underline; }
+.password-box__show:hover { color: var(--text); }
+.password-box__show span { display: grid; }
 
 .auth-rules { display: grid; gap: var(--space-2); color: var(--muted); }
 .auth-rules ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }

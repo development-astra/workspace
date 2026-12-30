@@ -1,31 +1,33 @@
-// The signed-out forms with a password in them: "Show", and the two rules a
+// The signed-out forms with a password in them: the eye, and the two rules a
 // browser can check while somebody types. Everything here is help. The
 // server decides, and the forms work without any of it (section 12).
 
 const form = document.querySelector("[data-password-form]");
-const show = form?.querySelector("[data-show-password]");
 
-if (show) {
-  const inputs = [...form.querySelectorAll('input[type="password"]')];
-  const word = show.querySelector("[data-show-word]");
+// Each eye belongs to its own box.
+const eyes = [...(form?.querySelectorAll("[data-show-password]") ?? [])].map((button) => {
+  const input = button.parentElement.querySelector("input");
 
   const reveal = (visible) => {
-    for (const input of inputs) {
-      // Plain text is spell-checked, and some browsers send that away.
-      input.spellcheck = false;
-      input.autocapitalize = "off";
-      input.type = visible ? "text" : "password";
-    }
-    word.textContent = visible ? "Hide" : "Show";
+    // Plain text is spell-checked, and some browsers send that away.
+    input.spellcheck = false;
+    input.autocapitalize = "off";
+    input.type = visible ? "text" : "password";
+    button.setAttribute("aria-label", visible ? button.dataset.labelHide : button.dataset.labelShow);
+    button.querySelector("[data-eye]").hidden = visible;
+    button.querySelector("[data-eye-off]").hidden = !visible;
   };
 
-  show.hidden = false;
-  show.addEventListener("click", () => reveal(inputs[0].type === "password"));
-  // A browser offers to save a password only from a password field.
-  form.addEventListener("submit", () => reveal(false));
-  // Coming back to the page never finds it on show.
-  window.addEventListener("pagehide", () => reveal(false));
-}
+  button.hidden = false;
+  button.addEventListener("click", () => reveal(input.type === "password"));
+  return reveal;
+});
+
+const hideAll = () => eyes.forEach((reveal) => reveal(false));
+// A browser offers to save a password only from a password field.
+form?.addEventListener("submit", hideAll);
+// Coming back to the page never finds one on show.
+window.addEventListener("pagehide", hideAll);
 
 const minLength = Number(form?.dataset.minLength);
 

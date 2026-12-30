@@ -1371,5 +1371,7 @@ agree. The third, common passwords and one's own name, is only written down,
 because the list stays on the server and a tick the browser cannot stand behind
 would be a promise. The server checks all of them again.
 
-"Show" turns both boxes to plain text, switches off spell checking first
-because some browsers send that text away, and hides them again on submit.
+The eye in each box turns that box to plain text, switches off spell checking
+first because some browsers send that text away, and hides it again on submit.
+Lucide's `eye` and `eye-off` came with it, from lucide-static 1.97.0. The
+icon test used to count to 40; it now checks that every icon shipped is used.

@@ -60,7 +60,7 @@ def test_a_new_person_chooses_a_password_and_signs_in(visit, link, browser_peopl
     page = visit(link("invite"))
     assert page.get_by_text(f"Welcome, {member['name']}").is_visible()
 
-    page.get_by_label("New password").fill(GOOD_PASSWORD)
+    page.get_by_label("New password", exact=True).fill(GOOD_PASSWORD)
     page.get_by_label("Repeat the password").fill(GOOD_PASSWORD)
     page.get_by_role("button", name="Save password").click()
 
@@ -92,14 +92,16 @@ def test_the_rules_tick_as_they_are_met_and_untick(visit, link):
     assert met() == ["length"]
 
 
-def test_show_reveals_both_boxes_and_hides_them_again(visit, link):
+def test_each_eye_shows_and_hides_its_own_box(visit, link):
     page = visit(link("reset"))
     types = "() => ['password', 'confirm'].map(id => document.getElementById(id).type)"
     assert page.evaluate(types) == ["password", "password"]
-    page.get_by_role("button", name="Show what I typed").click()
+    page.get_by_role("button", name="Show new password").click()
+    assert page.evaluate(types) == ["text", "password"]
+    page.get_by_role("button", name="Show repeated password").click()
     assert page.evaluate(types) == ["text", "text"]
-    page.get_by_role("button", name="Hide what I typed").click()
-    assert page.evaluate(types) == ["password", "password"]
+    page.get_by_role("button", name="Hide new password").click()
+    assert page.evaluate(types) == ["password", "text"]
 
 
 def test_a_refusal_marks_the_box_and_goes_back_to_it(visit, link):
@@ -115,7 +117,7 @@ def test_a_refusal_marks_the_box_and_goes_back_to_it(visit, link):
 
 def test_it_works_without_javascript(visit, link):
     page = visit(link("invite"), java_script_enabled=False)
-    assert page.locator("[data-show-password]").is_hidden()
+    assert page.locator("[data-show-password]:visible").count() == 0
     page.locator("#password").fill(GOOD_PASSWORD)
     page.locator("#confirm").fill(GOOD_PASSWORD)
     page.get_by_role("button", name="Save password").click()

@@ -27,7 +27,7 @@
       <div class="password-box">
         {{ form.password(class="input", autocomplete="current-password",
                          **{'aria-describedby': 'password-error'}) }}
-        {% include "partials/show_password.html" %}
+        {% with what = 'password' %}{% include "partials/show_password.html" %}{% endwith %}
       </div>
       <div id="password-error" class="field__error">
         {% for message in form.password.errors %}<p>{{ message }}</p>{% endfor %}

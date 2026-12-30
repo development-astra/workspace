@@ -158,10 +158,10 @@ opening it marks the line as read.
 No frame, on the backdrop, one card in the middle. **Invite:** 880 px in two
 halves. At the left, on the navy of the tabs, the logo, "Welcome" with the
 person's name, and three numbered steps at the bottom. At the right "Choose a
-password", the person's avatar, name and email, the two boxes with Show, the
-rules that tick as they are met, and one full-width button. Under 760 px it
-reads down: welcome, form, steps. **Reset, sign in and a link that cannot be
-used** are a single 420 px card with the logo at the top.
+password", the person's avatar, name and email, the two boxes each with an eye
+to show it, the rules that tick as they are met, and one full-width button.
+Under 760 px it reads down: welcome, form, steps. **Reset, sign in and a link
+that cannot be used** are a single 420 px card with the logo at the top.
 
 ## Type
 
