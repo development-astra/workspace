@@ -28,7 +28,7 @@
       <section class="card stack dash-group" aria-labelledby="group-working">
         <div class="section-head">
           <h2 id="group-working" class="dash-group__head">Working right now</h2>
-          {% if in_flight %}<p class="text-small text-muted">{{ in_flight | length }}</p>{% endif %}
+          {% if in_flight %}<p class="count-chip">{{ in_flight | length }}</p>{% endif %}
         </div>
         {% if in_flight %}
           <ul class="task-lines">
@@ -39,7 +39,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="text-small text-muted">Nobody is working on anything at the moment.</p>
+          <p class="text-small text-muted dash-group__empty">Nobody is working on anything at the moment.</p>
         {% endif %}
       </section>
 
@@ -61,7 +61,7 @@
       <section class="card stack dash-group" aria-labelledby="group-on-shift">
         <div class="section-head">
           <h2 id="group-on-shift" class="dash-group__head">On shift now</h2>
-          {% if on_shift %}<p class="text-small text-muted">{{ on_shift | length }}</p>{% endif %}
+          {% if on_shift %}<p class="count-chip">{{ on_shift | length }}</p>{% endif %}
         </div>
         {% if on_shift %}
           <ul class="people-line">
@@ -74,7 +74,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="text-small text-muted">Nobody is on shift right now.</p>
+          <p class="text-small text-muted dash-group__empty">Nobody is on shift right now.</p>
         {% endif %}
       </section>
     </div>

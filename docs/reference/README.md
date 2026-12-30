@@ -19,3 +19,4 @@ dev server up if the layout changes.
 | `board-390.png` | 390 px wide: bottom bar, search behind an icon, one column |
 | `view-list.png`, `view-grid.png` | The other two views at 1440 px |
 | `home-day-admin.png`, `home-390.png` | The dashboard, for the frame itself |
+| `wide-home.png` | The dashboard at 1920 px, where the groups stop spreading (D104) |

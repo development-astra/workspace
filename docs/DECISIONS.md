@@ -1027,3 +1027,26 @@ no gain, and the attribute costs nothing when the label is already there.
 not read as a pill. It is now `#F6CECA`, 1.44:1 against `--surface` and
 5.97:1 under `--unread-text`. `tests/unit/test_design_tokens.py` now
 holds both dots and the unread pill to a day and a night pair.
+
+### D104. The dashboard stops spreading on a wide monitor
+
+At 1920 px the five groups stretched into bands across the whole width,
+with a fifth card orphaned on a row of its own and ragged bottom edges
+where a short group sat beside a long one. The grid is now capped at
+1120 px, so the groups stay the size they were drawn at, three to a row;
+cards in a row share a height; and the sentence an empty group shows sits
+in the middle of its card rather than leaving a drop of empty surface.
+The board is the one screen that still uses every pixel of width, because
+its columns go on as far as there are columns.
+
+### D105. Search sits in the middle of the top bar
+
+There is a spacer on each side of it. With one spacer it drifted to the
+right edge on a wide screen and ended up against Create New Task, which
+is not where the reference puts it.
+
+### D106. A group's count is a chip
+
+A bare muted number at the right of a heading read as something that had
+come adrift. It is now a small `--surface-2` pill with tabular figures,
+which is the same idea as the unread count in the sidebar.

@@ -45,6 +45,9 @@
     <kbd class="topbar__shortcut" data-search-hint aria-hidden="true">Ctrl F</kbd>
   </form>
 
+  {# A spacer on each side, so search sits in the middle at any width. #}
+  <div class="topbar__spacer"></div>
+
   {% if sort_options %}
     {#
       Sort belongs to the page below, so it posts back to that page with
