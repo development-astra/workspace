@@ -27,6 +27,16 @@ function initPicker(form) {
   const box = picker?.querySelector('[data-picker-filter]');
   if (!box) return;
 
+  /* How many are chosen, beside the heading: a long list hides them. */
+  const count = picker.querySelector('[data-picker-count]');
+  const recount = () => {
+    const chosen = values(form, 'assignee_ids').length;
+    count.textContent = chosen;
+    count.hidden = chosen === 0;
+  };
+  picker.addEventListener('change', recount);
+  recount();
+
   const options = [...picker.querySelectorAll('[data-picker-option]')];
   const nothing = picker.querySelector('[data-picker-empty]');
 
@@ -153,7 +163,7 @@ export function initTaskForm() {
     const body = {
       title: form.querySelector('#title').value,
       description: form.querySelector('#description').value,
-      priority: form.querySelector('#priority').value,
+      priority: form.querySelector('[name="priority"]:checked').value,
       due_date: form.querySelector('#due_date').value || null,
       label_ids: values(form, 'label_ids'),
     };

@@ -40,8 +40,8 @@ Admins get a round plus at the end for a new board.
 ## The board
 
 **Backdrop:** soft gradients in navy, blue and gold, from tokens, with no
-picture to download. Boards only: every other screen keeps the plain `--bg`,
-because it holds text to read.
+picture to download. Boards, and the forms that make a task or a board: every
+other screen keeps the plain `--bg`, because it holds text to read.
 
 **Toolbar:** the board's name and, when there is a description, an info button
 that shows it. In the middle, round buttons for Kanban, List and Grid, then
@@ -75,6 +75,25 @@ slot of its own size where it would land.
 **People** are a circle with their initials. The colour is chosen by the
 person's id from six tones, so somebody has the same one everywhere. It is
 decoration: the name is always there for a screen reader.
+
+## Making a task or a board
+
+Both forms sit on the backdrop, 1120 px wide, as cards in two columns that
+become one under 900 px.
+
+**Task, left:** title and description; then the assignees as tiles, each with a
+checkbox, the person's circle, their name and their shift status, with a search
+above and the number chosen beside the heading; then the checklist.
+**Task, right:** board, due date and priority as one row of four; labels as the
+chips they become, with a tick and an edge when chosen; files.
+**The buttons** are in a bar that stays at the foot of the window, and what went
+wrong is said in it.
+
+**Board:** the name and description at the left, and at the right a small
+picture of the board that carries the name as it is typed. The picture is
+decoration, so a screen reader passes it by.
+
+Editing uses the same two forms.
 
 ## Type
 

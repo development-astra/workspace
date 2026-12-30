@@ -270,6 +270,204 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
+/* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */
+
+/* On the board's backdrop, so making something looks like the place it is
+   going. Two columns: what it is, and how it is filed. */
+.is-form > * { max-width: var(--page-measure); margin-inline: auto; }
+.create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
+}
+.create--board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.create__title { grid-column: 1 / -1; padding-top: var(--space-5); color: var(--on-backdrop); }
+.create__main, .create__side { display: grid; gap: var(--space-4); min-width: 0; }
+.create .card { border-color: var(--card-edge); }
+.create h2 { font-size: var(--text-card-title); }
+
+/* A fieldset with a heading inside: a legend cannot sit in a grid. */
+.create__group { display: grid; gap: var(--space-3); min-width: 0; margin: 0; }
+.create__group:not(.card) { gap: var(--space-1); padding: 0; border: 0; }
+.create__label { padding: 0; font-size: var(--text-small); font-weight: var(--weight-semibold); }
+.create__head { display: flex; align-items: center; gap: var(--space-2); }
+
+.input--title {
+  font-family: var(--font-heading);
+  font-size: var(--text-section-title);
+  font-weight: var(--weight-semibold);
+}
+.input--title::placeholder { font-weight: var(--weight-semibold); }
+
+.create__search { position: relative; display: grid; align-items: center; }
+.create__search .icon { position: absolute; left: var(--space-3); color: var(--muted); pointer-events: none; }
+.create__search .input { padding-left: var(--space-10); }
+
+/* People as tiles, each one the label of its own checkbox. A long list
+   scrolls inside itself rather than pushing the checklist off the page. */
+.person-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-2);
+  max-height: 320px;
+  overflow-y: auto;
+  /* Room for the focus ring inside the scroller. */
+  margin: -4px;
+  padding: 4px;
+  list-style: none;
+}
+.person-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.person-option:hover { border-color: var(--muted); }
+.person-option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.person-option:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.person-option__name { flex: 1; min-width: 0; font-weight: var(--weight-medium); }
+.person-option__shift {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+/* A ring for off and a filled dot for on; the words say it too. */
+.person-option__shift::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+.person-option__shift.is-on { color: var(--success); }
+.person-option__shift.is-on::before { background: currentColor; }
+
+/* Four priorities in one row, and labels as the chips they become. The
+   real control lies over the drawing, unseen, so a click, the keyboard and
+   a screen reader all reach it (as D111). */
+.choice-row {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.choice, .label-option { position: relative; display: grid; cursor: pointer; }
+.choice input, .label-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choice__face {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.choice input:checked + .choice__face { background: var(--primary); color: var(--on-primary); }
+.label-picker { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.label-option .label-chip { gap: var(--space-1); padding: 4px 12px; border: 1.5px solid transparent; }
+.label-option:hover .label-chip { border-color: currentColor; }
+.label-option input:not(:checked) + .label-chip .icon { display: none; }
+.label-option input:checked + .label-chip { border-color: currentColor; }
+.choice input:focus-visible + .choice__face,
+.label-option input:focus-visible + .label-chip {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The buttons stay in reach however long the form gets, and what went
+   wrong is said beside them, where the person is looking. */
+.create__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.create__bar .field__error { flex: 1; margin: 0; padding-left: var(--space-2); }
+/* Whatever has the focus is never left underneath the bar. */
+html:has(.create__bar) { scroll-padding-bottom: 100px; }
+.form__actions--end { justify-content: flex-end; }
+
+/* The new board, as it will look. */
+.board-preview {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 35%), var(--shadow-soft);
+  color: var(--on-backdrop);
+}
+.board-preview p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-preview__tab {
+  width: 50%;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  box-shadow: 100vw 0 0 100vw var(--tabs-from);
+  color: var(--text);
+  font-size: var(--text-small);
+  text-align: center;
+}
+.board-preview__board {
+  position: relative;
+  padding: var(--space-4);
+  background: linear-gradient(170deg, var(--backdrop-deep), var(--backdrop-top) 40%, var(--backdrop-mid));
+}
+.board-preview__name { font-family: var(--font-heading); font-weight: var(--weight-semibold); }
+.board-preview__columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-height: 240px;
+  margin-top: var(--space-3);
+}
+.board-preview__column { display: grid; align-content: start; gap: 4px; }
+.board-preview__head,
+.board-preview__card { padding: var(--space-2); border-radius: 6px; background: var(--surface); color: var(--text); }
+.board-preview__head { font-size: 11px; font-weight: var(--weight-semibold); }
+.board-preview__card { display: grid; gap: 6px; }
+.board-preview__card span { height: 6px; border-radius: 999px; background: var(--border); }
+.board-preview__card span:first-child { width: 45%; }
+
+@media (max-width: 899px) {
+  .create, .create--board { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  /* Clear of the bottom bar. */
+  .create__bar { bottom: var(--bottombar-height); }
+  .create__bar { flex-wrap: wrap; }
+  .create__bar .field__error { flex-basis: 100%; }
+  .create__bar .button { flex: 1; justify-content: center; text-align: center; }
+  html:has(.create__bar) { scroll-padding-bottom: 170px; }
+}
+
 /* ---- Page furniture ---------------------------------------------------- */
 
 .page-head {
@@ -1306,6 +1504,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   .column__add,
   [role="radio"],
   [role="tab"],
+  .choice__face,
+  .label-option .label-chip,
   .chip-toggle__face {
     min-height: 44px;
   }
