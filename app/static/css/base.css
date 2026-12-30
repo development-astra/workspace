@@ -31,8 +31,22 @@ h3 { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
 small, .text-small { font-size: var(--text-small); }
 .text-muted { color: var(--muted); }
 
-a { color: inherit; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-a:hover { text-decoration-color: currentColor; }
+/* No underlines in the interface itself: a title in a card or a row reads
+   as the thing it names, not as prose with a link in it. Links inside text
+   somebody wrote keep theirs, below, because there colour alone would be
+   the only sign of them (WCAG 1.4.1). */
+a { color: inherit; text-decoration: none; }
+
+/* Text people wrote, rendered through `| linked` and its twin in text.js. */
+.task-detail__description a,
+.handover-note__text a,
+.comment__body a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.task-detail__description a:hover,
+.handover-note__text a:hover,
+.comment__body a:hover { text-decoration-color: currentColor; }
 
 /* ---- Focus (8.6): always visible, never removed ----------------------- */
 
@@ -182,13 +196,19 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: var(--space-4);
+  /* The same 20px the board's cards and columns use, so a panel on any
+     screen is the same object (docs/LAYOUT_PROMPT.md). */
+  padding: var(--space-5);
 }
 
 .empty-state {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
+  /* A sentence and a button do not need the width of a monitor (D109). */
+  width: 100%;
+  max-width: var(--panel-measure);
+  margin-inline: auto;
   padding: var(--space-12) var(--space-4);
   text-align: center;
   color: var(--muted);
@@ -235,8 +255,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .fieldset legend { padding: 0 var(--space-2); font-weight: var(--weight-semibold); }
 
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.form--person { max-width: 560px; }
-
 .shift-list { display: grid; gap: var(--space-2); }
 .shift-row {
   display: grid;
@@ -321,15 +339,39 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 
 /* ---- Boards and cards (section 7.3) ------------------------------------ */
 
-.board-list { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.board-card h2 { margin-bottom: var(--space-1); }
-.board-card__counts { display: flex; gap: var(--space-4); margin-top: var(--space-3); }
+.board-list {
+  display: grid;
+  gap: var(--space-4);
+  /* Wide enough that "In progress" and "Handover" stay on one line each:
+     at 260px the four counts were breaking mid-word. */
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  align-items: stretch;
+}
+.board-card { display: flex; flex-direction: column; gap: var(--space-1); }
+.board-card h2 { margin-bottom: 0; }
+.board-card__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  /* The counts sit on the floor of the card, so cards in a row line up. */
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+.board-card__counts > div { white-space: nowrap; }
 .board-card__counts dt { font-size: var(--text-small); color: var(--muted); }
 .board-card__counts dd { margin: 0; font-weight: var(--weight-semibold); }
 
 /* Columns keep their width rather than squeezing: the fourth runs past the
    right edge at 1440px and is reached by scrolling sideways, as the
    reference layout does (docs/LAYOUT_PROMPT.md). */
+/* Everywhere but the board, a screen reads in a column: a card with two
+   lines in it was stretching the whole way across a wide monitor and
+   turning into a band (D109). */
+.frame__content:not(:has(.columns)) > * { max-width: var(--page-measure); }
+/* A single column of panels - a form, a list of notes - is narrower
+   still, so a heading and its button are not a screen apart. */
+.frame__content:not(:has(.columns)) > .page-column { max-width: var(--panel-measure); }
+
 /* The board is the one screen that fills the window instead of growing it:
    each column is as tall as its cards up to the height that is left, and
    its card list scrolls inside itself (docs/LAYOUT_PROMPT.md). Scoped with
@@ -479,8 +521,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* A locked card is muted but keeps its edge, so it still reads as a card. */
 .task-card.is-locked { background: var(--surface-2); border-style: dashed; }
 .task-card__title { font-size: var(--text-card-title); font-weight: var(--weight-semibold); }
-.task-card__title a { text-decoration: none; }
-.task-card__title a:hover { text-decoration: underline; }
 .task-card__labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 /* The date on the left, the checklist on the right, as one line. */
 .task-card__meta {
@@ -543,8 +583,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* ---- Before you go (section 4.5) -------------------------------------- */
 
 .handover-task__title { font-size: var(--text-card-title); }
-.handover-task__title a { text-decoration: none; }
-.handover-task__title a:hover { text-decoration: underline; }
 /* A task still missing an answer is marked, and says so in the notice too. */
 .handover-task.is-missing { border-color: var(--danger); }
 /* Long prose wants a readable measure, not the whole of a wide screen. */
@@ -610,8 +648,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
-.board-table tbody th a { text-decoration: none; font-weight: var(--weight-semibold); }
-.board-table tbody th a:hover { text-decoration: underline; }
+.board-table tbody th a { font-weight: var(--weight-semibold); }
 .board-table td .icon { vertical-align: text-bottom; }
 
 /* ---- Cards: counts, people and the drag handle ------------------------- */
@@ -728,7 +765,18 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- One task, panel or page (section 7.4) ----------------------------- */
 
 .task-detail { display: grid; gap: var(--space-4); }
-.task-detail__lead { display: grid; gap: var(--space-3); }
+/* Status at the left, the action at the right, on one line: they were
+   stacking into two short rows with a gap between them. */
+.task-detail__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.task-detail__lead > .notice,
+.task-detail__lead > .task-detail__locked { flex: 1 0 100%; }
+.task-detail__lead > .task-actions { margin-top: 0; }
 .task-detail__title { font-size: var(--text-section-title); }
 .task-detail__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .task-detail__locked {
@@ -837,7 +885,7 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   padding: 0;
   font: inherit;
   color: var(--muted);
-  text-decoration: underline;
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .link-button:hover { color: var(--text); }
@@ -921,12 +969,18 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 
 /* ---- Handover feed (7.6) ----------------------------------------------- */
 
+/* A row of controls, only as wide as the controls in it: it was a white
+   band across the page holding two checkboxes and a button (D109). */
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-self: start;
+  width: fit-content;
+  max-width: 100%;
   gap: var(--space-4);
-  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
 }
 .filters fieldset {
   display: flex;

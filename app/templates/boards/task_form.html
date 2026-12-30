@@ -2,203 +2,207 @@
 {% block title %}{{ 'Edit task' if task else 'New task' }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-  <h1>{{ 'Edit task' if task else 'New task' }}</h1>
+  {# One column, so a heading and its panels read together
+     rather than a screen apart (D109). #}
+  <div class="page-column stack">
+    <h1>{{ 'Edit task' if task else 'New task' }}</h1>
 
-  {# Section 7.5. Saved through the JSON API, so the version check in
-     section 6 applies to this form as well as to dragging. #}
-  <form class="card stack form--person" data-task-form
-        data-task-id="{{ task.id if task else '' }}"
-        data-version="{{ task.version if task else '' }}"
-        data-csrf-token="{{ csrf_token() }}">
+    {# Section 7.5. Saved through the JSON API, so the version check in
+       section 6 applies to this form as well as to dragging. #}
+    <form class="card stack" data-task-form
+          data-task-id="{{ task.id if task else '' }}"
+          data-version="{{ task.version if task else '' }}"
+          data-csrf-token="{{ csrf_token() }}">
 
-    <div class="field__error" data-form-error role="alert"></div>
+      <div class="field__error" data-form-error role="alert"></div>
 
-    <div class="field">
-      <label for="title">Title</label>
-      <input id="title" class="input" name="title" maxlength="200" required
-             value="{{ task.title if task else '' }}">
-    </div>
-
-    <div class="field">
-      <label for="board_id">Board</label>
-      <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
-        {% for board in boards %}
-          <option value="{{ board.id }}"
-            {% if board.id == board_id %}selected{% endif %}>{{ board.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="description">Description</label>
-      <textarea id="description" class="input" name="description" rows="5"
-                maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
-    </div>
-
-    <fieldset class="fieldset" data-picker>
-      <legend>Assignees</legend>
-      <p class="field__help text-small">
-        At least one. Admins run the board rather than take shifts, so they are not listed.
-      </p>
-      {% if not members %}
-        <p class="text-muted">
-          No active members yet. Add one in <a href="{{ url_for('people.index') }}">People</a>.
-        </p>
-      {% else %}
-        {#
-          Section 7.5: searchable. A filter over the list rather than a
-          different control, so every name is still a checkbox, still
-          reaches by keyboard, and the whole thing works with the filter
-          box ignored.
-        #}
-        <div class="field">
-          <label class="visually-hidden" for="assignee-filter">Find a person</label>
-          <input id="assignee-filter" class="input" type="search" autocomplete="off"
-                 placeholder="Find a person" data-picker-filter>
-        </div>
-      {% endif %}
-      <ul class="checkbox-list">
-        {% for member in members %}
-          <li data-picker-option data-name="{{ member.person.name | lower }}">
-            <label class="field--checkbox">
-              <input type="checkbox" name="assignee_ids" value="{{ member.person.id }}"
-                {% if member.person.id in chosen_assignees %}checked{% endif %}>
-              <span>{{ member.person.name }}</span>
-              {#
-                Section 7.5: each person's shift status, so an admin is not
-                assigning work to somebody who went home an hour ago.
-              #}
-              <span class="pill {{ 'pill--accent' if member.on_shift else 'pill--muted' }}">
-                {{ 'On shift' if member.on_shift else 'Off shift' }}
-              </span>
-            </label>
-          </li>
-        {% endfor %}
-      </ul>
-      <p class="text-small text-muted" data-picker-empty hidden>Nobody by that name.</p>
-    </fieldset>
-
-    <fieldset class="fieldset">
-      <legend>Labels</legend>
-      {% if not labels %}
-        <p class="text-muted">
-          No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
-        </p>
-      {% endif %}
-      <ul class="checkbox-list">
-        {% for label in labels %}
-          <li>
-            <label class="field--checkbox">
-              <input type="checkbox" name="label_ids" value="{{ label.id }}"
-                {% if task and label.id in chosen_labels %}checked{% endif %}>
-              <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
-            </label>
-          </li>
-        {% endfor %}
-      </ul>
-    </fieldset>
-
-    <div class="field">
-      <label for="priority">Priority</label>
-      <select id="priority" class="input" name="priority">
-        {% for value in ['low', 'normal', 'high', 'urgent'] %}
-          <option value="{{ value }}"
-            {% if (task.priority if task else 'normal') == value %}selected{% endif %}>
-            {{ value|capitalize }}
-          </option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="due_date">Due date</label>
-      <input id="due_date" class="input" type="date" name="due_date"
-             value="{{ task.due_date.isoformat() if task and task.due_date else '' }}">
-    </div>
-
-    {# Section 7.5: the checklist. ----------------------------------- #}
-    <fieldset class="fieldset" data-new-checklist>
-      <legend>Checklist</legend>
-      {% if task %}
-        {#
-          The task exists, so the real thing: the same list the task panel
-          shows, changed through the same API.
-        #}
-        <p class="field__help text-small">
-          Changes here are saved as you make them, not when you save the task.
-        </p>
-      {% else %}
-        <p class="field__help text-small">
-          Added with the task. You can add more once it exists.
-        </p>
-      {% endif %}
-
-      <ul class="checklist" data-checklist-draft>
-        {% for item in checklist %}
-          <li class="checklist__item" data-item="{{ item.id }}">
-            <span aria-hidden="true">&bull;</span>
-            <span class="checklist__text">{{ item.text }}</span>
-            <button class="icon-button icon-button--small" type="button"
-                    data-remove-draft aria-label="Remove &quot;{{ item.text }}&quot;">
-              {{ icon('x', size=16) }}
-            </button>
-          </li>
-        {% endfor %}
-      </ul>
-      <template data-remove-icon>{{ icon('x', size=16) }}</template>
-
-      <div class="inline-form">
-        <label class="visually-hidden" for="new-checklist-item">Add a checklist item</label>
-        {# Not a nested form: this one belongs to the task form around it. #}
-        <input class="input" id="new-checklist-item" type="text" maxlength="300"
-               placeholder="Add an item" autocomplete="off" data-draft-text>
-        <button class="button" type="button" data-add-draft>Add</button>
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" class="input" name="title" maxlength="200" required
+               value="{{ task.title if task else '' }}">
       </div>
-    </fieldset>
 
-    {# Section 7.5: files. --------------------------------------------- #}
-    <fieldset class="fieldset">
-      <legend>Files</legend>
-      {% if task %}
-        <ul class="file-list">
-          {% for file in attachments %}
-            <li class="file">
-              {{ icon('paperclip', size=16) }}
-              <a class="file__name"
-                 href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
-              <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+      <div class="field">
+        <label for="board_id">Board</label>
+        <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
+          {% for board in boards %}
+            <option value="{{ board.id }}"
+              {% if board.id == board_id %}selected{% endif %}>{{ board.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" class="input" name="description" rows="5"
+                  maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
+      </div>
+
+      <fieldset class="fieldset" data-picker>
+        <legend>Assignees</legend>
+        <p class="field__help text-small">
+          At least one. Admins run the board rather than take shifts, so they are not listed.
+        </p>
+        {% if not members %}
+          <p class="text-muted">
+            No active members yet. Add one in <a href="{{ url_for('people.index') }}">People</a>.
+          </p>
+        {% else %}
+          {#
+            Section 7.5: searchable. A filter over the list rather than a
+            different control, so every name is still a checkbox, still
+            reaches by keyboard, and the whole thing works with the filter
+            box ignored.
+          #}
+          <div class="field">
+            <label class="visually-hidden" for="assignee-filter">Find a person</label>
+            <input id="assignee-filter" class="input" type="search" autocomplete="off"
+                   placeholder="Find a person" data-picker-filter>
+          </div>
+        {% endif %}
+        <ul class="checkbox-list">
+          {% for member in members %}
+            <li data-picker-option data-name="{{ member.person.name | lower }}">
+              <label class="field--checkbox">
+                <input type="checkbox" name="assignee_ids" value="{{ member.person.id }}"
+                  {% if member.person.id in chosen_assignees %}checked{% endif %}>
+                <span>{{ member.person.name }}</span>
+                {#
+                  Section 7.5: each person's shift status, so an admin is not
+                  assigning work to somebody who went home an hour ago.
+                #}
+                <span class="pill {{ 'pill--accent' if member.on_shift else 'pill--muted' }}">
+                  {{ 'On shift' if member.on_shift else 'Off shift' }}
+                </span>
+              </label>
             </li>
           {% endfor %}
         </ul>
-        <p class="field__help text-small">
-          Add and remove files on the task itself, where they are saved as
-          soon as they are chosen. Up to {{ max_file_mb }} MB each and
-          {{ max_files }} on a task.
-        </p>
-        <p>
-          <a class="button button--small"
-             href="{{ url_for('boards.task_page', task_id=task.id) }}">Open the task</a>
-        </p>
-      {% else %}
-        <p class="field__help text-small">
-          A file belongs to a task, so save this one first. The task opens
-          straight afterwards, with a place to add them.
-        </p>
-      {% endif %}
-    </fieldset>
+        <p class="text-small text-muted" data-picker-empty hidden>Nobody by that name.</p>
+      </fieldset>
 
-    <div class="form__actions">
-      <button class="button button--primary" type="submit">
-        {{ 'Save task' if task else 'Create task' }}
-      </button>
-      <a class="button" href="{{ url_for('boards.show', board_id=board_id) if board_id else url_for('boards.index') }}">Cancel</a>
-    </div>
-  </form>
-{% endblock %}
+      <fieldset class="fieldset">
+        <legend>Labels</legend>
+        {% if not labels %}
+          <p class="text-muted">
+            No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
+          </p>
+        {% endif %}
+        <ul class="checkbox-list">
+          {% for label in labels %}
+            <li>
+              <label class="field--checkbox">
+                <input type="checkbox" name="label_ids" value="{{ label.id }}"
+                  {% if task and label.id in chosen_labels %}checked{% endif %}>
+                <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+              </label>
+            </li>
+          {% endfor %}
+        </ul>
+      </fieldset>
 
-{% block scripts %}
-  <script type="module" nonce="{{ csp_nonce }}">
-    import { initTaskForm } from "{{ url_for('static', filename='js/task-form.js') }}";
-    initTaskForm();
-  </script>
+      <div class="field">
+        <label for="priority">Priority</label>
+        <select id="priority" class="input" name="priority">
+          {% for value in ['low', 'normal', 'high', 'urgent'] %}
+            <option value="{{ value }}"
+              {% if (task.priority if task else 'normal') == value %}selected{% endif %}>
+              {{ value|capitalize }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="due_date">Due date</label>
+        <input id="due_date" class="input" type="date" name="due_date"
+               value="{{ task.due_date.isoformat() if task and task.due_date else '' }}">
+      </div>
+
+      {# Section 7.5: the checklist. ----------------------------------- #}
+      <fieldset class="fieldset" data-new-checklist>
+        <legend>Checklist</legend>
+        {% if task %}
+          {#
+            The task exists, so the real thing: the same list the task panel
+            shows, changed through the same API.
+          #}
+          <p class="field__help text-small">
+            Changes here are saved as you make them, not when you save the task.
+          </p>
+        {% else %}
+          <p class="field__help text-small">
+            Added with the task. You can add more once it exists.
+          </p>
+        {% endif %}
+
+        <ul class="checklist" data-checklist-draft>
+          {% for item in checklist %}
+            <li class="checklist__item" data-item="{{ item.id }}">
+              <span aria-hidden="true">&bull;</span>
+              <span class="checklist__text">{{ item.text }}</span>
+              <button class="icon-button icon-button--small" type="button"
+                      data-remove-draft aria-label="Remove &quot;{{ item.text }}&quot;">
+                {{ icon('x', size=16) }}
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+        <template data-remove-icon>{{ icon('x', size=16) }}</template>
+
+        <div class="inline-form">
+          <label class="visually-hidden" for="new-checklist-item">Add a checklist item</label>
+          {# Not a nested form: this one belongs to the task form around it. #}
+          <input class="input" id="new-checklist-item" type="text" maxlength="300"
+                 placeholder="Add an item" autocomplete="off" data-draft-text>
+          <button class="button" type="button" data-add-draft>Add</button>
+        </div>
+      </fieldset>
+
+      {# Section 7.5: files. --------------------------------------------- #}
+      <fieldset class="fieldset">
+        <legend>Files</legend>
+        {% if task %}
+          <ul class="file-list">
+            {% for file in attachments %}
+              <li class="file">
+                {{ icon('paperclip', size=16) }}
+                <a class="file__name"
+                   href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
+                <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="field__help text-small">
+            Add and remove files on the task itself, where they are saved as
+            soon as they are chosen. Up to {{ max_file_mb }} MB each and
+            {{ max_files }} on a task.
+          </p>
+          <p>
+            <a class="button button--small"
+               href="{{ url_for('boards.task_page', task_id=task.id) }}">Open the task</a>
+          </p>
+        {% else %}
+          <p class="field__help text-small">
+            A file belongs to a task, so save this one first. The task opens
+            straight afterwards, with a place to add them.
+          </p>
+        {% endif %}
+      </fieldset>
+
+      <div class="form__actions">
+        <button class="button button--primary" type="submit">
+          {{ 'Save task' if task else 'Create task' }}
+        </button>
+        <a class="button" href="{{ url_for('boards.show', board_id=board_id) if board_id else url_for('boards.index') }}">Cancel</a>
+      </div>
+    </form>
+  {% endblock %}
+
+  {% block scripts %}
+    <script type="module" nonce="{{ csp_nonce }}">
+      import { initTaskForm } from "{{ url_for('static', filename='js/task-form.js') }}";
+      initTaskForm();
+    </script>
+  </div>
 {% endblock %}

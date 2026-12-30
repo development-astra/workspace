@@ -2,15 +2,18 @@
 {% block title %}{{ task.title }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-  <p class="text-small">
-    <a href="{{ url_for('boards.show', board_id=task.board_id) }}">&larr; {{ task.board.name }}</a>
-  </p>
+  {# One column, the same width as every other single-column screen. #}
+  <div class="page-column stack">
+    <p class="text-small">
+      <a href="{{ url_for('boards.show', board_id=task.board_id) }}">&larr; {{ task.board.name }}</a>
+    </p>
 
-  {#
-    Section 7.4 lays down the order, and the same partial draws it here, so
-    a shared link shows exactly what the panel shows.
-  #}
-  {% include "boards/_task_detail.html" %}
+    {#
+      Section 7.4 lays down the order, and the same partial draws it here, so
+      a shared link shows exactly what the panel shows.
+    #}
+    {% include "boards/_task_detail.html" %}
+  </div>
 {% endblock %}
 
 {% block scripts %}

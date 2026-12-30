@@ -2,97 +2,101 @@
 {% block title %}Handovers · {{ app_name }}{% endblock %}
 
 {% block content %}
-  <div class="page-head">
-    <h1>Handovers</h1>
-  </div>
-
-  {#
-    Section 7.6's two filters. A form rather than links, so the choice is
-    a deliberate one and the page still works with no JavaScript.
-  #}
-  <form class="filters card" method="get">
-    <fieldset>
-      <legend class="visually-hidden">Show only</legend>
-      {% for name, label in filters %}
-        <label class="field--checkbox">
-          <input type="checkbox" name="only" value="{{ name }}"
-                 {% if name in chosen %}checked{% endif %}>
-          <span>{{ label }}</span>
-        </label>
-      {% endfor %}
-    </fieldset>
-    <button class="button" type="submit">Apply</button>
-    {% if chosen %}
-      <a class="button" href="{{ url_for('shell.handovers') }}">Clear</a>
-    {% endif %}
-  </form>
-
-  {% if rows %}
-    <ol class="feed">
-      {% for row in rows %}
-        <li class="card handover-note handover-note--{{ row.note.kind }}">
-          <p class="feed__head">
-            <a class="feed__task" href="{{ url_for('boards.task_page', task_id=row.task.id) }}">
-              {{ row.task.title }}
-            </a>
-            <time class="text-small text-muted" datetime="{{ row.note.created_at.isoformat() }}">
-              {{ row.note.created_at.strftime('%d %b %Y, %H:%M') }} UTC
-            </time>
-          </p>
-
-          <p class="text-small text-muted">
-            {% if row.note.kind == 'system' %}
-              {{ system_sentence(row.note) }}
-            {% else %}
-              Left by {{ row.from_person.name }}{% if row.to_person %},
-              for {{ row.to_person.name }}{% else %}, open to every assignee{% endif %}.
-            {% endif %}
-            {% if row.task.status == 'waiting' %}
-              <span class="pill pill--accent">Waiting for pickup</span>
-            {% elif row.task.status == 'paused' %}
-              <span class="pill pill--muted">Paused</span>
-            {% endif %}
-          </p>
-
-          {% if row.note.done_text %}
-            <div>
-              <h3 class="text-small text-muted">What is done</h3>
-              <p class="handover-note__text">{{ row.note.done_text | linked }}</p>
-            </div>
-          {% endif %}
-          {% if row.note.not_done_text %}
-            <div>
-              <h3 class="text-small text-muted">What is not done</h3>
-              <p class="handover-note__text">{{ row.note.not_done_text | linked }}</p>
-            </div>
-          {% endif %}
-
-          {# Section 4.8: admins and this task's assignees, nobody else. #}
-          {% if row.may_see_contacts and row.note.kind == 'system' %}
-            <p class="handover-note__contact text-small">
-              <a class="button button--small" href="mailto:{{ row.note.contact_email }}">
-                {{ icon('mail', size=16) }}<span>Email {{ row.note.contact_name }}</span>
-              </a>
-              <a class="button button--small" rel="noopener noreferrer" target="_blank"
-                 href="{{ whatsapp_link(row.note.contact_whatsapp) }}">
-                {{ icon('message-circle', size=16) }}<span>WhatsApp {{ row.note.contact_whatsapp }}</span>
-              </a>
-            </p>
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ol>
-  {% else %}
-    <div class="empty-state card">
-      {{ icon('arrow-left-right', size=32) }}
-      <h2>{% if chosen %}Nothing matches{% else %}No handovers yet{% endif %}</h2>
-      <p>
-        {% if chosen %}
-          No handover notes match those filters. Clear them to see the rest.
-        {% else %}
-          When somebody hands a task on, their note appears here, newest first.
-        {% endif %}
-      </p>
+  {# One column, so a heading and its panels read together
+     rather than a screen apart (D109). #}
+  <div class="page-column stack">
+    <div class="page-head">
+      <h1>Handovers</h1>
     </div>
-  {% endif %}
+
+    {#
+      Section 7.6's two filters. A form rather than links, so the choice is
+      a deliberate one and the page still works with no JavaScript.
+    #}
+    <form class="filters card" method="get">
+      <fieldset>
+        <legend class="visually-hidden">Show only</legend>
+        {% for name, label in filters %}
+          <label class="field--checkbox">
+            <input type="checkbox" name="only" value="{{ name }}"
+                   {% if name in chosen %}checked{% endif %}>
+            <span>{{ label }}</span>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <button class="button" type="submit">Apply</button>
+      {% if chosen %}
+        <a class="button" href="{{ url_for('shell.handovers') }}">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if rows %}
+      <ol class="feed">
+        {% for row in rows %}
+          <li class="card handover-note handover-note--{{ row.note.kind }}">
+            <p class="feed__head">
+              <a class="feed__task" href="{{ url_for('boards.task_page', task_id=row.task.id) }}">
+                {{ row.task.title }}
+              </a>
+              <time class="text-small text-muted" datetime="{{ row.note.created_at.isoformat() }}">
+                {{ row.note.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+              </time>
+            </p>
+
+            <p class="text-small text-muted">
+              {% if row.note.kind == 'system' %}
+                {{ system_sentence(row.note) }}
+              {% else %}
+                Left by {{ row.from_person.name }}{% if row.to_person %},
+                for {{ row.to_person.name }}{% else %}, open to every assignee{% endif %}.
+              {% endif %}
+              {% if row.task.status == 'waiting' %}
+                <span class="pill pill--accent">Waiting for pickup</span>
+              {% elif row.task.status == 'paused' %}
+                <span class="pill pill--muted">Paused</span>
+              {% endif %}
+            </p>
+
+            {% if row.note.done_text %}
+              <div>
+                <h3 class="text-small text-muted">What is done</h3>
+                <p class="handover-note__text">{{ row.note.done_text | linked }}</p>
+              </div>
+            {% endif %}
+            {% if row.note.not_done_text %}
+              <div>
+                <h3 class="text-small text-muted">What is not done</h3>
+                <p class="handover-note__text">{{ row.note.not_done_text | linked }}</p>
+              </div>
+            {% endif %}
+
+            {# Section 4.8: admins and this task's assignees, nobody else. #}
+            {% if row.may_see_contacts and row.note.kind == 'system' %}
+              <p class="handover-note__contact text-small">
+                <a class="button button--small" href="mailto:{{ row.note.contact_email }}">
+                  {{ icon('mail', size=16) }}<span>Email {{ row.note.contact_name }}</span>
+                </a>
+                <a class="button button--small" rel="noopener noreferrer" target="_blank"
+                   href="{{ whatsapp_link(row.note.contact_whatsapp) }}">
+                  {{ icon('message-circle', size=16) }}<span>WhatsApp {{ row.note.contact_whatsapp }}</span>
+                </a>
+              </p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="empty-state card">
+        {{ icon('arrow-left-right', size=32) }}
+        <h2>{% if chosen %}Nothing matches{% else %}No handovers yet{% endif %}</h2>
+        <p>
+          {% if chosen %}
+            No handover notes match those filters. Clear them to see the rest.
+          {% else %}
+            When somebody hands a task on, their note appears here, newest first.
+          {% endif %}
+        </p>
+      </div>
+    {% endif %}
+  </div>
 {% endblock %}

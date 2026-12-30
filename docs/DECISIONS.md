@@ -1072,3 +1072,35 @@ same file checks that every command section 13 lists is really registered
 on the application's CLI, which nothing checked before.
 
 A map that is only prose rots. This one fails the build instead.
+
+### D109. Every screen reads in a column
+
+The board is the only screen that is meant to use the whole window: its
+columns go on as far as there are columns. Everywhere else a panel was
+stretching the full width of the monitor, so a card holding two lines of
+text became a white band across the screen, a settings form sat at 560 px
+beside siblings at 1128 px, and a filter with two checkboxes in it was as
+wide as the page.
+
+`--page-measure` (1120 px) caps every screen but the board, and
+`--panel-measure` (720 px) caps a single column of panels: settings, the
+password form, the handover feed, notifications, help, the people and
+board and task forms, and a task's own page. Those templates wrap their
+content in `.page-column`. A filter row is only as wide as its controls,
+an empty state is centred at the panel measure, and a card now carries
+the same 20 px padding as the board's cards, so a panel is the same
+object on every screen.
+
+### D110. Links in the interface are not underlined
+
+A task title inside a card or a row reads as the thing it names, not as
+prose with a link in it, and the reference has no underlines anywhere.
+`a` carries no decoration, and the per-component rules that existed only
+to cancel it, or to add one back on hover, are gone.
+
+Links inside text somebody wrote keep their underline: a description, a
+comment and a handover note are running prose, and there colour alone
+would be the only sign that a link is there, which WCAG 1.4.1 does not
+allow. Those are exactly the three places `| linked` renders. A
+link-shaped button is semibold instead, so it still reads as something
+to press.

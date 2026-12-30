@@ -20,3 +20,4 @@ dev server up if the layout changes.
 | `view-list.png`, `view-grid.png` | The other two views at 1440 px |
 | `home-day-admin.png`, `home-390.png` | The dashboard, for the frame itself |
 | `wide-home.png` | The dashboard at 1920 px, where the groups stop spreading (D104) |
+| `page-settings.png`, `page-handovers.png` | Two screens that are not the board, in the column every screen but the board reads in (D109) |

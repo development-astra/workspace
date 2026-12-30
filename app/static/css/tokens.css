@@ -92,6 +92,11 @@
   --sidebar-collapsed-width: 72px;
   --topbar-height: 84px;
   --column-width: 360px;
+  /* How wide a screen reads. The board is the only one that uses the whole
+     window; everywhere else a panel is a card, not a band across the
+     monitor (docs/LAYOUT_PROMPT.md, D109). */
+  --page-measure: 1120px;
+  --panel-measure: 720px;
   --bottombar-height: 60px;
   --panel-width: 480px;
 

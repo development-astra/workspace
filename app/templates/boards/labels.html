@@ -9,7 +9,7 @@
 
   {% if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif %}
 
-  <form method="post" class="card stack form--person">
+  <form method="post" class="card stack">
     {{ csrf_field() }}
     <input type="hidden" name="action" value="create">
     <h2>Add a label</h2>

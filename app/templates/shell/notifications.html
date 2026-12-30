@@ -2,56 +2,60 @@
 {% block title %}Notifications · {{ app_name }}{% endblock %}
 
 {% block content %}
-  <div class="page-head">
-    <h1>Notifications</h1>
-    {% if unread %}
-      <form method="post" action="{{ url_for('shell.read_notifications') }}">
-        {{ csrf_field() }}
-        <button class="button" type="submit">Mark all as read</button>
-      </form>
+  {# One column, so a heading and its panels read together
+     rather than a screen apart (D109). #}
+  <div class="page-column stack">
+    <div class="page-head">
+      <h1>Notifications</h1>
+      {% if unread %}
+        <form method="post" action="{{ url_for('shell.read_notifications') }}">
+          {{ csrf_field() }}
+          <button class="button" type="submit">Mark all as read</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if rows %}
+      {#
+        Section 9's events, newest first. The dot is never the only sign that
+        something is unread: the row says "New" as well (section 10).
+      #}
+      <ol class="notice-list card">
+        {% for entry in rows %}
+          <li class="notice-row{% if not entry.row.read_at %} is-unread{% endif %}">
+            <span class="notice-row__icon" aria-hidden="true">{{ icon('bell', size=18) }}</span>
+            <div class="notice-row__text">
+              <p class="notice-row__what">
+                {% if not entry.row.read_at %}
+                  <span class="pill pill--accent">New</span>
+                {% endif %}
+                {{ entry.sentence }}
+              </p>
+              {% if entry.title %}
+                <p class="notice-row__task">
+                  {% if entry.link %}
+                    <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">{{ entry.title }}</a>
+                  {% else %}
+                    <span class="text-muted">{{ entry.title }}</span>
+                  {% endif %}
+                </p>
+              {% endif %}
+              <time class="text-small text-muted" datetime="{{ entry.row.created_at.isoformat() }}">
+                {{ entry.row.created_at.strftime('%d %b %Y, %H:%M') }} UTC
+              </time>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="empty-state card">
+        {{ icon('bell', size=32) }}
+        <h2>Nothing yet</h2>
+        <p>
+          Who started what, what was handed to you, and when a shift is ending
+          will show up here.
+        </p>
+      </div>
     {% endif %}
   </div>
-
-  {% if rows %}
-    {#
-      Section 9's events, newest first. The dot is never the only sign that
-      something is unread: the row says "New" as well (section 10).
-    #}
-    <ol class="notice-list card">
-      {% for entry in rows %}
-        <li class="notice-row{% if not entry.row.read_at %} is-unread{% endif %}">
-          <span class="notice-row__icon" aria-hidden="true">{{ icon('bell', size=18) }}</span>
-          <div class="notice-row__text">
-            <p class="notice-row__what">
-              {% if not entry.row.read_at %}
-                <span class="pill pill--accent">New</span>
-              {% endif %}
-              {{ entry.sentence }}
-            </p>
-            {% if entry.title %}
-              <p class="notice-row__task">
-                {% if entry.link %}
-                  <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">{{ entry.title }}</a>
-                {% else %}
-                  <span class="text-muted">{{ entry.title }}</span>
-                {% endif %}
-              </p>
-            {% endif %}
-            <time class="text-small text-muted" datetime="{{ entry.row.created_at.isoformat() }}">
-              {{ entry.row.created_at.strftime('%d %b %Y, %H:%M') }} UTC
-            </time>
-          </div>
-        </li>
-      {% endfor %}
-    </ol>
-  {% else %}
-    <div class="empty-state card">
-      {{ icon('bell', size=32) }}
-      <h2>Nothing yet</h2>
-      <p>
-        Who started what, what was handed to you, and when a shift is ending
-        will show up here.
-      </p>
-    </div>
-  {% endif %}
 {% endblock %}
