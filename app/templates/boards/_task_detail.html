@@ -9,6 +9,8 @@
 #}
 {% set panel = panel | default(false) %}
 {% set title_tag = 'h2' if panel else 'h1' %}
+{# One step below the title, wherever that is. #}
+{% set section_tag = 'h3' if panel else 'h2' %}
 {% set i_am_worker = worker and worker.id == current_user.id %}
 {% set i_am_assignee = assignees | selectattr('id', 'equalto', current_user.id) | list | length > 0 %}
 {# Section 7.4: an assignee who is not the worker sees the same content with
@@ -33,10 +35,7 @@
   {# 1. Status and main action ------------------------------------------ #}
   <div class="task-detail__lead">
     <p class="task-detail__tags">
-      <span class="pill">{{ status_label(task.status) }}</span>
-      {% if task.status == 'paused' %}
-        <span class="pill pill--muted">Paused</span>
-      {% endif %}
+      {% include "partials/status_pill.html" %}
       {% if worker %}
         <span class="task-card__status">
           {{ icon('lock', size=14) }}
@@ -158,7 +157,7 @@
   {% endif %}
 
   {# 3. Title, labels, priority, due date -------------------------------- #}
-  <div class="card stack">
+  <div class="card stack task-detail__about">
     <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
 
     {% if labels %}
@@ -169,31 +168,44 @@
       </p>
     {% endif %}
 
-    <dl class="detail-list">
-      <div><dt>Priority</dt><dd>{{ task.priority|capitalize }}</dd></div>
+    {# The board is named at the top of the panel and of the page. #}
+    <dl class="task-facts">
       <div>
         <dt>Due</dt>
         <dd>
           {% if not task.due_date %}
-            No date
+            <span class="text-muted">No date</span>
           {% elif task.status != 'done' and task.due_date < today %}
             {# The word, never the colour alone (section 10). #}
             <span class="task-card__due is-overdue">
               Overdue &middot; {{ task.due_date.strftime('%d %B %Y') }}
             </span>
           {% else %}
-            {{ task.due_date.strftime('%d %B %Y') }}
+            {{ icon('calendar', size=16) }}<span>{{ task.due_date.strftime('%d %B %Y') }}</span>
           {% endif %}
         </dd>
       </div>
+      <div>
+        <dt>Priority</dt>
+        <dd><span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span></dd>
+      </div>
+      {% if task.completed_at %}
+        <div>
+          <dt>Finished</dt>
+          <dd>
+            {{ icon('square-check-big', size=16) }}
+            <span>{{ task.completed_at | local_time('%d %B %Y') }}</span>
+          </dd>
+        </div>
+      {% endif %}
 
       {# 4. Assignees, showing the current worker ------------------------- #}
-      <div>
+      <div class="task-facts__wide">
         <dt>Assignees</dt>
         <dd>
-          <ul class="people-line">
+          <ul class="people-chips">
             {% for person in assignees %}
-              <li>
+              <li{% if worker and person.id == worker.id %} class="is-working"{% endif %}>
                 {{ avatar(person) }}
                 <span>{{ person.name }}</span>
                 {% if worker and person.id == worker.id %}
@@ -206,23 +218,12 @@
           </ul>
         </dd>
       </div>
-
-      <div><dt>Board</dt>
-        <dd><a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a></dd>
-      </div>
-
-      {% if task.completed_at %}
-        <div>
-          <dt>Finished</dt>
-          <dd>{{ task.completed_at | local_time('%d %B %Y') }}</dd>
-        </div>
-      {% endif %}
     </dl>
 
     {# 5. Description --------------------------------------------------- #}
     {% if task.description %}
       <div>
-        <h3>Description</h3>
+        <{{ section_tag }}>Description</{{ section_tag }}>
         {# Plain text with line breaks; escaped by Jinja (section 12). #}
         <p class="task-detail__description">{{ task.description | linked }}</p>
       </div>
@@ -240,8 +241,8 @@
            data-may-manage="{{ 'yes' if may_manage_checklist else 'no' }}"
            aria-labelledby="checklist-heading-{{ task.id }}">
     <div class="section-head">
-      <h3 id="checklist-heading-{{ task.id }}">Checklist</h3>
-      <p class="text-small text-muted" data-checklist-progress
+      <{{ section_tag }} id="checklist-heading-{{ task.id }}">Checklist</{{ section_tag }}>
+      <p class="badge" data-checklist-progress
          aria-live="polite">{{ checklist_done }} of {{ checklist_total }} done</p>
     </div>
 
@@ -286,7 +287,7 @@
         <label class="visually-hidden" for="new-item-{{ task.id }}">Add a checklist item</label>
         <input class="input" id="new-item-{{ task.id }}" name="text" maxlength="300"
                placeholder="Add an item" autocomplete="off">
-        <button class="button" type="submit">Add</button>
+        <button class="button button--small" type="submit">Add</button>
       </form>
     {% endif %}
   </section>
@@ -302,14 +303,15 @@
            data-max-files="{{ max_files }}"
            aria-labelledby="files-heading-{{ task.id }}">
     <div class="section-head">
-      <h3 id="files-heading-{{ task.id }}">Files</h3>
-      <p class="text-small text-muted" data-files-count>{{ attachments | length }} of {{ max_files }}</p>
+      <{{ section_tag }} id="files-heading-{{ task.id }}">Files</{{ section_tag }}>
+      <p class="badge" data-files-count>{{ attachments | length }} of {{ max_files }}</p>
     </div>
 
     <p class="notice notice--error" role="alert" data-files-error hidden></p>
 
     {# The icon for a row the browser adds later, kept once. #}
     <template data-remove-icon>{{ icon('x', size=16) }}</template>
+    <template data-file-icon>{{ icon('paperclip', size=16) }}</template>
 
     <ul class="file-list" data-files>
       {% for file in attachments %}
@@ -331,10 +333,10 @@
        {% if attachments %}hidden{% endif %}>No files yet.</p>
 
     {% if may_upload %}
-      <form class="inline-form" data-files-form>
+      <form class="inline-form file-picker" data-files-form>
         <label class="visually-hidden" for="file-{{ task.id }}">Add a file</label>
         <input class="input" id="file-{{ task.id }}" type="file" name="file">
-        <button class="button" type="submit">Upload</button>
+        <button class="button button--small" type="submit">Upload</button>
       </form>
       <p class="text-small text-muted">
         Up to {{ max_file_mb }} MB each and {{ max_files }} files on a task.
@@ -354,8 +356,8 @@
            data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
            aria-labelledby="comments-heading-{{ task.id }}">
     <div class="section-head">
-      <h3 id="comments-heading-{{ task.id }}">Comments</h3>
-      <p class="text-small text-muted" data-comments-count>{{ comments | length }}</p>
+      <{{ section_tag }} id="comments-heading-{{ task.id }}">Comments</{{ section_tag }}>
+      <p class="badge" data-comments-count>{{ comments | length }}</p>
     </div>
 
     <p class="notice notice--error" role="alert" data-comments-error hidden></p>
@@ -388,14 +390,14 @@
        {% if comments %}hidden{% endif %}>No comments yet.</p>
 
     {% if may_comment %}
-      <form class="stack" data-comment-form>
+      <form class="comment-form" data-comment-form>
         <div class="field">
           <label class="visually-hidden" for="comment-{{ task.id }}">Write a comment</label>
           <textarea id="comment-{{ task.id }}" name="body" rows="3" maxlength="4000"
                     placeholder="Write a comment"></textarea>
         </div>
         <div class="form__actions">
-          <button class="button" type="submit">Comment</button>
+          <button class="button button--primary button--small" type="submit">Comment</button>
         </div>
       </form>
     {% elif i_am_assignee %}

@@ -1330,3 +1330,17 @@ buttons still work and opening a task marks nothing.
 Notifications, handovers, comments, the history of a task and the expiry of an
 invite link were shown in UTC. Section 11 says the reader's own time zone, so
 they now go through one filter, `local_time`, and no longer name a zone.
+
+### D126. The task panel is one sheet with one scrollbar
+
+The panel had two scrollbars. The labels written only for screen readers are
+positioned absolutely, and with no positioned parent they were laid out below
+the dialog, so the dialog scrolled as well as its body. The body is now their
+parent and the only thing that scrolls.
+
+The board's name is no longer a row among the task's facts: it is already the
+first thing on the panel and on the full page.
+
+Pressing Edit on a comment did nothing until some comment had been added or the
+task had been updated, because the browser had only the server's HTML. It now
+fetches the comments the first time they are needed.

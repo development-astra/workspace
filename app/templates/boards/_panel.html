@@ -3,12 +3,13 @@
   and the full page are the same markup from the same place.
 #}
 <div class="panel__head">
-  <p class="panel__crumb text-small">
+  <p class="panel__crumb">
+    {{ icon('kanban', size=18) }}
     <a href="{{ url_for('boards.show', board_id=task.board_id) }}">{{ task.board.name }}</a>
   </p>
-  <a class="panel__full text-small"
+  <a class="panel__tool"
      href="{{ url_for('boards.task_page', task_id=task.id) }}">Open as a page</a>
-  <button class="button button--icon" type="button" data-panel-close
+  <button class="panel__tool panel__tool--icon" type="button" data-panel-close
           aria-label="Close this task">{{ icon('x', size=20) }}</button>
 </div>
 

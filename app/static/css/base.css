@@ -1219,17 +1219,71 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   box-shadow: var(--shadow-soft);
 }
 .panel::backdrop { background: rgb(0 0 0 / 50%); }
+/* Only the body scrolls. Labels for screen readers are absolute, so without
+   a positioned parent they hung below the dialog and gave it a second bar. */
+.panel[open] { overflow: hidden; }
 .panel__inner { display: flex; flex-direction: column; height: 100%; }
+/* The colour of the board tabs, so the panel reads as part of the board. */
 .panel__head {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-2);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  background: linear-gradient(90deg, var(--tabs-from), var(--tabs-to));
+  color: var(--on-backdrop);
 }
-.panel__crumb { flex: 1; margin: 0; }
-.panel__body { overflow-y: auto; padding: var(--space-5); }
-.panel__body > .task-detail { display: grid; gap: var(--space-4); }
+.panel__crumb {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+}
+.panel__crumb a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel__head a { color: inherit; text-decoration: none; }
+.panel__crumb a:hover { text-decoration: underline; }
+.panel__tool {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--tool);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.panel__tool--icon { width: 36px; padding: 0; }
+.panel__tool:hover { text-decoration: underline; }
+.panel__head :focus-visible { outline-color: var(--on-backdrop); }
+
+.panel__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  padding: var(--space-5);
+}
+/* The panel is one sheet: sections are divided by a line, not boxed, which
+   gives their words the 42px that two more borders and paddings took. */
+.panel__body > .task-detail > .card:not(.handover-note) {
+  padding: var(--space-5) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.panel__body > .task-detail > .task-detail__about { padding-top: 0; border-top: 0; }
+.panel__body > .task-detail { gap: var(--space-5); }
 
 .button--icon {
   min-width: var(--touch-target);
@@ -1272,11 +1326,43 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .task-actions:empty { display: none; }
 
-.people-line { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-.people-line li { display: flex; align-items: center; gap: var(--space-2); }
+/* What there is to know at a glance: small names over their values, two
+   to a row, and the people underneath with a row of their own. */
+.task-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.task-facts__wide { grid-column: 1 / -1; }
+.task-facts dt { margin-bottom: var(--space-1); color: var(--muted); font-size: var(--text-small); }
+.task-facts dd { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; margin: 0; }
+.task-facts dd > .icon { flex: none; color: var(--muted); }
+.people-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.people-chips li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-3) 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.people-chips .is-working { padding-right: 4px; border-color: var(--accent); }
 
+/* A thread down the side, with a bead for each thing that happened. */
 .history summary { cursor: pointer; font-weight: var(--weight-semibold); }
-.history__list { margin: var(--space-3) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.history__list { display: grid; margin: var(--space-4) 0 0 5px; padding: 0; border-left: 2px solid var(--border); list-style: none; }
+.history__list li { position: relative; padding: 0 0 var(--space-4) var(--space-5); font-size: var(--text-small); }
+.history__list li:last-child { padding-bottom: 0; }
+.history__list li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--muted);
+}
+.history__list time { display: block; }
 .history__who { font-weight: var(--weight-semibold); }
 
 /* The grid card carries the column name, because there are no headings. */
@@ -1291,7 +1377,11 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 
 /* On its own page a task is prose, so it keeps a readable measure; in the
    panel the 480px is already the measure. */
-.frame__content > .task-detail { max-width: 80ch; }
+.is-task > * { max-width: var(--panel-measure); margin-inline: auto; }
+.is-task .card { border-color: var(--card-edge); }
+.is-task .task-detail__lead { padding: var(--space-3) var(--space-5); border-radius: var(--radius-card); background: var(--surface); }
+.task-back { margin-top: var(--space-4); color: var(--on-backdrop); font-weight: var(--weight-medium); }
+.task-back a { color: inherit; }
 h1.task-detail__title { font-size: var(--text-page-title); }
 
 /* ---- Checklist, files and comments (sections 7.4.6 to 7.4.8) ---------- */
@@ -1303,7 +1393,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   justify-content: space-between;
   gap: var(--space-2);
 }
-.section-head h3 { margin: 0; }
+.section-head h3, .section-head h2 { margin: 0; }
+.task-detail .section-head h2, .task-detail__about h2:not(.task-detail__title) { font-size: var(--text-card-title); }
 
 /* Progress is never only a bar: the count beside it says the same thing.
    A real <progress>, so no inline width is needed - section 12's policy
@@ -1323,42 +1414,73 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .progress::-webkit-progress-value { background: var(--success); }
 .progress::-moz-progress-bar { background: var(--success); }
 
-.checklist { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-.checklist__item {
+/* Each row is one target from the box to the end of its words. */
+.checklist { display: grid; list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; }
+.checklist__item, .file {
   display: grid;
-  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
+  min-height: 40px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-control);
 }
-.checklist__tick { width: 18px; height: 18px; accent-color: var(--success); }
-.checklist__text { cursor: pointer; }
+.checklist__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+.checklist__item:hover, .file:hover { background: var(--surface-2); }
+.checklist__tick { width: 18px; height: 18px; margin: 0; accent-color: var(--success); cursor: pointer; }
+.checklist__text { padding: var(--space-2) var(--space-3); cursor: pointer; }
 /* Done is said by the box as well as the line, so colour is never alone. */
 .checklist__item.is-done .checklist__text { color: var(--muted); text-decoration: line-through; }
 .checklist__tick:disabled { cursor: default; }
 .checklist__tick:disabled + .checklist__text { cursor: default; }
 
-.file-list { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
-.file {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
+/* Removing is rare, so with a mouse its cross waits for the row. It keeps
+   its place, and the keyboard and a fingertip always find it. */
+@media (hover: hover) and (pointer: fine) {
+  .checklist__item [data-remove-item], .file [data-remove-file] { width: 32px; height: 32px; opacity: 0; }
+  .checklist__item:hover [data-remove-item], .file:hover [data-remove-file],
+  .checklist__item [data-remove-item]:focus-visible, .file [data-remove-file]:focus-visible { opacity: 1; }
 }
-.file__name { overflow-wrap: anywhere; }
-.file__size { white-space: nowrap; }
 
+.file-list { display: grid; list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; }
+.file { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: var(--space-2); }
+.file > .icon { color: var(--muted); }
+.file__name { overflow-wrap: anywhere; font-weight: var(--weight-medium); }
+.file__size { white-space: nowrap; }
+.file-picker .input { padding: 5px; border-style: dashed; color: var(--muted); font-size: var(--text-small); }
+.file-picker .input::file-selector-button {
+  min-height: 32px;
+  margin-right: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* The person at the left, and everything they said in line beside them. */
 .comments { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
-.comment { display: grid; gap: var(--space-1); }
-.comment__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.comment { position: relative; display: grid; gap: var(--space-1); padding-left: 38px; }
+.comment__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; }
+.comment__head .avatar { position: absolute; top: 0; left: 0; }
 .comment__who { font-weight: var(--weight-semibold); }
 /* A comment is plain text: the line breaks somebody typed are kept. */
-.comment__body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment__body {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px var(--radius-card) var(--radius-card);
+  background: var(--surface-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .comment__actions { display: flex; gap: var(--space-3); margin: 0; }
+.comment-form { display: grid; gap: var(--space-2); }
+.comment-form .form__actions { justify-content: flex-end; }
 
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .inline-form .input { flex: 1 1 12rem; min-width: 0; }
+.inline-form .button--small { min-height: var(--touch-target); padding-inline: var(--space-4); }
 
 /* A button that reads as a link, for the small actions inside a comment. */
 .link-button {
@@ -1744,7 +1866,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
     min-height: 44px;
   }
 
-  .notice-row__read { width: 44px; }
+  .notice-row__read, .panel__tool--icon { width: 44px; }
+  .panel__tool { min-height: 44px; }
   /* The room a fingertip needs, without the gap it would leave. */
   .notice-row__task:has(a) { margin-block: -4px -10px; }
 
