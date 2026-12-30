@@ -1,0 +1,27 @@
+{#
+  Every board this person can open, as a strip of tabs under the top bar
+  (docs/BOARD_DESIGN.md). Links, not ARIA tabs: each one is a page of its
+  own. The strip scrolls sideways when there are more than fit; the page
+  never does.
+#}
+{% if picker_boards or current_user_is_admin %}
+  <nav class="board-tabs" aria-label="Boards" data-board-tabs>
+    <ul class="board-tabs__list">
+      {% for board in picker_boards %}
+        <li>
+          <a class="board-tabs__tab{% if board.id == current_board_id %} is-active{% endif %}"
+             href="{{ url_for('boards.show', board_id=board.id) }}"
+             title="{{ board.name }}"
+             {% if board.id == current_board_id %}aria-current="page"{% endif %}>
+            <span>{{ board.name }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if current_user_is_admin %}
+      <a class="board-tabs__add" href="{{ url_for('boards.new') }}" title="New board">
+        {{ icon('circle-plus', size=18, title='New board') }}
+      </a>
+    {% endif %}
+  </nav>
+{% endif %}

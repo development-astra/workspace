@@ -2,6 +2,7 @@
 {% block title %}Dashboard · {{ app_name }}{% endblock %}
 
 {% block content %}
+  {% from "partials/avatar.html" import avatar %}
   <div class="page-head">
     <h1>{{ greeting }}</h1>
     {% if shift %}
@@ -78,7 +79,7 @@
           <ul class="people-line">
             {% for row in on_shift %}
               <li>
-                <span class="avatar" aria-hidden="true">{{ row.person.name[:1] | upper }}</span>
+                {{ avatar(row.person) }}
                 <span>{{ row.person.name }}</span>
                 <span class="text-small text-muted">until {{ when(row.end) }}</span>
               </li>

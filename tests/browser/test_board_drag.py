@@ -16,12 +16,9 @@ from playwright.sync_api import expect
 
 pytestmark = pytest.mark.browser
 
-# Four 360px columns and three 24px gaps need 1512px of board, which is more
-# than a 1440px window leaves beside the 248px sidebar. In a real browser
-# SortableJS scrolls the board when the pointer nears its edge; a scripted
-# drag of five moves does not give the auto-scroller enough frames. So a drag
-# that has to reach the far column is made in a window wide enough to show
-# every column at once. The rule under test is the same either way.
+# A drag that has to reach the far column is made in a window with room to
+# spare, so SortableJS never starts scrolling the board under a scripted
+# pointer. The rule under test is the same at any width.
 WIDE = {"width": 1900, "height": 900}
 
 
@@ -50,18 +47,30 @@ def add_task(admin, board_id: str, people, title: str) -> None:
     admin.wait_for_url(re.compile(r"/tasks/\d+$"))
 
 
+def move_in_steps(page, start, end) -> None:
+    """Several small moves, because one jump looks like no gesture at all.
+
+    ``start`` is measured before the button goes down: from then on the page
+    holds two of the card, the one in hand and the slot it would land in.
+    """
+    for step in range(1, 6):
+        page.mouse.move(
+            start["x"] + (end[0] - start["x"]) * step / 5,
+            start["y"] + (end[1] - start["y"]) * step / 5,
+        )
+    # SortableJS looks at what is under the pointer every 50ms, so a hand that
+    # stops before it lets go is part of the gesture.
+    page.wait_for_timeout(150)
+
+
 def drag_onto(page, card, target) -> None:
     """Drop one card on top of another, to put it above that one."""
     handle = card.locator("[data-drag-handle]")
     handle.hover()
-    page.mouse.down()
+    start = handle.bounding_box()
     box = target.bounding_box()
-    for step in range(1, 6):
-        start = handle.bounding_box()
-        page.mouse.move(
-            start["x"] + (box["x"] + box["width"] / 2 - start["x"]) * step / 5,
-            start["y"] + (box["y"] + 6 - start["y"]) * step / 5,
-        )
+    page.mouse.down()
+    move_in_steps(page, start, (box["x"] + box["width"] / 2, box["y"] + 6))
     page.mouse.up()
 
 
@@ -73,17 +82,10 @@ def drag(page, card, column) -> None:
     """A real drag: SortableJS listens for the moves, not for a single drop."""
     handle = card.locator("[data-drag-handle]")
     handle.hover()
-    page.mouse.down()
-
+    start = handle.bounding_box()
     target = column.bounding_box()
-    middle = (target["x"] + target["width"] / 2, target["y"] + 20)
-    # Several small moves, because one jump looks like no gesture at all.
-    for step in range(1, 6):
-        start = handle.bounding_box()
-        page.mouse.move(
-            start["x"] + (middle[0] - start["x"]) * step / 5,
-            start["y"] + (middle[1] - start["y"]) * step / 5,
-        )
+    page.mouse.down()
+    move_in_steps(page, start, (target["x"] + target["width"] / 2, target["y"] + 20))
     page.mouse.up()
 
 
@@ -98,6 +100,31 @@ def test_dragging_a_card_into_in_progress_starts_it(page_at, browser_people):
 
     expect(member.locator('[data-column="in_progress"]').get_by_text(title)).to_be_visible()
     expect(member.get_by_text("You are working on this")).to_be_visible()
+
+
+def test_the_card_in_hand_leaves_a_slot_where_it_would_land(page_at, browser_people):
+    """docs/BOARD_DESIGN.md: the card follows the pointer over a dashed slot."""
+    title = "Label the boxes"
+    admin = page_at("/boards", sign_in_as="admin")
+    board_id = build_board(admin, browser_people, title)
+
+    member = page_at(f"/boards/{board_id}", sign_in_as="member")
+    handle = member.locator(".task-card").filter(has_text=title).locator("[data-drag-handle]")
+    handle.hover()
+    start = handle.bounding_box()
+    target = member.locator('[data-column="in_progress"]').bounding_box()
+    member.mouse.down()
+    move_in_steps(member, start, (target["x"] + target["width"] / 2, target["y"] + 20))
+
+    expect(member.locator(".task-card--dragging").get_by_text(title)).to_be_visible()
+    slot = member.locator('[data-column="in_progress"] .task-card--ghost')
+    expect(slot).to_have_css("border-top-style", "dashed")
+
+    # Let go where it started: nothing happened, and nothing is left behind.
+    member.mouse.move(start["x"] + 4, start["y"] + 4, steps=5)
+    member.mouse.up()
+    expect(member.locator(".task-card--dragging")).to_have_count(0)
+    expect(member.locator('[data-column="todo"]').get_by_text(title)).to_be_visible()
 
 
 def test_a_move_the_rules_do_not_allow_puts_the_card_back(page_at, browser_people):

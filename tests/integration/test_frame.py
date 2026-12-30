@@ -145,21 +145,30 @@ class TestTheLogo:
 
 
 class TestTheFont:
-    """Section 8.4: Manrope, self-hosted as WOFF2 with its license."""
+    """Section 8.4: Archivo and Poppins, self-hosted as WOFF2 with their licenses."""
 
     @pytest.mark.parametrize(
         "asset",
-        ["/static/fonts/manrope-latin.woff2", "/static/fonts/manrope-latin-ext.woff2"],
+        [
+            f"/static/fonts/{face}.woff2"
+            for subset in ("latin", "latin-ext")
+            for face in (
+                f"archivo-{subset}-600",
+                f"poppins-{subset}-400",
+                f"poppins-{subset}-500",
+                f"poppins-{subset}-600",
+            )
+        ],
     )
     def test_the_font_is_served_from_this_app(self, client, asset):
         assert client.get(asset).status_code == 200
 
-    def test_the_licence_ships_beside_it(self):
+    @pytest.mark.parametrize("name", ["OFL-Archivo.txt", "OFL-Poppins.txt"])
+    def test_the_licence_ships_beside_it(self, name):
         import pathlib
 
-        licence = (
-            pathlib.Path(__file__).resolve().parents[2] / "app" / "static" / "fonts" / "OFL.txt"
-        )
+        fonts = pathlib.Path(__file__).resolve().parents[2] / "app" / "static" / "fonts"
+        licence = fonts / name
         assert licence.is_file()
         assert "SIL Open Font License" in licence.read_text(encoding="utf-8")
 
@@ -181,7 +190,7 @@ class TestNavigation:
         # in the logo's alt text, and the question here is the menu's order.
         start = body.index('<nav class="sidebar__nav"')
         sidebar = body[start : body.index("</nav>", start)]
-        # The order comes from docs/LAYOUT_PROMPT.md, which replaces the
+        # The order comes from docs/BOARD_DESIGN.md, which replaces the
         # list in section 7.1. "Tasks" is what "Boards" is called there.
         order = [
             sidebar.index(name)

@@ -1,7 +1,7 @@
 /* Frame behaviour (specification section 7.1).
  *
- * Deliberately small: the sidebar and bottom bar are CSS, and this only
- * handles the controls that need state.
+ * Deliberately small: the main menu is a native popover and the bars are
+ * CSS, and this only handles the controls that need state.
  */
 
 export function announce(message) {
@@ -11,22 +11,6 @@ export function announce(message) {
 }
 
 export function initFrame() {
-  const toggle = document.querySelector('[data-sidebar-toggle]');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      const open = document.body.classList.toggle('has-sidebar-open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
-
-  const more = document.querySelector('[data-more-toggle]');
-  if (more) {
-    more.addEventListener('click', () => {
-      const open = document.body.classList.toggle('has-more-open');
-      more.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-  }
-
   /* The board picker and the sort control (section 7.1) are forms with a
      button, so they work with none of this. Where this runs, choosing is
      enough and the button is taken away - but only here, so the button is
@@ -37,30 +21,32 @@ export function initFrame() {
   });
 
   /* A menu that stays open after you have chosen from it is a menu you
-     have to close twice. Escape and a click elsewhere both shut it. This
-     covers the profile menu and every card menu on a board. */
-  const menus = document.querySelectorAll('[data-profile-menu], [data-card-menu]');
-  if (menus.length) {
-    document.addEventListener('click', (event) => {
-      menus.forEach((menu) => {
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
-      });
+     have to close twice. Escape and a click elsewhere both shut it. The
+     menus are looked up as they are needed, because a board redraws its
+     cards, and their menus with them. */
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('details.menu[open]').forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
     });
-    menus.forEach((menu) => {
-      menu.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          menu.open = false;
-          menu.querySelector('summary')?.focus();
-        }
-      });
-    });
-  }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const menu = event.target.closest?.('details.menu[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  });
+
+  /* The tab for the board you are on may be past the end of the strip. */
+  const strip = document.querySelector('[data-board-tabs] ul');
+  const tab = strip?.querySelector('[aria-current]');
+  if (tab) strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
 
   rememberSettingsGroup();
   watchSearchShortcut();
 }
 
-/* The sidebar's Settings group. The server paints it open or closed from
+/* The menu's Settings group. The server paints it open or closed from
    this cookie, so it never flashes one way and then the other. */
 function rememberSettingsGroup() {
   const group = document.querySelector('[data-settings-group]');

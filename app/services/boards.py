@@ -104,6 +104,16 @@ def task_counts(board_id: int) -> dict[str, int]:
     return counts
 
 
+def people_on(tasks: list[Task]) -> list[User]:
+    """Everybody assigned to these tasks, once each, in name order.
+
+    Worked out from the tasks a reader was already given, so a member is
+    shown the people they share a task with and learns of nobody else.
+    """
+    people = {entry.user.id: entry.user for task in tasks for entry in task.assignees}
+    return sorted(people.values(), key=lambda person: (person.name.lower(), person.id))
+
+
 # --------------------------------------------------------------------------
 # Labels
 # --------------------------------------------------------------------------
@@ -152,13 +162,13 @@ def column_count_text(status: str, count: int) -> str:
     return f"{count} open task" if count == 1 else f"{count} open tasks"
 
 
-#: The segmented control, and the only values ``board_view`` may hold.
-#: Order and the "Kanban" label come from docs/LAYOUT_PROMPT.md, which
+#: The view buttons, and the only values ``board_view`` may hold.
+#: Order and the "Kanban" label come from docs/BOARD_DESIGN.md, which
 #: replaces section 7.3's wording. The stored value is still ``board``:
 #: renaming what a person reads is not a reason to migrate a column.
 VIEWS = (
-    (BoardView.LIST.value, "List"),
     (BoardView.BOARD.value, "Kanban"),
+    (BoardView.LIST.value, "List"),
     (BoardView.GRID.value, "Grid"),
 )
 VIEW_NAMES = tuple(name for name, _ in VIEWS)

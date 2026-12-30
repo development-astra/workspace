@@ -6,6 +6,7 @@
   "Locked" here means locked for the person reading it. The worker's own
   card is not locked to them: they are the one who can move it.
 #}
+{% from "partials/avatar.html" import avatar %}
 {% set worker = workers.get(task.id) %}
 {% set mine = worker and worker.id == current_user.id %}
 {% set locked = worker and not mine %}
@@ -89,28 +90,45 @@
        data-open-task="{{ task.id }}">{{ task.title }}</a>
   </h3>
 
-  {% if task.due_date or numbers.checklist_total %}
-    <p class="task-card__meta text-small text-muted">
+  {% if task.due_date or numbers.checklist_total or numbers.files or numbers.comments %}
+    {#
+      Date, files, checklist, comments: one row, in that order. Each is an
+      icon and a figure for the eye and a phrase for a screen reader, and
+      anything a task does not have is left out.
+    #}
+    <p class="task-card__numbers">
       {% if task.due_date %}
-        {% if task.status != 'done' and task.due_date < today %}
-          {# Overdue uses the danger colour and the word, never colour alone. #}
-          <span class="task-card__due is-overdue">
-            {{ icon('calendar', size=14) }}
-            <span>Overdue {{ task.due_date.strftime('%d %b %Y') }}</span>
+        {% set overdue = task.status != 'done' and task.due_date < today %}
+        {# The year is said only when the date is far enough off to need it. #}
+        {% set short = task.due_date.day ~ task.due_date.strftime(
+             ' %b' if (task.due_date - today).days | abs < 180 else ' %b %Y') %}
+        {# Overdue uses the danger colour and the word, never colour alone. #}
+        <span class="task-card__due{% if overdue %} is-overdue{% endif %}">
+          {{ icon('clock', size=15) }}
+          <span aria-hidden="true">{% if overdue %}Overdue {% endif %}{{ short }}</span>
+          <span class="visually-hidden">
+            {{ 'Overdue' if overdue else 'Due Date' }} {{ task.due_date.strftime('%d %b %Y') }}
           </span>
-        {% else %}
-          <span class="task-card__due">
-            {{ icon('calendar', size=14) }}
-            <span>Due Date {{ task.due_date.strftime('%d %b %Y') }}</span>
-          </span>
-        {% endif %}
+        </span>
       {% endif %}
-
+      {% if numbers.files %}
+        <span>
+          {{ icon('paperclip', size=15) }}<span>{{ numbers.files }}</span>
+          <span class="visually-hidden">files</span>
+        </span>
+      {% endif %}
       {% if numbers.checklist_total %}
-        <span class="task-card__checklist">
-          {{ icon('square-check-big', size=14) }}
+        <span class="task-card__checklist
+                     {%- if numbers.checklist_done == numbers.checklist_total %} is-complete{% endif %}">
+          {{ icon('square-check-big', size=15) }}
           <span>{{ numbers.checklist_done }}/{{ numbers.checklist_total }}</span>
           <span class="visually-hidden">checklist items done</span>
+        </span>
+      {% endif %}
+      {% if numbers.comments %}
+        <span>
+          {{ icon('message-square', size=15) }}<span>{{ numbers.comments }}</span>
+          <span class="visually-hidden">comments</span>
         </span>
       {% endif %}
     </p>
@@ -123,49 +141,21 @@
     </p>
   {% endif %}
 
-  {# Section 7.3: one status line where relevant. #}
-  {% if worker %}
-    <p class="task-card__status">
-      {{ icon('lock', size=14) }}
-      <span>
-        {% if mine %}
-          You are working on this
-        {% else %}
-          {{ worker.name }} is working on this
-        {% endif %}
-      </span>
-    </p>
-  {% elif task.status == 'paused' %}
-    <p class="task-card__status"><span class="pill pill--muted">Paused, no other assignee</span></p>
-  {% elif task.status == 'waiting' and task.reserved_for %}
-    <p class="task-card__status">
-      {% if task.reserved_for_id == current_user.id %}
-        <span class="pill pill--accent">Ready for you</span>
-      {% else %}
-        <span>Reserved for {{ task.reserved_for.name }}</span>
-      {% endif %}
-    </p>
-  {% elif task.status == 'waiting' %}
-    <p class="task-card__status"><span class="pill pill--accent">Ready for you</span></p>
-  {% endif %}
-
   {#
-    The card's last line: who it belongs to on the left, what is attached
-    to it on the right, as one row so a card of any height ends the same
-    way.
+    The card's last line: who it belongs to on the left, and section 7.3's
+    one status line, where there is one, on the right.
   #}
   <div class="task-card__foot">
     {% set people = task.assignees | list %}
-    <ul class="task-card__people" aria-label="Assignees">
+    <ul class="avatar-stack" aria-label="Assignees">
       {% for assignee in people[:3] %}
-        <li class="avatar" title="{{ assignee.user.name }}">
-          <span aria-hidden="true">{{ assignee.user.name[:1]|upper }}</span>
-          <span class="visually-hidden">{{ assignee.user.name }}</span>
+        <li title="{{ assignee.user.name }}">
+          {{ avatar(assignee.user) }}<span class="visually-hidden">{{ assignee.user.name }}</span>
         </li>
       {% endfor %}
       {% if people|length > 3 %}
-        <li class="avatar avatar--more">
-          <span aria-hidden="true">+{{ people|length - 3 }}</span>
+        <li>
+          <span class="avatar avatar--more" aria-hidden="true">+{{ people|length - 3 }}</span>
           <span class="visually-hidden">
             and {{ people[3:] | map(attribute='user') | map(attribute='name') | join(', ') }}
           </span>
@@ -173,21 +163,27 @@
       {% endif %}
     </ul>
 
-    {% if numbers.files or numbers.comments %}
-      <p class="task-card__numbers text-small text-muted">
-        {% if numbers.files %}
-          <span>
-            {{ icon('paperclip', size=14) }}<span>{{ numbers.files }}</span>
-            <span class="visually-hidden">files</span>
-          </span>
-        {% endif %}
-        {% if numbers.comments %}
-          <span>
-            {{ icon('message-square', size=14) }}<span>{{ numbers.comments }}</span>
-            <span class="visually-hidden">comments</span>
-          </span>
-        {% endif %}
+    {% if worker %}
+      <p class="task-card__status">
+        {{ icon('lock', size=14) }}
+        <span>
+          {% if mine %}
+            You are working on this
+          {% else %}
+            {{ worker.name }} is working on this
+          {% endif %}
+        </span>
       </p>
+    {% elif task.status == 'paused' %}
+      <p class="task-card__status">
+        {{ icon('pause', size=14) }}<span>Paused, no other assignee</span>
+      </p>
+    {% elif reserved_elsewhere and task.status == 'waiting' %}
+      <p class="task-card__status">
+        {{ icon('bookmark', size=14) }}<span>Reserved for {{ task.reserved_for.name }}</span>
+      </p>
+    {% elif task.status == 'waiting' %}
+      <p class="task-card__status"><span class="pill pill--accent">Ready for you</span></p>
     {% endif %}
   </div>
 </article>

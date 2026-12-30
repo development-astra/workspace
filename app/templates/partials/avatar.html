@@ -1,0 +1,8 @@
+{#
+  One person as a circle: two initials on that person's own tone, the same
+  tone on every screen. Decorative by itself, so whoever calls it writes the
+  name beside it, or hides it for a screen reader to read.
+#}
+{% macro avatar(person, tag='span', css_class='') -%}
+<{{ tag }} class="avatar avatar--tone-{{ person.id % 6 }}{% if css_class %} {{ css_class }}{% endif %}" aria-hidden="true">{{ person.name | initials }}</{{ tag }}>
+{%- endmacro %}

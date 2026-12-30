@@ -185,6 +185,7 @@ def show(board_id: int):
         sort=sort,
         tasks=tasks,
         by_column=by_column,
+        people=board_service.people_on(tasks),
         workers=_workers(task_ids),
         labels=_labels(task_ids),
         counts=_counts(task_ids),

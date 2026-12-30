@@ -2,6 +2,7 @@
 {% block title %}Handovers · {{ app_name }}{% endblock %}
 
 {% block content %}
+  {% from "partials/avatar.html" import avatar %}
   {# One column, so a heading and its panels read together
      rather than a screen apart (D109). #}
   <div class="page-column stack">
@@ -69,13 +70,13 @@
             {% else %}
               <p class="feed__people text-small">
                 <span class="feed__person">
-                  <span class="avatar" aria-hidden="true">{{ row.from_person.name[:1] | upper }}</span>
+                  {{ avatar(row.from_person) }}
                   <span>{{ row.from_person.name }}</span>
                 </span>
                 {{ icon('chevron-right', size=16) }}
                 {% if row.to_person %}
                   <span class="feed__person">
-                    <span class="avatar" aria-hidden="true">{{ row.to_person.name[:1] | upper }}</span>
+                    {{ avatar(row.to_person) }}
                     <span>{{ row.to_person.name }}</span>
                   </span>
                 {% else %}

@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 from markupsafe import Markup
 
-from app.services.text import linked
+from app.services.text import initials, linked
 
 
 class TestEverythingIsEscaped:
@@ -97,3 +97,21 @@ class TestOnlyTheWebIsLinked:
         # The pattern stops at `<`, so the tag is text and the link is clean.
         assert "<script>" not in out
         assert "&lt;script&gt;" in out
+
+
+class TestInitials:
+    """What an avatar shows: docs/BOARD_DESIGN.md."""
+
+    @pytest.mark.parametrize(
+        ("name", "shown"),
+        [
+            ("Maria Santos", "MS"),
+            ("Maria de los Santos", "MS"),
+            ("maria", "M"),
+            ("  Maria   Santos ", "MS"),
+            ("", "?"),
+            (None, "?"),
+        ],
+    )
+    def test_the_first_and_last_words_give_the_letters(self, name, shown):
+        assert initials(name) == shown
