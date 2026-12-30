@@ -76,6 +76,25 @@ slot of its own size where it would land.
 person's id from six tones, so somebody has the same one everywhere. It is
 decoration: the name is always there for a screen reader.
 
+## The task panel
+
+480 px from the right, full screen on a phone. The order of its parts is
+section 7.4's; this is how they look.
+
+**Head:** a strip in the board tabs' navy with the board's name, "Open as a
+page" and a round close button. It stays while the rest scrolls, and there is
+one scrollbar. **Body:** one sheet, its sections divided by a line rather than
+boxed. Only a handover note keeps a box, because it is the thing to read first.
+
+The status is the column's pill with its dot, and the action is beside it. Under
+the title are the labels, then the due date and priority side by side, then the
+assignees as chips with the one working in gold. Checklist rows and files light
+up under the pointer, and the cross that removes one appears with it; it is
+always there on a touch screen. Comments sit beside the person's circle.
+History is a thread with a bead for each event.
+
+The full page is the same parts as cards on the backdrop, 720 px wide.
+
 ## The list of boards
 
 On the backdrop, 1120 px wide, in tiles of at least 320 px. The page's name is

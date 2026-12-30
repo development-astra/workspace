@@ -223,7 +223,7 @@ def test_the_form_counts_who_is_chosen_and_says_what_is_missing(page_at, browser
     expect(count).to_have_text("1")
     admin.get_by_role("button", name="Create task").click()
     admin.wait_for_url(re.compile(r"/tasks/\d+$"))
-    expect(admin.locator(".detail-list")).to_contain_text("Urgent")
+    expect(admin.locator(".task-facts")).to_contain_text("Urgent")
 
     # And the edit form opens on what was saved.
     admin.goto(f"{admin.url}/edit")

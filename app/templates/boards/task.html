@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ task.title }} · {{ app_name }}{% endblock %}
 
+{% block content_class %} is-board is-task{% endblock %}
+
 {% block content %}
-  {# One column, the same width as every other single-column screen. #}
-  <div class="page-column stack">
-    <p class="text-small">
+  {# On the board's backdrop, one readable column (docs/BOARD_DESIGN.md). #}
+  <div class="stack">
+    <p class="task-back">
       <a href="{{ url_for('boards.show', board_id=task.board_id) }}">&larr; {{ task.board.name }}</a>
     </p>
 

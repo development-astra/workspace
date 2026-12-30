@@ -179,6 +179,9 @@ function drawFiles(section, files, me, admin) {
       /* The id, never the storage key (section 11). */
       link.href = `/attachments/${file.id}`;
 
+      /* The same paperclip the server draws, kept once in the section. */
+      const clip = section.querySelector('template[data-file-icon]');
+      if (clip) row.append(clip.content.cloneNode(true));
       row.append(link, el('span', 'file__size text-small text-muted', fileSize(file.size_bytes)));
       if (admin || file.uploaded_by === me) {
         row.append(removeButton(section, `Remove ${file.filename}`, 'data-remove-file'));
@@ -369,9 +372,17 @@ function initComments(detail, taskId, me, admin, onChanged) {
       return;
     }
     if (event.target.closest('button[data-edit-comment]')) {
-      /* No request: the comment is already here. Redraw this one row as a
-         box and put the cursor in it. */
-      if (latest) drawComments(section, latest, me, admin, id);
+      /* Redraw this one row as a box and put the cursor in it. The first
+         comments came as HTML, so the words are asked for the first time. */
+      if (!latest) {
+        const response = await fetch(`/api/tasks/${taskId}/comments`);
+        if (!response.ok) {
+          trouble(error);
+          return;
+        }
+        latest = (await response.json()).comments;
+      }
+      drawComments(section, latest, me, admin, id);
       section.querySelector(`[data-comment-edit="${id}"] textarea`)?.focus();
       return;
     }
