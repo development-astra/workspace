@@ -120,6 +120,23 @@ class TestTheFormRules:
                 db.session.scalar(db.select(User).where(User.email == "maria@example.test")) is None
             )
 
+    def test_a_shift_with_one_time_missing_is_refused(self, signed_in, db_session, app):
+        """It used to be saved as if the missing time were midnight (D124)."""
+        client = signed_in(make_admin())
+        for missing in ("start_time", "end_time"):
+            response = client.post(
+                "/settings/people/new", data=person_payload(**{f"shifts-0-{missing}": ""})
+            )
+            assert b"needs a start and an end time" in response.data
+
+        with app.app_context():
+            assert db.session.scalar(db.select(db.func.count()).select_from(Shift)) == 0
+
+    def test_a_new_person_starts_in_the_admins_time_zone(self, signed_in, db_session):
+        client = signed_in(make_admin(timezone="Asia/Manila"))
+        page = client.get("/settings/people/new").get_data(as_text=True)
+        assert re.search(r'id="timezone"[^>]*value="Asia/Manila"', page)
+
     def test_an_admin_needs_no_shifts(self, signed_in, db_session, app):
         """Assumption A1: admins are not assigned tasks."""
         client = signed_in(make_admin())

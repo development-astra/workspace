@@ -40,8 +40,8 @@ Admins get a round plus at the end for a new board.
 ## The board
 
 **Backdrop:** soft gradients in navy, blue and gold, from tokens, with no
-picture to download. Boards, the list of boards, and the forms that make a task
-or a board: every other screen keeps the plain `--bg`, because it holds text to read.
+picture to download. Boards, the list of boards, and the forms for a task, a
+board or a person: every other screen keeps the plain `--bg`, because it holds text to read.
 
 **Toolbar:** the board's name and, when there is a description, an info button
 that shows it. In the middle, round buttons for Kanban, List and Grid, then
@@ -106,6 +106,17 @@ picture of the board that carries the name as it is typed. The picture is
 decoration, so a screen reader passes it by.
 
 Editing uses the same two forms.
+
+## Adding a person
+
+The same cards and the same bar. **Their details:** name, email and WhatsApp
+side by side, and the two roles as tiles that say what each one does. **Weekly
+shifts:** the time zone, which starts as the admin's own and shows what the
+clock says there now; then a planner, where days are picked together and given
+one set of hours; then the shifts themselves, in the order of the week, each
+with its length and, when it runs past midnight, the day it ends on. The total
+for the week is beside the heading. At the right, what happens after the button
+is pressed. Editing leaves that out and is one column.
 
 ## Type
 
