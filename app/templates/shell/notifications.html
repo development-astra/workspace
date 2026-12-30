@@ -10,40 +10,51 @@
       {% if unread %}
         <form method="post" action="{{ url_for('shell.read_notifications') }}">
           {{ csrf_field() }}
-          <button class="button" type="submit">Mark all as read</button>
+          <button class="button" type="submit">
+            {{ icon('check', size=16) }}<span>Mark all as read</span>
+          </button>
         </form>
       {% endif %}
     </div>
 
     {% if rows %}
       {#
-        Section 9's events, newest first. The dot is never the only sign that
-        something is unread: the row says "New" as well (section 10).
+        Section 9's events, newest first. The tint and the icon are never the
+        only sign that something is unread: the row says "New" as well
+        (section 10).
       #}
       <ol class="notice-list card">
         {% for entry in rows %}
           <li class="notice-row{% if not entry.row.read_at %} is-unread{% endif %}">
-            <span class="notice-row__icon" aria-hidden="true">{{ icon('bell', size=18) }}</span>
+            <span class="notice-row__icon notice-row__icon--{{ entry.tone }}" aria-hidden="true">
+              {{ icon(entry.icon, size=18) }}
+            </span>
+
             <div class="notice-row__text">
-              <p class="notice-row__what">
-                {% if not entry.row.read_at %}
-                  <span class="pill pill--accent">New</span>
-                {% endif %}
-                {{ entry.sentence }}
-              </p>
               {% if entry.title %}
                 <p class="notice-row__task">
                   {% if entry.link %}
-                    <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">{{ entry.title }}</a>
+                    <a href="{{ url_for('boards.task_page', task_id=entry.row.task_id) }}">
+                      {{ entry.title }}
+                    </a>
                   {% else %}
+                    {# Taken off the task, so the title stays but the way in goes. #}
                     <span class="text-muted">{{ entry.title }}</span>
                   {% endif %}
                 </p>
               {% endif %}
-              <time class="text-small text-muted" datetime="{{ entry.row.created_at.isoformat() }}">
+              <p class="notice-row__what">{{ entry.sentence }}</p>
+            </div>
+
+            <p class="notice-row__meta">
+              {% if not entry.row.read_at %}
+                <span class="pill pill--accent">New</span>
+              {% endif %}
+              <time class="text-small text-muted"
+                    datetime="{{ entry.row.created_at.isoformat() }}">
                 {{ entry.row.created_at.strftime('%d %b %Y, %H:%M') }} UTC
               </time>
-            </div>
+            </p>
           </li>
         {% endfor %}
       </ol>

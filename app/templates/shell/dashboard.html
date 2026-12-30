@@ -27,7 +27,11 @@
     <div class="dash">
       <section class="card stack dash-group" aria-labelledby="group-working">
         <div class="section-head">
-          <h2 id="group-working" class="dash-group__head">Working right now</h2>
+          <h2 id="group-working" class="dash-group__head">
+            <span class="dash-group__mark dash-group__mark--working"
+                  aria-hidden="true">{{ icon('play', size=16) }}</span>
+            <span>Working right now</span>
+          </h2>
           {% if in_flight %}<p class="count-chip">{{ in_flight | length }}</p>{% endif %}
         </div>
         {% if in_flight %}
@@ -44,23 +48,30 @@
       </section>
 
       {% with heading = "Waiting for pickup", tasks = waiting,
+              mark = "arrow-left-right", tone = "waiting",
               empty = "Nothing waiting for pickup." %}
         {% include "partials/task_group.html" %}
       {% endwith %}
 
       {% with heading = "Paused", tasks = paused,
+              mark = "clock", tone = "waiting",
               empty = "Nothing is paused." %}
         {% include "partials/task_group.html" %}
       {% endwith %}
 
       {% with heading = "Overdue", tasks = overdue,
+              mark = "calendar", tone = "late",
               empty = "Nothing is overdue." %}
         {% include "partials/task_group.html" %}
       {% endwith %}
 
       <section class="card stack dash-group" aria-labelledby="group-on-shift">
         <div class="section-head">
-          <h2 id="group-on-shift" class="dash-group__head">On shift now</h2>
+          <h2 id="group-on-shift" class="dash-group__head">
+            <span class="dash-group__mark dash-group__mark--neutral"
+                  aria-hidden="true">{{ icon('users', size=16) }}</span>
+            <span>On shift now</span>
+          </h2>
           {% if on_shift %}<p class="count-chip">{{ on_shift | length }}</p>{% endif %}
         </div>
         {% if on_shift %}
@@ -89,16 +100,19 @@
     {% else %}
       <div class="dash">
         {% with heading = "You are working on", tasks = working_on,
-                empty = "You have not started anything. Pick something up below." %}
+                mark = "play", tone = "working",
+                empty = "You have not started anything. Pick one up from Ready for you." %}
           {% include "partials/task_group.html" %}
         {% endwith %}
 
-        {% with heading = "Ready for you", tasks = ready,
+        {% with heading = "Ready for you", tasks = ready, ready_pill = false,
+                mark = "arrow-left-right", tone = "waiting",
                 empty = "Nothing is waiting for you right now." %}
           {% include "partials/task_group.html" %}
         {% endwith %}
 
         {% with heading = "Due soon", tasks = due_soon, workers = workers,
+                mark = "calendar", tone = "neutral",
                 empty = "Nothing is due in the next week." %}
           {% include "partials/task_group.html" %}
         {% endwith %}

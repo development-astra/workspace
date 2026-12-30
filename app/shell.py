@@ -290,6 +290,8 @@ def notifications():
                 "sentence": service.sentence(row),
                 "title": service.title_of(row),
                 "link": row.task_id in visible,
+                "icon": service.icon_of(row),
+                "tone": service.tone_of(row),
             }
             for row in rows
         ],

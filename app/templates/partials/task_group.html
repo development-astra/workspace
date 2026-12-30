@@ -2,12 +2,16 @@
   A heading, a count and a list of tasks - or the sentence to read when
   there are none (section 7.8).
 
-  Expects: heading, tasks, empty, and optionally workers and icon_name.
+  Expects: heading, tasks, empty, mark, tone, and optionally workers and
+  ready_pill (false when the heading already says "Ready for you").
 #}
+{% set show_ready = ready_pill if ready_pill is defined else true %}
 <section class="card stack dash-group" aria-labelledby="group-{{ heading | lower | replace(' ', '-') }}">
   <div class="section-head">
     <h2 id="group-{{ heading | lower | replace(' ', '-') }}" class="dash-group__head">
-      {{ heading }}
+      <span class="dash-group__mark dash-group__mark--{{ tone | default('neutral') }}"
+            aria-hidden="true">{{ icon(mark | default('kanban'), size=16) }}</span>
+      <span>{{ heading }}</span>
     </h2>
     {% if tasks %}
       <p class="count-chip">{{ tasks | length }}</p>
@@ -17,7 +21,8 @@
   {% if tasks %}
     <ul class="task-lines">
       {% for task in tasks %}
-        {% with worker = (workers | default({})).get(task.id), note = none %}
+        {% with worker = (workers | default({})).get(task.id), note = none,
+                ready_pill = show_ready %}
           {% include "partials/task_line.html" %}
         {% endwith %}
       {% endfor %}

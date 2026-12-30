@@ -1132,3 +1132,60 @@ with no JavaScript; only its drawing is ours. The tick keeps its place
 when unticked, so pressing a chip does not move the one beside it, and
 the chip is a 44 px target under a coarse pointer like every other
 control.
+
+### D112. A notification is read by its mark before it is read as a sentence
+
+Section 9 says which events make a notification and section 7.1 says the
+screen shows them in words. Neither says what a row looks like. Every row
+carried the same bell, the sentence in body text and the task title bold
+underneath it, with the time on a third line. A hundred of those are a
+wall: nothing tells a completed task from a shift ending, and the one
+thing worth pressing is the one that looks least like a link.
+
+A row is now a mark, the task, and the time. The mark is one icon per
+kind of event in a round badge, coloured with the board's own tones:
+green for finished, blue for under way, gold for anything waiting on a
+person, grey for the rest. The task's title leads, because it is both the
+subject and the way in; the sentence sits under it in muted text; the
+time moves to the right of the row. On a phone the time has no column to
+keep, so it drops under the row's text.
+
+The icon and the tone are `ICONS` in `app/services/notifications.py`,
+beside `SENTENCES`, and a test holds both to the same list of kinds, so a
+new event cannot slip in wearing the fallback bell. Another checks every
+name against the icons the project ships, and another that the stylesheet
+has a colour for every tone.
+
+An unread row keeps the word "New" and now also carries a tint and a
+lighter badge. Colour is never alone in saying it (section 8.6); the word
+is still there, and the list is still marked read only by the button or
+by opening one, never by looking.
+
+### D113. A dashboard group is as tall as what is in it
+
+D104 gave the groups in a row a shared height so the bottom edge would
+not be ragged, and had an empty group's sentence sit in the middle of
+whatever height that worked out to. On real data that is worse than the
+thing it cured. A member with eight tasks ready and none started got a
+card 520 px tall holding one grey sentence, and the admin's "Working
+right now" and "On shift now" were held open the same way. The screen
+that answers "what am I meant to be doing?" was mostly empty surface.
+
+Groups are now their own height, aligned to the top of their row, and
+the empty sentence sits under its heading where it belongs. A ragged
+bottom edge is what a list of five groups of different sizes looks like,
+and it reads as that rather than as five identical boxes with holes in
+them. The 1120 px cap from D104 stays.
+
+Each heading also carries a mark: a round badge with one icon per group,
+coloured with the board's own tones — blue for work under way, gold for
+anything waiting on a person, the danger colour for overdue, grey for
+the rest. The same idea as the notification rows in [D112], and it is
+what lets five cards of plain headings be told apart at a glance.
+
+The "Ready for you" pill is left off inside the group whose own heading
+is "Ready for you": the same two words on every line there said nothing,
+and it was the loudest thing on the screen. It still appears in "Due
+soon", which is where it tells you something. The empty sentence for
+"You are working on" said to pick one up "below"; the groups are side by
+side, so it names the group instead.

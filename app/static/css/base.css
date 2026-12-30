@@ -922,21 +922,72 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 /* ---- Notifications (sections 7.1 and 9) ------------------------------- */
 
 /* Sentences, so a readable measure rather than the whole window. */
-.notice-list { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; max-width: 80ch; }
+/* The panel's padding is the row's instead, so an unread row's tint is a
+   band across the list with an even margin, not a box floating in it. */
+.notice-list { display: grid; gap: 0; list-style: none; margin: 0; padding: var(--space-2); }
 .notice-row {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
   gap: var(--space-3);
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
 }
-.notice-row:last-child { border-bottom: 0; }
-.notice-row__icon { color: var(--muted); display: flex; }
-.notice-row__text { display: grid; gap: var(--space-1); }
-.notice-row__what { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.notice-row + .notice-row { box-shadow: 0 -1px 0 var(--border); }
+
+/* One shape per kind of event, so a long list is read before it is read
+   as sentences. The badge is the same grey on every row; only the mark
+   inside it carries the colour, which keeps the list calm. */
+.notice-row__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.notice-row__icon--done { color: var(--dot-done); }
+.notice-row__icon--working { color: var(--dot-in-progress); }
+.notice-row__icon--waiting { color: var(--dot-waiting); }
+
+.notice-row__text { display: grid; gap: 2px; min-width: 0; }
 .notice-row__task { margin: 0; font-weight: var(--weight-semibold); }
-/* Unread is marked by the word "New" first; this is only a second signal. */
-.notice-row.is-unread .notice-row__icon { color: var(--text); }
+.notice-row__task a:hover { color: var(--focus); }
+.notice-row__what { margin: 0; color: var(--muted); font-size: var(--text-small); }
+
+/* The time sits beside the row rather than under it: three lines of
+   left-aligned text gave the eye nothing to follow down the list. */
+.notice-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+  text-align: right;
+}
+
+/* Unread is marked by the word "New" first; these are second signals, so
+   colour is never carrying it alone (section 8.6). */
+.notice-row.is-unread { background: var(--surface-2); }
+.notice-row.is-unread .notice-row__icon { background: var(--surface); }
+.notice-row.is-unread .notice-row__what { color: var(--text); }
+
+/* On a phone the time cannot keep a column of its own: holding one left
+   the sentence a word wide. It drops under the row's own text instead. */
+@media (max-width: 640px) {
+  .notice-row { grid-template-columns: auto minmax(0, 1fr); }
+  .notice-row__icon { grid-column: 1; grid-row: 1; }
+  .notice-row__text { grid-column: 2; grid-row: 1; }
+  .notice-row__meta {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-start;
+    margin-top: var(--space-2);
+    text-align: left;
+  }
+}
 
 /* ---- Dashboard (7.2) --------------------------------------------------- */
 
@@ -946,25 +997,42 @@ h1.task-detail__title { font-size: var(--text-page-title); }
   /* `min()` so the track gives way on a phone rather than keeping 340px
      and pushing the page sideways. */
   grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
-  /* Cards in a row share a height: a short group beside a long one left
-     a ragged bottom edge. */
-  align-items: stretch;
+  /* Each group is as tall as what is in it. Sharing a height down a row
+     was meant to tidy the bottom edge; what it did was hold an empty
+     group open to the height of a list of eight, so a dashboard was
+     mostly empty surface (D113). */
+  align-items: start;
   /* On a wide monitor the groups stopped being cards and became bands.
      Three to a row keeps them the size they were drawn at; the board is
      the only screen that goes on as far as there is width. */
   max-width: 1120px;
 }
-.dash-group {
-  /* So an empty group still reads as a panel rather than a line of text
-     with a border round it. */
+.dash-group { display: flex; flex-direction: column; }
+.dash-group__empty { margin: 0; }
+
+/* The heading carries one mark per group, in the board's own tones, so
+   the groups are told apart before they are read (D113). */
+.dash-group__head {
   display: flex;
-  flex-direction: column;
-  min-height: 140px;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-section-title);
 }
-/* In a card held open by its neighbours, the sentence sits in the middle
-   rather than leaving a drop of empty surface under it. */
-.dash-group__empty { margin-block: auto; }
-.dash-group__head { margin: 0; font-size: var(--text-section-title); }
+.dash-group__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.dash-group__mark--working { color: var(--dot-in-progress); }
+.dash-group__mark--waiting { color: var(--dot-waiting); }
+.dash-group__mark--done { color: var(--dot-done); }
+.dash-group__mark--late { color: var(--danger); }
 
 /* How many are in a group. A bare number beside a heading looked like it
    had come adrift from something. */

@@ -6,9 +6,10 @@
   dashboard has no panel to open.
 
   Expects:
-    task     - the task
-    worker   - who holds it, or none
-    note     - a short sentence to show under the title, or none
+    task       - the task
+    worker     - who holds it, or none
+    note       - a short sentence to show under the title, or none
+    ready_pill - false inside a group that already says it; true by default
 #}
 {% set worker = worker | default(none) %}
 <li class="task-line">
@@ -39,7 +40,11 @@
     {% elif task.status == 'paused' %}
       <span class="pill pill--muted">Paused</span>
     {% elif task.status == 'waiting' and task.reserved_for_id == current_user.id %}
-      <span class="pill pill--accent">Ready for you</span>
+      {# Not inside the group whose own heading is "Ready for you": the
+         same two words on every line there carried no information. #}
+      {% if ready_pill | default(true) %}
+        <span class="pill pill--accent">Ready for you</span>
+      {% endif %}
     {% elif task.status == 'waiting' and task.reserved_for %}
       <span class="pill pill--muted">Reserved for {{ task.reserved_for.name }}</span>
     {% endif %}

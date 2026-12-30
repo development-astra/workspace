@@ -9,6 +9,7 @@ longer see loses its link but keeps its line.
 
 from __future__ import annotations
 
+import pathlib
 from datetime import UTC, datetime
 
 import pytest
@@ -49,6 +50,31 @@ class TestWhatItSays:
     def test_every_kind_in_section_9_has_its_own_sentence(self):
         kinds = {value for name, value in vars(service.Kind).items() if not name.startswith("_")}
         assert kinds == set(service.SENTENCES)
+
+    def test_every_kind_has_its_own_mark_as_well(self):
+        """A new event must not slip in wearing the fallback bell."""
+        kinds = {value for name, value in vars(service.Kind).items() if not name.startswith("_")}
+        assert kinds == set(service.ICONS)
+
+    def test_the_marks_are_icons_the_project_ships(self):
+        """The project ships only the icons it uses, so a name that is not
+        there is a 500 on the screen rather than a missing picture."""
+        from app.icons import available_icons
+
+        have = set(available_icons())
+        named = {name for name, _ in service.ICONS.values()} | {service.FALLBACK_ICON[0]}
+        assert named <= have, named - have
+
+    def test_the_stylesheet_has_a_colour_for_every_tone(self):
+        """A tone with no rule behind it is an uncoloured mark, which is
+        how the list stops being readable at a glance."""
+        css = (pathlib.Path(__file__).resolve().parents[2] / "app/static/css/base.css").read_text(
+            encoding="utf-8"
+        )
+        tones = {tone for _, tone in service.ICONS.values()} | {service.FALLBACK_ICON[1]}
+        # "neutral" is the badge's own grey, so it needs no rule of its own.
+        missing = [t for t in tones - {"neutral"} if f".notice-row__icon--{t} " not in css]
+        assert missing == [], missing
 
     def test_a_start_names_the_worker(self, signed_in, world):
         tell(

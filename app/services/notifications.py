@@ -159,6 +159,36 @@ SENTENCES = {
 
 FALLBACK = "Something changed on this task."
 
+#: One icon and one tone per kind, so a hundred rows can be read by shape
+#: and colour before they are read as sentences. The tones are the board's
+#: own: green for finished, blue for under way, gold for anything waiting
+#: on a person. Presentation, but kept beside the sentences because they
+#: are the same list and must not fall out of step with it.
+ICONS = {
+    Kind.ASSIGNED: ("users", "neutral"),
+    Kind.STARTED: ("play", "working"),
+    Kind.HANDED_OVER: ("arrow-left-right", "waiting"),
+    Kind.AUTO_HANDOVER: ("arrow-left-right", "waiting"),
+    Kind.PAUSED: ("clock", "waiting"),
+    Kind.RELEASED: ("users", "waiting"),
+    Kind.REASSIGNED: ("users", "neutral"),
+    Kind.SHIFT_REMINDER: ("clock", "waiting"),
+    Kind.COMMENTED: ("message-square", "neutral"),
+    Kind.COMPLETED: ("square-check-big", "done"),
+}
+
+FALLBACK_ICON = ("bell", "neutral")
+
+
+def icon_of(row: Notification) -> str:
+    """The icon name for one notification."""
+    return ICONS.get(row.kind, FALLBACK_ICON)[0]
+
+
+def tone_of(row: Notification) -> str:
+    """The colour tone for one notification: done, working, waiting, neutral."""
+    return ICONS.get(row.kind, FALLBACK_ICON)[1]
+
 
 def sentence(row: Notification) -> str:
     """What one notification says.
