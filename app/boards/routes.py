@@ -275,6 +275,15 @@ def _task_context(task: Task) -> dict:
         "worker": worker,
         "labels": labels,
         "assignees": assignees,
+        # What an admin can choose from without opening the edit form.
+        "all_members": (
+            db.session.scalars(assignable_members()).all() if is_admin(current_user) else []
+        ),
+        "all_labels": (
+            db.session.scalars(select(Label).order_by(Label.name)).all()
+            if is_admin(current_user)
+            else []
+        ),
         "note": latest_note(task),
         "system_sentence": handover.system_sentence,
         "whatsapp_link": handover.whatsapp_link,

@@ -95,6 +95,43 @@ function settle(box) {
   if (box) box.hidden = true;
 }
 
+/* An icon the server drew once, in the section's own <template>. */
+function iconFrom(section, name) {
+  return section.querySelector(`template[data-${name}-icon]`)?.content.cloneNode(true) || '';
+}
+
+function flatButton(className, flag, value = '') {
+  const button = el('button', className);
+  button.type = 'button';
+  button.setAttribute(flag, value);
+  return button;
+}
+
+/* The dots at the end of a row, and what is behind them. */
+function rowMenu(section, label, buttons, className = '') {
+  const menu = el('details', `menu row-menu ${className}`.trim());
+  const summary = el('summary', 'icon-button icon-button--small');
+  summary.setAttribute('aria-label', label);
+  summary.append(iconFrom(section, 'more'));
+  const choices = el('ul', 'menu__list');
+  buttons.forEach((button) => {
+    const item = el('li');
+    item.append(button);
+    choices.append(item);
+  });
+  const panel = el('div', 'menu__panel card');
+  panel.append(choices);
+  menu.append(summary, panel);
+  return menu;
+}
+
+/* The same count again on the part's own tab. */
+function tally(section, part, count) {
+  const mark = section.closest('[data-task]').querySelector(`[data-${part}-tally]`);
+  mark.textContent = count.textContent;
+  mark.hidden = count.hidden;
+}
+
 /* ------------------------------------------------------------------ */
 /* Checklist (section 7.4.6)                                           */
 /* ------------------------------------------------------------------ */
@@ -130,12 +167,8 @@ function drawChecklist(section, items, progress) {
   count.textContent = `${done} of ${total} done`;
   count.hidden = total === 0;
   section.querySelector('[data-checklist-empty]').hidden = total > 0 || mayManage;
-
-  const bar = section.querySelector('[data-checklist-bar]');
   section.querySelector('[data-hide-done]').hidden = done === 0;
-  bar.hidden = total === 0;
-  bar.max = total || 1;
-  bar.value = done;
+  tally(section, 'checklist', count);
 }
 
 function initChecklist(detail, taskId, onChanged) {
@@ -210,16 +243,22 @@ function drawFiles(section, files, me, admin) {
       const row = el('li', 'file');
       row.dataset.file = file.id;
 
-      const link = el('a', 'file__name', file.filename);
+      const link = el('a', 'file__link');
       /* The id, never the storage key (section 11). */
       link.href = `/attachments/${file.id}`;
-
-      /* The same paperclip the server draws, kept once in the section. */
-      const clip = section.querySelector('template[data-file-icon]');
-      if (clip) row.append(clip.content.cloneNode(true));
-      row.append(link, el('span', 'file__size text-small text-muted', fileSize(file.size_bytes)));
+      link.append(
+        iconFrom(section, 'file'),
+        el('span', 'file__name', file.filename),
+        ' ',
+        el('span', 'file__size text-small text-muted', fileSize(file.size_bytes)),
+        iconFrom(section, 'download'),
+      );
+      row.append(link);
       if (admin || file.uploaded_by === me) {
-        row.append(removeButton(section, `Remove ${file.filename}`, 'data-remove-file'));
+        const remove = flatButton('is-danger', 'data-remove-file');
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${file.filename}`);
+        row.append(rowMenu(section, `More for ${file.filename}`, [remove]));
       }
       return row;
     }),
@@ -228,6 +267,7 @@ function drawFiles(section, files, me, admin) {
   const count = section.querySelector('[data-files-count]');
   count.textContent = String(files.length);
   count.hidden = files.length === 0;
+  tally(section, 'files', count);
   section.querySelector('[data-files-empty]').hidden = files.length > 0;
 }
 
@@ -314,18 +354,6 @@ function initFiles(detail, taskId, me, admin, onChanged) {
 /* Comments (sections 7.4.8 and 9)                                     */
 /* ------------------------------------------------------------------ */
 
-/* An icon the server drew once, in the section's own <template>. */
-function iconFrom(section, name) {
-  return section.querySelector(`template[data-${name}-icon]`)?.content.cloneNode(true) || '';
-}
-
-function flatButton(className, flag, value = '') {
-  const button = el('button', className);
-  button.type = 'button';
-  button.setAttribute(flag, value);
-  return button;
-}
-
 /* The box this person asked for to change their own words. It is seeded once,
    and the poller never asks for one (section 9). */
 function editBox(entry) {
@@ -385,7 +413,7 @@ function drawComment(section, entry, replies, who) {
         like.setAttribute('aria-pressed', String(entry.liked));
         like.append(iconFrom(section, 'like'), el('span', '', 'Like'));
         const reply = flatButton('comment__act', 'data-reply', entry.author.name);
-        reply.textContent = 'Reply';
+        reply.append(iconFrom(section, 'reply'), el('span', '', 'Reply'));
         actions.append(like, reply);
       }
       if (entry.liked_by.length) {
@@ -402,25 +430,15 @@ function drawComment(section, entry, replies, who) {
       main.append(body, actions);
 
       if (mine || who.admin) {
-        const menu = el('details', 'menu row-menu comment__menu');
-        const summary = el('summary', 'icon-button icon-button--small');
-        summary.setAttribute('aria-label', 'More');
-        summary.append(iconFrom(section, 'more'));
-        const choices = el('ul', 'menu__list');
         const choice = (text, flag, className = '') => {
           const button = flatButton(className, flag);
           button.textContent = text;
-          const item = el('li');
-          item.append(button);
-          choices.append(item);
+          return button;
         };
         /* Section 3: nobody edits another person's words, admins too. */
-        if (mine) choice('Edit', 'data-edit-comment');
-        choice('Delete', 'data-remove-comment', 'is-danger');
-        const panel = el('div', 'menu__panel card');
-        panel.append(choices);
-        menu.append(summary, panel);
-        row.append(menu);
+        const choices = mine ? [choice('Edit', 'data-edit-comment')] : [];
+        choices.push(choice('Delete', 'data-remove-comment', 'is-danger'));
+        row.append(rowMenu(section, 'More', choices, 'comment__menu'));
       }
     }
   }
@@ -606,6 +624,89 @@ function initComments(detail, taskId, me, admin, onChanged) {
   return (payload) => show(payload);
 }
 
+/* ------------------------------------------------------------------ */
+/* The tabs, the link and the tip                                      */
+/* ------------------------------------------------------------------ */
+
+/* Which tab each task was left on, so a redraw does not go back to the
+   first one. For this visit only. */
+const lastTab = new Map();
+
+function initTabs(detail, taskId) {
+  detail.querySelectorAll('[data-tabs]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[data-tab]')];
+    const key = `${taskId}:${list.dataset.tabs}`;
+
+    function choose(tab) {
+      tabs.forEach((each) => {
+        each.setAttribute('aria-selected', String(each === tab));
+        each.tabIndex = each === tab ? 0 : -1;
+      });
+      lastTab.set(key, tab.dataset.tab);
+      if (list.dataset.tabs === 'parts') {
+        const parts = detail.querySelector('[data-parts]');
+        parts.dataset.showing = tab.dataset.tab;
+        parts.setAttribute('aria-labelledby', tab.id);
+        return;
+      }
+      detail.querySelectorAll('[data-pane]').forEach((pane) => {
+        pane.hidden = pane.dataset.pane !== tab.dataset.tab;
+      });
+    }
+
+    list.addEventListener('click', (event) => {
+      const tab = event.target.closest('[data-tab]');
+      if (tab) choose(tab);
+    });
+    list.addEventListener('keydown', (event) => {
+      const at = tabs.indexOf(event.target);
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      const tab = tabs[(to + tabs.length) % tabs.length];
+      choose(tab);
+      tab.focus();
+    });
+
+    const before = tabs.find((tab) => tab.dataset.tab === lastTab.get(key));
+    if (before) choose(before);
+  });
+}
+
+function initCopyLink(detail) {
+  const button = detail.querySelector('[data-copy-link]');
+  button?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(new URL(button.dataset.copyLink, window.location).href);
+    } catch {
+      trouble(
+        detail.querySelector('[data-task-message]'),
+        'The browser did not allow copying. Copy the address at the top instead.',
+      );
+      return;
+    }
+    announce('Link copied to the clipboard.');
+    const done = (yes) => {
+      button.querySelector('[data-copy-icon]').hidden = yes;
+      button.querySelector('[data-copied-icon]').hidden = !yes;
+      button.title = yes ? 'Copied' : 'Copy link';
+    };
+    done(true);
+    window.setTimeout(() => done(false), 2500);
+  });
+}
+
+function initHint(detail) {
+  const hint = detail.querySelector('[data-hint]');
+  if (!hint) return;
+  const key = `astra-hint-${hint.dataset.hint}`;
+  hint.hidden = remembered(key);
+  hint.querySelector('[data-hint-close]').addEventListener('click', () => {
+    hint.hidden = true;
+    remember(key, true);
+  });
+}
+
 /*
   Wire all three onto one rendered task.
 
@@ -618,6 +719,10 @@ export function initTaskExtras(detail, { onChanged } = {}) {
   const comments = detail.querySelector('[data-comments-section]');
   const me = Number(comments?.dataset.me || 0);
   const admin = comments?.dataset.admin === 'yes';
+
+  initTabs(detail, taskId);
+  initCopyLink(detail);
+  initHint(detail);
 
   const redrawChecklist = initChecklist(detail, taskId, onChanged);
   const redrawFiles = initFiles(detail, taskId, me, admin, onChanged);

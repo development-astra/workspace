@@ -1433,3 +1433,20 @@ An answer to an answer stays in the same thread and starts with the name it is
 to, so nothing is indented twice. A deleted comment that somebody answered keeps
 its place without its words. Enter sends and Shift+Enter starts a new line.
 On a touch screen Enter starts a new line and the arrow sends.
+
+### D136. The task window follows the owner's picture
+
+The owner sent a picture and asked for that kind of window. It is followed with
+four differences, because everything drawn has to work:
+
+- The status is a menu, but only of the moves section 4 allows. Where there are
+  none it says how the task moves on. The ring by the title is a mark, not a
+  button, for the same reason.
+- The bell is left out. There is no way to follow or mute one task, and muting a
+  handover would work against section 9.
+- The tip says something true about this task, and shows only when it can.
+- The fonts stay Archivo and Poppins, as the owner asked earlier.
+
+The four cards are changed in place through the same API as the edit form, with
+the task's version, so a change somebody else made first is refused. A menu left
+open holds back a live redraw, like unsent text.
