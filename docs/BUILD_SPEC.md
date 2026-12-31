@@ -280,7 +280,9 @@ Use `BIGINT` identity keys, `TIMESTAMPTZ` in UTC, and foreign keys on every rela
 
 **handover_notes**: `task_id`, `work_session_id` (unique), `from_user_id`, `to_user_id` (nullable), `kind` (`written`, `draft`, `system`), `reason`, `done_text`, `not_done_text`, `contact_name`, `contact_email`, `contact_whatsapp`
 
-**comments**: `task_id`, `user_id`, `body` (1 to 4,000), `edited_at`, `deleted_at`
+**comments**: `task_id`, `user_id`, `parent_id` (nullable, the comment it answers), `body` (1 to 4,000), `edited_at`, `deleted_at`
+
+**comment_likes**: `comment_id`, `user_id`, together the primary key
 
 **attachments**: `task_id`, `uploaded_by`, `storage_key` (unique), `filename`, `content_type`, `size_bytes`, `deleted_at`
 
@@ -325,6 +327,7 @@ Pages return HTML. Routes under `/api` return JSON and need a CSRF token in the 
 | `POST /api/tasks/<id>/open-to-all` | Admin clears a reservation |
 | `POST /api/tasks/<id>/move` | Admin reorders within a column |
 | `POST, PATCH, DELETE` for checklist items, comments | As section 3 allows |
+| `PUT, DELETE /api/comments/<id>/like` | Like a comment or take it back. Whoever may comment |
 | `POST /api/tasks/<id>/attachments`, `GET /attachments/<id>`, `DELETE /api/attachments/<id>` | Files |
 | `GET /api/updates?since=<cursor>` | Live updates and unread count |
 | `POST /api/notifications/read` | Mark read |
@@ -392,19 +395,18 @@ Admins can drag to reorder within a column, from In progress to Handover (opens 
 
 ### 7.4 Task panel
 
-Opens as a window in the middle of the board, 720 px wide, and full screen on phones. The page behind dims. Escape, a close button and pressing the dimmed page dismiss it, focus returns to the card, and the URL changes so it can be shared. Pressing outside never throws away a comment being written.
+Opens as a window in the middle of the board, 1040 px wide, and full screen on phones. The page behind dims. Escape, a close button and pressing the dimmed page dismiss it, focus returns to the card, and the URL changes so it can be shared. Pressing outside never throws away a comment being written.
 
 In order:
 
-1. Status and main action: Start, Hand over, Complete, Resume, or an explanation of the lock
+1. Title, with the status under it and the main action beside it: Start, Hand over, Complete, Resume, or an explanation of the lock
 2. Latest handover note, if relevant, with contact buttons for a system note
 3. Assignees, showing the current worker, then labels, due date and priority
-4. Title
-5. Description
-6. Files, folded behind their count
-7. Checklist with progress, and a way to hide what is done
-8. Activity: a box to comment in, then the comments, newest first
-9. History, closed by default, opened from the Activity heading
+4. Description
+5. Files
+6. Checklist with progress, and a way to hide what is done
+7. Comments, at the right of the rest on a wide screen: a box to write in, then the comments, newest first. Each can be liked and answered, and answers sit once under the comment they belong to
+8. History, closed by default, opened from the Comments heading
 
 Locked-out assignees see the same content with inputs removed, and this message: "Maria is working on this task. You can start it once it is handed over."
 
@@ -500,7 +502,7 @@ Meet WCAG 2.2 AA. Everything works by keyboard, focus is always visible, control
 | Task paused, sole assignee | All admins |
 | Released or reassigned | Previous worker and the people who can now start |
 | Shift ends in 15 minutes | Worker |
-| Comment added | Current worker and admins, except the author |
+| Comment added | Current worker, admins and the person being answered, except the author |
 | Task completed | Admins and other assignees |
 
 - Create notifications in the same transaction as the event.

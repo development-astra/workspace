@@ -115,6 +115,7 @@ def test_a_comment_can_be_written_edited_and_removed(page_at, browser_people):
     member.get_by_role("button", name="Comment").click()
     expect(member.locator(".comment__body")).to_have_text("Rang them, no answer.")
 
+    member.locator(".comment__menu summary").click()
     member.get_by_role("button", name="Edit").click()
     member.locator(".comment textarea").fill("Rang them twice, no answer.")
     member.get_by_role("button", name="Save").click()
@@ -126,6 +127,7 @@ def test_a_comment_can_be_written_edited_and_removed(page_at, browser_people):
     expect(member.locator(".task-card__numbers")).to_contain_text("1")
 
     member.goto(f"/tasks/{task_id}")
+    member.locator(".comment__menu summary").click()
     member.get_by_role("button", name="Delete").click()
     expect(member.locator("[data-comments-empty]")).to_be_visible()
 
@@ -171,3 +173,44 @@ def test_a_tag_in_a_comment_is_never_markup(page_at, browser_people):
     expect(member.locator(".comment__body")).to_contain_text("<b>bold</b>")
     assert member.locator(".comment__body b").count() == 0
     assert member.locator(".comment__body img").count() == 0
+
+
+def test_a_comment_is_liked_and_answered(page_at, browser_people):
+    admin = page_at("/boards", sign_in_as="admin")
+    _, task_id = make_board_and_task(admin, browser_people, "Talk it over")
+    name = browser_people["admin"]["name"]
+
+    admin.goto(f"/tasks/{task_id}")
+    admin.locator("[data-comment-form] textarea").fill("Did they answer?")
+    admin.keyboard.press("Enter")
+    expect(admin.locator(".comment__body")).to_have_text("Did they answer?")
+
+    member = page_at(f"/tasks/{task_id}", sign_in_as="member")
+    like = member.get_by_role("button", name="Like")
+    like.click()
+    expect(like).to_have_attribute("aria-pressed", "true")
+    expect(member.locator(".comment__likes")).to_contain_text("1")
+
+    member.get_by_role("button", name="Reply").click()
+    box = member.locator("[data-reply-form] textarea")
+    expect(box).to_be_focused()
+    box.fill("Not yet")
+
+    # A like redraws the conversation, and must not lose what is being written.
+    like.click()
+    expect(like).to_have_attribute("aria-pressed", "false")
+    expect(member.locator(".comment__likes")).to_have_count(0)
+    expect(box).to_have_value("Not yet")
+
+    box.press("Shift+Enter")
+    box.press_sequentially("I will ring again.")
+    box.press("Enter")
+    answer = member.locator(".comments--replies .comment__body")
+    expect(answer).to_contain_text(name)
+    expect(answer).to_contain_text("I will ring again.")
+    expect(member.locator("[data-reply-form]")).to_have_count(0)
+
+    # The server draws the same thread the browser did.
+    member.reload()
+    expect(answer).to_contain_text(name)
+    expect(member.locator("[data-comments-count]")).to_have_text("2")

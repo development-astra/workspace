@@ -5,123 +5,148 @@
 
 {% block content %}
   {#
-    Section 7.5, laid out as docs/BOARD_DESIGN.md says: what the task is and
-    who can take it on the left, how it is filed on the right, and the
-    buttons always in reach. Saved through the JSON API, so the version
+    Section 7.5, laid out as docs/BOARD_DESIGN.md says: one sheet, with what
+    the task is on the left, who can take it and how it is filed on the
+    right, and the buttons always in reach. Saved through the JSON API, so the version
     check in section 6 applies to this form as well as to dragging.
   #}
-  <form class="create" data-task-form
+  <form class="create create--sheet create--task" data-task-form
         data-task-id="{{ task.id if task else '' }}"
         data-version="{{ task.version if task else '' }}"
         data-csrf-token="{{ csrf_token() }}">
     <h1 class="create__title">{{ 'Edit task' if task else 'New task' }}</h1>
 
     <div class="create__main">
-      <section class="card stack">
+      <div class="create__pane">
         <div class="field">
           <label for="title">Title</label>
           <input id="title" class="input input--title" name="title" maxlength="200" required
                  placeholder="What needs doing?" autocomplete="off"
                  value="{{ task.title if task else '' }}">
         </div>
-        <div class="field">
+
+        <div class="field create__grow">
           <label for="description">Description</label>
           <textarea id="description" class="input" name="description" rows="5"
                     placeholder="What should whoever picks this up know?"
                     maxlength="10000">{{ task.description or '' if task else '' }}</textarea>
+          {% if not task %}
+            <p class="field__help text-small">You can add files once the task is created.</p>
+          {% endif %}
         </div>
-      </section>
 
-      <fieldset class="card create__group" data-picker>
-        <legend class="visually-hidden">Assignees</legend>
-        <div class="create__head">
-          <h2>Assignees</h2>
-          <span class="badge" data-picker-count
-                {% if not chosen_assignees %}hidden{% endif %}>{{ chosen_assignees | length }}</span>
-        </div>
-        <p class="field__help text-small">
-          Choose at least one. Whoever starts first takes it, and the others can pick it up at handover.
-        </p>
-        {% if not members %}
-          <p class="text-muted">
-            No active members yet. Add one in <a href="{{ url_for('people.index') }}">People</a>.
-          </p>
-        {% else %}
-          {#
-            Section 7.5: searchable. A filter over the list rather than a
-            different control, so every name is still a checkbox, still
-            reaches by keyboard, and the whole thing works with the filter
-            box ignored.
-          #}
-          <div class="create__search">
-            {{ icon('search', size=16) }}
-            <label class="visually-hidden" for="assignee-filter">Find a person</label>
-            <input id="assignee-filter" class="input" type="search" autocomplete="off"
-                   placeholder="Find a person" data-picker-filter>
+        {# Section 7.5: the checklist. ----------------------------------- #}
+        <fieldset class="create__group" data-new-checklist>
+          <legend class="visually-hidden">Checklist</legend>
+          <h2>Checklist</h2>
+          {% if task %}
+            {#
+              The task exists, so the real thing: the same list the task panel
+              shows, changed through the same API.
+            #}
+            <p class="field__help text-small">
+              Changes here are saved as you make them, not when you save the task.
+            </p>
+          {% endif %}
+
+          <ul class="checklist" data-checklist-draft>
+            {% for item in checklist %}
+              <li class="checklist__item" data-item="{{ item.id }}">
+                <span aria-hidden="true">&bull;</span>
+                <span class="checklist__text">{{ item.text }}</span>
+                <button class="icon-button icon-button--small" type="button"
+                        data-remove-draft aria-label="Remove &quot;{{ item.text }}&quot;">
+                  {{ icon('x', size=16) }}
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+          <template data-remove-icon>{{ icon('x', size=16) }}</template>
+
+          <div class="inline-form">
+            <label class="visually-hidden" for="new-checklist-item">Add a checklist item</label>
+            {# Not a nested form: this one belongs to the task form around it. #}
+            <input class="input" id="new-checklist-item" type="text" maxlength="300"
+                   placeholder="Add an item" autocomplete="off" data-draft-text>
+            <button class="button" type="button" data-add-draft>Add</button>
           </div>
-        {% endif %}
-        <ul class="person-picker">
-          {% for member in members %}
-            <li data-picker-option data-name="{{ member.person.name | lower }}">
-              <label class="person-option">
-                <input type="checkbox" name="assignee_ids" value="{{ member.person.id }}"
-                  {% if member.person.id in chosen_assignees %}checked{% endif %}>
-                {{ avatar(member.person) }}
-                <span class="person-option__name">{{ member.person.name }}</span>
-                {#
-                  Section 7.5: each person's shift status, so an admin is not
-                  assigning work to somebody who went home an hour ago.
-                #}
-                <span class="person-option__shift{% if member.on_shift %} is-on{% endif %}">
-                  {{ 'On shift' if member.on_shift else 'Off shift' }}
-                </span>
-              </label>
-            </li>
-          {% endfor %}
-        </ul>
-        <p class="text-small text-muted" data-picker-empty hidden>Nobody by that name.</p>
-      </fieldset>
+        </fieldset>
 
-      {# Section 7.5: the checklist. ------------------------------------- #}
-      <fieldset class="card create__group" data-new-checklist>
-        <legend class="visually-hidden">Checklist</legend>
-        <h2>Checklist</h2>
+        {# Section 7.5: files. ------------------------------------------- #}
         {% if task %}
-          {#
-            The task exists, so the real thing: the same list the task panel
-            shows, changed through the same API.
-          #}
-          <p class="field__help text-small">
-            Changes here are saved as you make them, not when you save the task.
-          </p>
+          <section class="create__group">
+            <h2>Files</h2>
+            <ul class="file-list">
+              {% for file in attachments %}
+                <li class="file">
+                  {{ icon('paperclip', size=16) }}
+                  <a class="file__name"
+                     href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
+                  <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+            <p class="field__help text-small">
+              Add and remove files on the task itself, where they are saved as
+              soon as they are chosen. Up to {{ max_file_mb }} MB each and
+              {{ max_files }} on a task.
+            </p>
+            <p>
+              <a class="button button--small"
+                 href="{{ url_for('boards.task_page', task_id=task.id) }}">Open the task</a>
+            </p>
+          </section>
         {% endif %}
+      </div>
 
-        <ul class="checklist" data-checklist-draft>
-          {% for item in checklist %}
-            <li class="checklist__item" data-item="{{ item.id }}">
-              <span aria-hidden="true">&bull;</span>
-              <span class="checklist__text">{{ item.text }}</span>
-              <button class="icon-button icon-button--small" type="button"
-                      data-remove-draft aria-label="Remove &quot;{{ item.text }}&quot;">
-                {{ icon('x', size=16) }}
-              </button>
-            </li>
-          {% endfor %}
-        </ul>
-        <template data-remove-icon>{{ icon('x', size=16) }}</template>
+      <div class="create__pane">
+        <fieldset class="create__group" data-picker>
+          <legend class="visually-hidden">Assignees</legend>
+          <div class="create__head">
+            <h2>Assignees</h2>
+            <span class="badge" data-picker-count
+                  {% if not chosen_assignees %}hidden{% endif %}>{{ chosen_assignees | length }}</span>
+          </div>
+          {% if not members %}
+            <p class="text-muted">
+              No active members yet. Add one in <a href="{{ url_for('people.index') }}">People</a>.
+            </p>
+          {% else %}
+            {#
+              Section 7.5: searchable. A filter over the list rather than a
+              different control, so every name is still a checkbox, still
+              reaches by keyboard, and the whole thing works with the filter
+              box ignored.
+            #}
+            <div class="create__search">
+              {{ icon('search', size=16) }}
+              <label class="visually-hidden" for="assignee-filter">Find a person</label>
+              <input id="assignee-filter" class="input" type="search" autocomplete="off"
+                     placeholder="Find a person" data-picker-filter>
+            </div>
+          {% endif %}
+          <ul class="person-picker">
+            {% for member in members %}
+              <li data-picker-option data-name="{{ member.person.name | lower }}">
+                <label class="person-option">
+                  <input type="checkbox" name="assignee_ids" value="{{ member.person.id }}"
+                    {% if member.person.id in chosen_assignees %}checked{% endif %}>
+                  {{ avatar(member.person) }}
+                  <span class="person-option__name">{{ member.person.name }}</span>
+                  {#
+                    Section 7.5: each person's shift status, so an admin is not
+                    assigning work to somebody who went home an hour ago.
+                  #}
+                  <span class="person-option__shift{% if member.on_shift %} is-on{% endif %}">
+                    {{ 'On shift' if member.on_shift else 'Off shift' }}
+                  </span>
+                </label>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="text-small text-muted" data-picker-empty hidden>Nobody by that name.</p>
+        </fieldset>
 
-        <div class="inline-form">
-          <label class="visually-hidden" for="new-checklist-item">Add a checklist item</label>
-          {# Not a nested form: this one belongs to the task form around it. #}
-          <input class="input" id="new-checklist-item" type="text" maxlength="300"
-                 placeholder="Add an item" autocomplete="off" data-draft-text>
-          <button class="button" type="button" data-add-draft>Add</button>
-        </div>
-      </fieldset>
-    </div>
-
-    <div class="create__side">
-      <section class="card stack">
         <div class="field">
           <label for="board_id">Board</label>
           <select id="board_id" class="input" name="board_id" {% if task %}disabled{% endif %}>
@@ -131,7 +156,6 @@
             {% endfor %}
           </select>
         </div>
-
         <div class="field">
           <label for="due_date">Due date</label>
           <input id="due_date" class="input" type="date" name="due_date"
@@ -150,61 +174,30 @@
             {% endfor %}
           </div>
         </fieldset>
-      </section>
 
-      <fieldset class="card create__group">
-        <legend class="visually-hidden">Labels</legend>
-        <h2>Labels</h2>
-        {% if not labels %}
-          <p class="text-muted">
-            No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
-          </p>
-        {% endif %}
-        <ul class="label-picker">
-          {% for label in labels %}
-            <li>
-              <label class="label-option">
-                <input type="checkbox" name="label_ids" value="{{ label.id }}"
-                  {% if task and label.id in chosen_labels %}checked{% endif %}>
-                <span class="label-chip label-chip--{{ label.color }}">
-                  {{ icon('check', size=14) }}{{ label.name }}
-                </span>
-              </label>
-            </li>
-          {% endfor %}
-        </ul>
-      </fieldset>
-
-      {# Section 7.5: files. --------------------------------------------- #}
-      <section class="card stack">
-        <h2>Files</h2>
-        {% if task %}
-          <ul class="file-list">
-            {% for file in attachments %}
-              <li class="file">
-                {{ icon('paperclip', size=16) }}
-                <a class="file__name"
-                   href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
-                <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+        <fieldset class="create__group">
+          <legend class="visually-hidden">Labels</legend>
+          <h2>Labels</h2>
+          {% if not labels %}
+            <p class="text-muted">
+              No labels yet. Add some in <a href="{{ url_for('boards.labels') }}">Labels</a>.
+            </p>
+          {% endif %}
+          <ul class="label-picker">
+            {% for label in labels %}
+              <li>
+                <label class="label-option">
+                  <input type="checkbox" name="label_ids" value="{{ label.id }}"
+                    {% if task and label.id in chosen_labels %}checked{% endif %}>
+                  <span class="label-chip label-chip--{{ label.color }}">
+                    {{ icon('check', size=14) }}{{ label.name }}
+                  </span>
+                </label>
               </li>
             {% endfor %}
           </ul>
-          <p class="field__help text-small">
-            Add and remove files on the task itself, where they are saved as
-            soon as they are chosen. Up to {{ max_file_mb }} MB each and
-            {{ max_files }} on a task.
-          </p>
-          <p>
-            <a class="button button--small"
-               href="{{ url_for('boards.task_page', task_id=task.id) }}">Open the task</a>
-          </p>
-        {% else %}
-          <p class="field__help text-small">
-            A file belongs to a task, so save this one first. The task opens
-            straight afterwards, with a place to add them.
-          </p>
-        {% endif %}
-      </section>
+        </fieldset>
+      </div>
     </div>
 
     <div class="create__bar">

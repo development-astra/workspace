@@ -65,6 +65,7 @@ def test_only_the_body_scrolls_and_the_head_stays(panel):
 
 
 def test_a_comment_can_be_edited_as_soon_as_the_panel_opens(panel):
+    panel.locator(".comment__menu summary").click()
     panel.locator("[data-edit-comment]").click()
     box = panel.locator("[data-comment-edit] textarea")
     expect(box).to_have_value("Ring them first.")

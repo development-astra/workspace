@@ -171,6 +171,7 @@
      monitor (D109). */
   --page-measure: 1120px;
   --panel-measure: 720px;
+  --task-measure: 1040px;
   --bottombar-height: 60px;
 
   /* Touch targets are at least 44px (8.6) */

@@ -45,6 +45,27 @@ def local_time(moment: datetime, pattern: str = "%d %b %Y, %H:%M") -> str:
     return to_local(moment, current_user).strftime(pattern)
 
 
+def ago(moment: datetime, now: datetime | None = None) -> str:
+    """How long since, as short as it can be said: "5m", "3h", "2d".
+
+    After a week it is the reader's own date. ``ago`` in
+    ``app/static/js/text.js`` is its twin.
+    """
+    from flask_login import current_user
+
+    now = now or utc_now()
+    minutes = int((now - moment).total_seconds() // 60)
+    if minutes < 1:
+        return "Just now"
+    if minutes < 60:
+        return f"{minutes}m"
+    if minutes < 24 * 60:
+        return f"{minutes // 60}h"
+    if minutes < 7 * 24 * 60:
+        return f"{minutes // (24 * 60)}d"
+    return to_local(moment, current_user).strftime("%d %b %Y")
+
+
 def today_for(user: object | None, now: datetime | None = None) -> date:
     """The reader's own calendar date, which decides what counts as overdue."""
     return to_local(now or utc_now(), user).date()

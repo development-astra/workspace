@@ -467,38 +467,72 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   outline-offset: 2px;
 }
 
-/* Somebody who is already here: one sheet in two halves, who they are and
-   when they work, with the buttons as its last row. */
-.create--edit { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.create--edit .create__title {
+/* One sheet in two halves, with the buttons as its last row: a task, and a
+   person who is already here. */
+.create--sheet { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.create--sheet .create__title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
-.create--edit .create__title .avatar {
+.create--sheet .create__title .avatar {
   flex: none;
   width: 40px;
   height: 40px;
   font-size: var(--text-small);
   letter-spacing: 0;
 }
-.create--edit .create__main { grid-template-columns: 380px minmax(0, 1fr); gap: 0; }
-.create--edit .create__main > .card { align-content: start; padding: var(--space-6); border: 0; border-radius: 0; }
-.create--edit .create__main > .card:first-child { border-top-left-radius: var(--radius-card); }
-.create--edit .create__main > .card:last-child {
+.create--sheet .create__main { gap: 0; }
+.create--sheet .create__pane {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+.create--sheet .create__pane:first-child { border-top-left-radius: var(--radius-card); }
+.create--sheet .create__pane:last-child {
   border-left: 1px solid var(--border);
   border-top-right-radius: var(--radius-card);
 }
-.create--edit :is(.field-pair, .role-picker) { grid-template-columns: minmax(0, 1fr); }
-.create--edit .shift-list { gap: var(--space-2); }
-.create--edit .shift-list > .shift-row { padding: 0; border: 0; }
-.create--edit .create__bar {
-  padding: var(--space-3) var(--space-6);
+.create--sheet .create__bar {
+  padding: var(--space-2) var(--space-6);
   border-width: 1px 0 0;
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   box-shadow: none;
 }
+
+/* A task: every part is named the same way, and the description takes the
+   room that is left, so both halves end together. */
+.create--task .create__main { grid-template-columns: minmax(0, 1fr) 420px; }
+.create--task .create__pane:first-child { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.create--task h2 { font-family: var(--font-sans); font-size: var(--text-small); }
+.create--task .create__pane > .create__group { gap: var(--space-2); }
+.create--task [data-checklist-draft]:not(:has(li)) { display: none; }
+.create--task .create__grow { grid-template-rows: auto minmax(120px, 1fr) auto; }
+.create--task .create__grow textarea { height: 100%; }
+.create--task .person-picker {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  /* Five people, then it scrolls. */
+  max-height: 216px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+.create--task .create__label { padding-bottom: var(--space-1); }
+.create--task .person-option { min-height: 40px; padding-block: var(--space-1); border-color: transparent; }
+.create--task .person-option:hover { background: var(--surface-2); }
+.create--task .person-option:has(input:checked) { border-color: transparent; box-shadow: none; }
+
+/* A person: their details in the narrow half, their week in the wide one. */
+.create--edit .create__main { grid-template-columns: 380px minmax(0, 1fr); }
+.create--edit :is(.field-pair, .role-picker) { grid-template-columns: minmax(0, 1fr); }
+.create--edit .shift-list { gap: var(--space-2); }
+.create--edit .shift-list > .shift-row { padding: 0; border: 0; }
 .shift-more > summary {
   display: inline-flex;
   align-items: center;
@@ -657,9 +691,9 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .board-preview__card span:first-child { width: 45%; }
 
 @media (max-width: 1099px) {
-  .create--edit .create__main { grid-template-columns: minmax(0, 1fr); }
-  .create--edit .create__main > .card:first-child { border-top-right-radius: var(--radius-card); }
-  .create--edit .create__main > .card:last-child { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+  .create--sheet .create__main { grid-template-columns: minmax(0, 1fr); }
+  .create--sheet .create__pane:first-child { border-top-right-radius: var(--radius-card); }
+  .create--sheet .create__pane:last-child { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
 }
 /* Wide enough for "10:00 AM" and its clock, which the halves would cut. */
 @media (min-width: 641px) {
@@ -668,13 +702,13 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   }
 }
 @media (max-width: 899px) {
-  .create, .create--board, .create--edit { grid-template-columns: minmax(0, 1fr); }
+  .create, .create--board { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .field-pair, .role-picker { grid-template-columns: minmax(0, 1fr); }
   .shift-planner { padding: var(--space-3); }
-  .create--edit .create__main > .card { padding: var(--space-4); }
-  .create--edit .create__bar { padding: var(--space-3) var(--space-4); }
+  .create--sheet .create__pane { padding: var(--space-4); }
+  .create--sheet .create__bar { padding: var(--space-3) var(--space-4); }
   .shift-planner__times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shift-planner__times .button { grid-column: 1 / -1; justify-content: center; }
   /* The day and the cross on one line, the hours under them. */
@@ -833,9 +867,9 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .person-row__marks { display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: flex-end; }
 .person-row__menu { z-index: 1; }
 .person-row__menu[open] { z-index: 2; }
-.person-row__menu .menu__panel { min-width: 190px; padding: var(--space-2); }
-.person-row__menu .menu__list { gap: 0; }
-.person-row__menu .menu__list :is(a, button) {
+.row-menu .menu__panel { min-width: 190px; padding: var(--space-2); }
+.row-menu .menu__list { gap: 0; }
+.row-menu .menu__list :is(a, button) {
   display: flex;
   align-items: center;
   width: 100%;
@@ -851,11 +885,11 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   text-decoration: none;
   cursor: pointer;
 }
-.person-row__menu .menu__list .is-danger { color: var(--danger); }
+.row-menu .menu__list .is-danger { color: var(--danger); }
 .person-row.is-inactive > .avatar { opacity: 0.5; }
 .person-row.is-inactive :is(h2, .person-row__shifts p) { color: var(--muted); }
 @media (hover: hover) {
-  .person-row:hover, .person-row__menu .menu__list :is(a, button):hover { background: var(--surface-2); }
+  .person-row:hover, .row-menu .menu__list :is(a, button):hover { background: var(--surface-2); }
 }
 @media (max-width: 760px) {
   .person-row {
@@ -1013,6 +1047,8 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 /* Four columns share the width. Below their minimum the board scrolls
    sideways; the page never does. */
 .columns {
+  /* Holds the hidden labels on its cards, which would widen a phone's page. */
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(var(--column-min), 1fr);
@@ -1406,7 +1442,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- The task window (section 7.4, docs/BOARD_DESIGN.md) ---------------- */
 
 .panel {
-  width: min(var(--panel-measure), 100vw - var(--space-8));
+  width: min(var(--task-measure), 100vw - var(--space-8));
   max-width: none;
   max-height: calc(100dvh - var(--space-12));
   /* In the middle of the board, which the browser dims behind it. */
@@ -1425,15 +1461,15 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .panel__inner { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .panel__head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   flex: none;
   min-height: 48px;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3) 0 var(--space-6);
   background: var(--surface);
 }
-.panel__crumb { min-width: 0; margin: 0; font-family: var(--font-heading); font-weight: var(--weight-semibold); }
+.panel__crumb { min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-small); }
 .panel__crumb a { color: inherit; text-decoration: none; }
 .panel__crumb a:hover { text-decoration: underline; }
 .panel__tool {
@@ -1501,10 +1537,17 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 
 /* ---- One task, panel or page (section 7.4) ----------------------------- */
 
-/* One sheet: the status and the actions in a white strip that stays at the
-   top, and everything else on a tint, so what is written stands out white. */
-.task-detail { display: grid; gap: var(--space-5); padding: 0 var(--space-6) var(--space-6); }
+/* One sheet: what it is and what can be done in a strip that stays at the
+   top, then the task at the left and what people say about it at the right. */
+.task-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  background: var(--surface);
+}
 .task-detail > * { min-width: 0; }
+.task-detail__main { display: grid; align-content: start; gap: var(--space-6); padding: var(--space-5) var(--space-6) var(--space-6); }
+.task-detail__main > * { min-width: 0; }
+.task-detail__name { display: grid; flex: 1 1 300px; gap: var(--space-2); min-width: 0; }
 .task-detail__lead {
   position: sticky;
   top: 0;
@@ -1514,8 +1557,8 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 calc(var(--space-6) * -1);
-  padding: var(--space-3) var(--space-6);
+  grid-column: 1 / -1;
+  padding: var(--space-3) var(--space-6) var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -1523,18 +1566,15 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .task-detail__lead > .task-detail__locked { flex: 1 0 100%; }
 .task-detail__lead > .task-actions { margin-top: 0; }
 .task-detail__lead .button { min-height: 40px; }
-.task-detail__title { margin: 0; font-size: var(--text-section-title); }
+.task-detail__title { margin: 0; font-size: var(--text-page-title); line-height: 1.25; }
 .task-detail__about { display: grid; gap: var(--space-2); }
 .task-detail__about h2, .task-detail__about h3 {
-  color: var(--muted);
-  font-family: inherit;
-  font-size: var(--text-small);
-  font-weight: var(--weight-regular);
+  font-size: var(--text-card-title);
 }
+.task-detail .task-detail__about { padding: 0; border: 0; }
 .task-detail__description { margin: 0; }
 .task-detail__locked { flex: 1 0 100%; }
 .task-detail__lead > .task-actions { margin-top: 0; }
-.task-detail__title { font-size: var(--text-section-title); }
 .task-detail__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .task-detail__locked {
   display: flex;
@@ -1547,9 +1587,10 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 }
 .task-actions:empty { display: none; }
 
-/* What there is to know at a glance, each with a small name over it. */
-.task-facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); margin: 0; }
-.task-facts dt { margin-bottom: var(--space-1); color: var(--muted); font-size: var(--text-small); }
+/* What there is to know at a glance: a name, and what it is beside it. */
+.task-facts { display: grid; gap: var(--space-2); margin: 0; }
+.task-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; }
+.task-facts dt { color: var(--muted); font-size: var(--text-small); line-height: 36px; }
 .task-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 36px; margin: 0; }
 .task-facts dd > .icon { flex: none; color: var(--muted); }
 .task-facts .label-chip { padding: 5px 14px; border-radius: var(--radius-control); }
@@ -1568,15 +1609,23 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .people-chips .is-working { padding-right: 4px; border-color: var(--accent); }
 
 /* Beside the heading it belongs to, and opened under it. */
-.activity { position: relative; }
+.activity {
+  position: relative;
+  align-content: start;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border-left: 1px solid var(--border);
+  background: var(--bg);
+}
 /* Closed, it is only the button above, so it takes no row of its own. */
-.history:not([open]) { margin-bottom: calc(var(--space-4) * -1); }
+/* Closed, it is only the words at the top right, so it takes no row. */
+.history:not([open]) { position: absolute; inset: 0 0 auto; }
 .history summary {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: var(--space-5);
+  right: var(--space-5);
   display: flex;
   align-items: center;
+  min-height: 24px;
   color: var(--muted);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
@@ -1615,21 +1664,28 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   .detail-list > div { grid-template-columns: 1fr; gap: 0; }
 }
 
-/* On its own page a task is prose, so it keeps a readable measure; in the
-   panel the 480px is already the measure. */
-.is-task > * { max-width: var(--panel-measure); margin-inline: auto; }
+/* On its own page a task is as wide as it is in its window. */
+.is-task > * { max-width: var(--task-measure); margin-inline: auto; }
 .task-back { margin-top: var(--space-4); color: var(--on-backdrop); font-weight: var(--weight-medium); }
 .task-back a { color: inherit; }
-h1.task-detail__title { font-size: var(--text-page-title); }
 
 @media (max-width: 640px) {
   /* Full screen on phones (section 7.4). */
   .panel { width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
   /* The window is the whole screen already, and its address can be shared. */
   .panel__full { display: none; }
-  .panel__crumb { grid-column: 2; }
   .panel__tool--icon { grid-column: 3; }
+  .panel__head { padding-left: var(--space-4); }
   .task-detail__lead { position: static; }
+}
+@media (max-width: 899px) {
+  .task-detail { grid-template-columns: minmax(0, 1fr); }
+  .activity { border-top: 1px solid var(--border); border-left: 0; padding-inline: var(--space-6); }
+  .history summary { right: var(--space-6); }
+}
+@media (max-width: 640px) {
+  .task-detail__lead, .task-detail__main, .activity { padding-inline: var(--space-4); }
+  .history summary { right: var(--space-4); }
 }
 
 /* ---- Checklist, files and comments (sections 7.4.6 to 7.4.8) ---------- */
@@ -1665,31 +1721,10 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .progress::-webkit-progress-value { background: var(--success); }
 .progress::-moz-progress-bar { background: var(--success); }
 
-/* The attachments fold away behind a pill; the plus is beside it. */
-.files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
-.files > .notice { flex: 1 0 100%; margin: 0; }
-.files > [data-files-busy] { align-self: center; margin: 0; }
-.files__fold[open] { flex: 1 0 100%; order: 2; }
-.files__fold summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  list-style: none;
-  cursor: pointer;
-}
-.files__fold summary::-webkit-details-marker { display: none; }
-.files__fold summary:hover { border-color: var(--muted); }
-.files__fold[open] summary .icon:last-child { transform: rotate(180deg); }
-.files__list { display: grid; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3) var(--space-4); }
-.files__list p { margin: 0; }
-.files__add .round-tool { width: 36px; height: 36px; }
+.files > *, .files .section-head form { margin: 0; }
+.files .section-head form { margin-left: auto; }
+/* An empty list leaves no gap where its rows would be. */
+:is(.file-list, .checklist, .activity > .comments):not(:has(li)) { display: none; }
 
 .is-hiding-done .checklist__item.is-done { display: none; }
 
@@ -1724,31 +1759,85 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 .file > .icon { color: var(--muted); }
 .file__name { overflow-wrap: anywhere; font-weight: var(--weight-medium); }
 .file__size { white-space: nowrap; }
-/* The person at the left, and everything they said in line beside them. */
+/* A conversation: who, how long ago, what they said, and what can be done
+   about it. Answers sit once under the comment they belong to. */
 .comments { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
-.comment { position: relative; display: grid; gap: var(--space-1); padding-left: 38px; }
-.comment__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; }
-.comment__head .avatar { position: absolute; top: 0; left: 0; }
-.comment__who { font-weight: var(--weight-semibold); }
+.comment { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-2); }
+.comment p { margin: 0; }
+.comment > .avatar, .comment-form > .avatar { width: 32px; height: 32px; }
+.comments--replies .avatar, [data-reply-form] > .avatar { width: 26px; height: 26px; }
+.comment__main { min-width: 0; }
+.comment__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--muted); font-size: var(--text-small); }
+.comment__who { color: var(--text); font-weight: var(--weight-semibold); }
+.comment__head > * + *::before { content: "\00b7"; margin-right: 6px; }
 /* A comment is plain text: the line breaks somebody typed are kept. */
-.comment__body {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 4px var(--radius-card) var(--radius-card);
-  background: var(--surface);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.comment__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment__to { color: var(--focus); font-weight: var(--weight-semibold); }
+.comment__gone { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-small); font-style: italic; }
+.comment__actions { display: flex; align-items: center; gap: var(--space-4); }
+.comment__act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
 }
-.comment__actions { display: flex; gap: var(--space-3); margin: 0; }
-/* One line until somebody writes in it; then room, and the button. */
-.comment-form { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3); }
-.comment-form > .avatar { margin-top: 9px; }
-.comment-form textarea { min-height: var(--touch-target); }
-.comment-form.is-open textarea { min-height: 88px; }
-/* It stays open once used: closing when the box is left would move the
-   comments under the very press that left it. */
-.comment-form.is-folded:not(.is-open) .form__actions { display: none; }
-.comment-form .form__actions { grid-column: 2; justify-content: flex-end; }
+.comment__act:hover { color: var(--text); }
+.comment__act:disabled { opacity: 0.55; cursor: not-allowed; }
+.comment__act[aria-pressed="true"] { color: var(--focus); }
+.comment__act[aria-pressed="true"] .icon { fill: color-mix(in srgb, currentColor 25%, transparent); }
+.comment__likes { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-size: var(--text-small); }
+.comment__likes .icon { box-sizing: content-box; padding: 3px; border-radius: 999px; background: var(--focus); color: var(--surface); }
+.comment__menu[open] { z-index: 2; }
+.comment__menu .menu__panel { min-width: 140px; }
+.comment__edit { padding-top: var(--space-1); }
+.comments--replies, .comment > [data-reply-form] { grid-column: 2 / -1; margin-top: var(--space-2); }
+.comments--replies { gap: var(--space-3); }
+
+/* One rounded box that grows with what is written, and an arrow to send it. */
+.comment-form { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+.comment-form > .avatar { margin-top: 4px; }
+[data-reply-form] > .avatar { margin-top: 7px; }
+.comment-form__box {
+  display: flex;
+  align-items: flex-end;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.comment-form__box:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
+.comment-form textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 180px;
+  padding: 7px 0 7px var(--space-4);
+  border: 0;
+  outline: 0;
+  background: none;
+  field-sizing: content;
+  resize: none;
+}
+.comment-form__send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--focus);
+  cursor: pointer;
+}
+.comment-form__send:disabled, .comment-form textarea:placeholder-shown + .comment-form__send { color: var(--muted); }
 
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .inline-form .input { flex: 1 1 12rem; min-width: 0; }
@@ -2108,6 +2197,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
    The query asks about the input device, not the width: a narrow window
    on a laptop is still driven with a mouse and keeps the compact sizes. */
 @media (pointer: coarse) {
+  .create--task .person-option { min-height: 44px; }
+  .create--task .person-picker { max-height: 236px; }
   button,
   a.button,
   summary,
@@ -2141,8 +2232,13 @@ h1.task-detail__title { font-size: var(--text-page-title); }
 
   .notice-row__read, .panel__tool--icon { width: 44px; }
   .panel__tool { min-height: 44px; }
-  .round-tool, .files__add .round-tool { width: 44px; height: 44px; }
+  .round-tool { width: 44px; height: 44px; }
   .task-detail__lead .button { min-height: 44px; }
+  .comment__act { min-width: 44px; min-height: 44px; }
+  .comment-form textarea { min-height: 44px; padding-block: 10px; }
+  .comment-form__send { width: 44px; height: 44px; }
+  .row-menu .menu__list :is(a, button) { min-height: 44px; }
+  .history summary { min-height: 44px; margin-top: -10px; }
   .link-button { min-height: 44px; }
   .panel__crumb a, .task-back a { display: flex; align-items: center; min-height: 44px; }
   /* The room a fingertip needs, without the gap it would leave. */

@@ -1,0 +1,58 @@
+{#
+  One comment, and one level of answers under it. `drawComments` in
+  task-extras.js draws the same thing from the API's JSON, so a change here
+  is a change there.
+#}
+{% from "partials/avatar.html" import avatar %}
+
+{% macro comment(entry, replies, me, is_admin, may_comment) %}
+<li class="comment" data-comment="{{ entry.row.id }}">
+  {% if entry.deleted %}
+    <p class="comment__gone">This comment was deleted.</p>
+  {% else %}
+    {{ avatar(entry.row.user) }}
+    <div class="comment__main">
+      <p class="comment__head">
+        <span class="comment__who">{{ entry.row.user.name }}</span>
+        <time datetime="{{ entry.row.created_at.isoformat() }}"
+              title="{{ entry.row.created_at | local_time }}">{{ entry.row.created_at | ago }}</time>
+        {% if entry.row.edited_at %}<span>edited</span>{% endif %}
+      </p>
+      <p class="comment__body">{% if entry.to %}<span class="comment__to">{{ entry.to }}</span> {% endif %}{{ entry.row.body | linked }}</p>
+      <p class="comment__actions">
+        {% if may_comment %}
+          <button class="comment__act" type="button" data-like
+                  aria-pressed="{{ 'true' if entry.liked else 'false' }}">
+            {{ icon('thumbs-up', size=16) }}<span>Like</span>
+          </button>
+          <button class="comment__act" type="button" data-reply="{{ entry.row.user.name }}">Reply</button>
+        {% endif %}
+        {% if entry.liked_by %}
+          <span class="comment__likes" title="{{ entry.liked_by | join(', ') }}">
+            {{ icon('thumbs-up', size=12) }}{{ entry.liked_by | length }}
+            <span class="visually-hidden">liked this: {{ entry.liked_by | join(', ') }}</span>
+          </span>
+        {% endif %}
+      </p>
+    </div>
+    {% if is_admin or entry.row.user_id == me %}
+      <details class="menu row-menu comment__menu">
+        <summary class="icon-button icon-button--small" aria-label="More">{{ icon('ellipsis', size=16) }}</summary>
+        <div class="menu__panel card">
+          <ul class="menu__list">
+            {% if entry.row.user_id == me %}
+              <li><button type="button" data-edit-comment>Edit</button></li>
+            {% endif %}
+            <li><button class="is-danger" type="button" data-remove-comment>Delete</button></li>
+          </ul>
+        </div>
+      </details>
+    {% endif %}
+  {% endif %}
+  {% if replies %}
+    <ol class="comments comments--replies">
+      {% for reply in replies %}{{ comment(reply, [], me, is_admin, may_comment) }}{% endfor %}
+    </ol>
+  {% endif %}
+</li>
+{% endmacro %}

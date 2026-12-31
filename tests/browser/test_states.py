@@ -225,10 +225,11 @@ def test_the_form_counts_who_is_chosen_and_says_what_is_missing(page_at, browser
     admin.wait_for_url(re.compile(r"/tasks/\d+$"))
     expect(admin.locator(".task-facts")).to_contain_text("Urgent")
 
-    # And the edit form opens on what was saved.
+    # And the edit form opens on what was saved, with the files it lists.
     admin.goto(f"{admin.url}/edit")
     expect(admin.get_by_role("radio", name="Urgent")).to_be_checked()
     expect(count).to_have_text("1")
+    expect(admin.get_by_role("link", name="Open the task")).to_be_visible()
 
 
 def test_the_new_board_is_drawn_with_its_name_as_text(page_at):

@@ -721,7 +721,12 @@ def _comment_or_404(comment_id: int) -> Comment:
 
 def _comments_answer(task: Task):
     return jsonify(
-        {"comments": [serializers.comment(row) for row in comment_service.comments_on(task.id)]}
+        {
+            "comments": [
+                serializers.comment(entry)
+                for entry in comment_service.conversation(task.id, viewer=current_user)
+            ]
+        }
     )
 
 
@@ -749,9 +754,12 @@ def list_comments(task_id: int):
 def add_comment(task_id: int):
     task = _task_or_404(task_id)
     data = _body()
+    parent_id = data.get("parent_id")
+    if parent_id is not None and type(parent_id) is not int:
+        raise BadRequest("That is not a comment.", fields={"parent_id": "Must be a number."})
     return _comments(
         lambda: comment_service.add_comment(
-            task, data.get("body", ""), actor=current_user, now=now()
+            task, data.get("body", ""), actor=current_user, now=now(), parent_id=parent_id
         ),
         task,
     )
@@ -777,6 +785,16 @@ def delete_comment(comment_id: int):
     task = row.task
     return _comments(
         lambda: comment_service.delete_comment(row, actor=current_user, now=now()), task
+    )
+
+
+@bp.route("/comments/<int:comment_id>/like", methods=["PUT", "DELETE"])
+@login_required
+def like_comment(comment_id: int):
+    row = _comment_or_404(comment_id)
+    task = row.task
+    return _comments(
+        lambda: comment_service.set_like(row, request.method == "PUT", actor=current_user), task
     )
 
 

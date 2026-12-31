@@ -74,15 +74,25 @@ def checklist_item(row) -> dict:
     }
 
 
-def comment(row) -> dict:
-    """A comment and who wrote it. The body is text; nothing here is HTML."""
+def comment(entry) -> dict:
+    """A comment and who wrote it. The body is text; nothing here is HTML.
+
+    One that was deleted but answered keeps its place and nothing else.
+    """
+    row = entry.row
     return {
         "id": row.id,
         "task_id": row.task_id,
-        "body": row.body,
-        "author": person(row.user),
+        "root_id": entry.root_id,
+        "parent_id": row.parent_id,
+        "to": entry.to,
+        "deleted": entry.deleted,
+        "body": None if entry.deleted else row.body,
+        "author": None if entry.deleted else person(row.user),
         "created_at": row.created_at.isoformat(),
         "edited_at": row.edited_at.isoformat() if row.edited_at else None,
+        "liked_by": entry.liked_by,
+        "liked": entry.liked,
     }
 
 

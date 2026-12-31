@@ -1406,3 +1406,30 @@ lets its browser fold the address bar away.
 The edit page showed the empty planner before the shifts already there. The
 shifts now come first and the planner is folded under them. Adding somebody is
 unchanged, because there the planner is the work.
+
+### D133. A new task is one sheet
+
+The form was six cards with a bar floating over the last one, and a card about
+files that could not be used yet. It is now the same sheet as editing a person.
+The assignees moved to the right, in one column, so everything that has to be
+chosen is in view beside the title. Files still need a task to belong to, so a
+new task says so in one line instead of a card.
+
+### D134. The task window is in two parts
+
+The title was in the middle of the window, under scattered facts, and the
+comments were at the bottom of a long scroll. The title and the actions now come
+first, the task reads down the left and the comments are always beside it. Files
+are no longer folded, and a count of nothing is not shown. Section 7.4 follows.
+
+### D135. Comments can be liked and answered
+
+The owner asked for comments like Facebook's. Like and Reply work rather than
+only being drawn; there is no dislike, sticker or picture. Whoever may comment
+may like, so somebody locked out only reads. A like notifies nobody. A reply
+also tells the person it answers, while the task is still theirs to see.
+
+An answer to an answer stays in the same thread and starts with the name it is
+to, so nothing is indented twice. A deleted comment that somebody answered keeps
+its place without its words. Enter sends and Shift+Enter starts a new line.
+On a touch screen Enter starts a new line and the arrow sends.

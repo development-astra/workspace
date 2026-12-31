@@ -237,3 +237,16 @@ class TestThePanel:
             f"The panel is wider than the window at {width}px"
         )
         check(page, "The board with the panel open", width)
+
+
+def test_the_board_holds_the_hidden_words_on_its_cards(at, world):
+    """One that escapes widens a phone's page, and a task opens off-centre."""
+    page = at(f"/boards/{world['board_id']}", PHONE)
+    outside = page.evaluate(
+        """() => {
+          const board = document.querySelector('.columns');
+          return [...board.querySelectorAll('.visually-hidden')]
+            .filter((el) => el.offsetParent && !board.contains(el.offsetParent)).length;
+        }"""
+    )
+    assert outside == 0

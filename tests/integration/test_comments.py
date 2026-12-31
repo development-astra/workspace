@@ -11,13 +11,14 @@ the author", in the same transaction as the comment itself.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from app.extensions import db
 from app.models import Comment, Notification
 from app.services import comments as comment_service
+from app.services.clock import ago
 from app.services.notifications import Kind
 from tests.factories import make_admin, make_board, make_member, make_task
 
@@ -241,3 +242,129 @@ class TestWhatACommentMayBe:
 
         db.session.expire_all()
         assert task.updated_at > before
+
+
+def answer(client, task_id: int, body: str, parent_id):
+    return client.post(
+        f"/api/tasks/{task_id}/comments", json={"body": body, "parent_id": parent_id}
+    )
+
+
+def first_id(response) -> int:
+    return response.get_json()["comments"][0]["id"]
+
+
+class TestReplies:
+    def test_a_reply_to_a_reply_stays_in_one_thread(self, signed_in, world):
+        task_id = world["task"].id
+        root = first_id(say(signed_in(world["admin"]), task_id, "Any news?"))
+        maria = signed_in(world["maria"])
+        second = answer(maria, task_id, "Not yet.", root).get_json()["comments"][1]
+        third = answer(signed_in(world["sam"]), task_id, "I will ring.", second["id"])
+
+        last = third.get_json()["comments"][2]
+        assert (second["root_id"], second["to"]) == (root, "Priya Nair")
+        assert (last["root_id"], last["parent_id"], last["to"]) == (
+            root,
+            second["id"],
+            "Maria Santos",
+        )
+
+    def test_the_person_answered_is_told(self, signed_in, world):
+        """Beside the worker and the admins, who hear about every comment."""
+        task_id = world["task"].id
+        root = first_id(say(signed_in(world["sam"]), task_id, "I can take this."))
+        answer(signed_in(world["admin"]), task_id, "Please do.", root)
+        assert len(notifications_for(world["sam"].id, Kind.COMMENTED)) == 1
+        assert notifications_for(world["maria"].id, Kind.COMMENTED) == []
+
+    def test_somebody_taken_off_the_task_is_not_told(self, signed_in, world):
+        """Section 3: a title they can no longer see must not reach them."""
+        task_id = world["task"].id
+        root = first_id(say(signed_in(world["sam"]), task_id, "I can take this."))
+        admin = signed_in(world["admin"])
+        response = admin.put(
+            f"/api/tasks/{task_id}/assignees",
+            json={"assignee_ids": [world["maria"].id], "version": world["task"].version},
+        )
+        assert response.status_code == 200
+        assert answer(admin, task_id, "Maria has it.", root).status_code == 200
+        assert notifications_for(world["sam"].id, Kind.COMMENTED) == []
+
+    def test_a_reply_needs_a_comment_on_this_task(self, signed_in, world):
+        other = make_task(
+            board=world["board"], title="Other", assignees=[world["maria"]], actor=world["admin"]
+        )
+        db.session.commit()
+        admin = signed_in(world["admin"])
+        elsewhere = first_id(say(admin, other.id, "Over here."))
+        gone = first_id(say(admin, world["task"].id, "Never mind."))
+        admin.delete(f"/api/comments/{gone}")
+
+        for parent_id in (elsewhere, gone, 999_999, "1", True):
+            response = answer(admin, world["task"].id, "Hello?", parent_id)
+            assert response.status_code == 400, parent_id
+        assert comment_service.count_on(world["task"].id) == 0
+
+    def test_a_deleted_comment_keeps_its_place_but_not_its_words(self, signed_in, world):
+        task_id = world["task"].id
+        admin = signed_in(world["admin"])
+        root = first_id(say(admin, task_id, "The secret figure"))
+        answer(admin, task_id, "Noted.", root)
+        response = admin.delete(f"/api/comments/{root}")
+
+        assert [row["deleted"] for row in response.get_json()["comments"]] == [True, False]
+        page = admin.get(f"/tasks/{task_id}").get_data(as_text=True)
+        assert "The secret figure" not in response.get_data(as_text=True) + page
+        assert "This comment was deleted." in page
+        assert comment_service.count_on(task_id) == 1
+
+
+class TestLikes:
+    def test_a_like_counts_once_and_can_be_taken_back(self, signed_in, world):
+        root = first_id(say(signed_in(world["admin"]), world["task"].id, "Well done."))
+        maria = signed_in(world["maria"])
+        for _ in range(2):
+            row = maria.put(f"/api/comments/{root}/like").get_json()["comments"][0]
+            assert (row["liked"], row["liked_by"]) == (True, ["Maria Santos"])
+        for _ in range(2):
+            row = maria.delete(f"/api/comments/{root}/like").get_json()["comments"][0]
+            assert (row["liked"], row["liked_by"]) == (False, [])
+
+    def test_a_like_marks_the_task_as_changed_and_tells_nobody(self, signed_in, world):
+        root = first_id(say(signed_in(world["maria"]), world["task"].id, "Done."))
+        before = world["task"].updated_at
+        signed_in(world["admin"]).put(f"/api/comments/{root}/like")
+        db.session.refresh(world["task"])
+        assert world["task"].updated_at > before
+        assert notifications_for(world["maria"].id, Kind.COMMENTED) == []
+
+    def test_somebody_locked_out_only_reads(self, signed_in, world):
+        root = first_id(say(signed_in(world["admin"]), world["task"].id, "Well done."))
+        signed_in(world["maria"]).post(f"/api/tasks/{world['task'].id}/start", json={})
+        assert signed_in(world["sam"]).put(f"/api/comments/{root}/like").status_code == 409
+
+    def test_a_stranger_and_a_deleted_comment_get_a_404(self, signed_in, world):
+        admin = signed_in(world["admin"])
+        root = first_id(say(admin, world["task"].id, "Well done."))
+        url = f"/api/comments/{root}/like"
+        assert signed_in(world["stranger"]).put(url).status_code == 404
+        admin = signed_in(world["admin"])
+        admin.delete(f"/api/comments/{root}")
+        assert admin.put(url).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("passed", "words"),
+    [
+        (timedelta(seconds=-5), "Just now"),
+        (timedelta(seconds=59), "Just now"),
+        (timedelta(minutes=59), "59m"),
+        (timedelta(hours=23, minutes=59), "23h"),
+        (timedelta(days=6), "6d"),
+        (timedelta(days=7), "23 Dec 2026"),
+    ],
+)
+def test_how_long_ago_is_said_shortly(app, passed, words):
+    with app.test_request_context():
+        assert ago(NOW - passed, NOW) == words

@@ -546,6 +546,10 @@ class Comment(PrimaryKey, EditedTimestamps, db.Model):
     user_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
+    # The comment this one answers, which may itself be an answer.
+    parent_id: Mapped[Optional[int]] = mapped_column(
+        BigInteger, ForeignKey("comments.id", ondelete="CASCADE"), nullable=True
+    )
     body: Mapped[str] = mapped_column(Text, nullable=False)
     edited_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -556,6 +560,20 @@ class Comment(PrimaryKey, EditedTimestamps, db.Model):
     __table_args__ = (
         CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="ck_comments_body_length"),
         Index("ix_comments_task_id_created_at", "task_id", "created_at"),
+        Index("ix_comments_parent_id", "parent_id"),
+    )
+
+
+class CommentLike(db.Model):
+    """One person likes one comment, once: the key is the pair."""
+
+    __tablename__ = "comment_likes"
+
+    comment_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("comments.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
 
 

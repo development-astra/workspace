@@ -51,14 +51,14 @@
 {% block content %}
   {# Section 7.7, laid out like the task form (docs/BOARD_DESIGN.md): who they
      are, then when they work, with the buttons always in reach. #}
-  <form method="post" novalidate class="create{% if person %} create--edit{% endif %}" data-person-form>
+  <form method="post" novalidate class="create{% if person %} create--sheet create--edit{% endif %}" data-person-form>
     {{ form.csrf_token }}
     <h1 class="create__title">
       {%- if person %}{{ avatar(person) }}{% endif %}{{ heading -}}
     </h1>
 
     <div class="create__main">
-      <section class="card stack">
+      <section class="card stack create__pane">
         <h2>Their details</h2>
         {{ text_field(form.name) }}
         <div class="field-pair">
@@ -88,7 +88,7 @@
         </fieldset>
       </section>
 
-      <fieldset class="card create__group" data-shifts>
+      <fieldset class="card create__group create__pane" data-shifts>
         <legend class="visually-hidden">Weekly shifts</legend>
         <div class="create__head">
           <h2>Weekly shifts</h2>
