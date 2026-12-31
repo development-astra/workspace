@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import TokenKind, User
+from app.models import User
 from app.people.forms import PersonForm, timezone_choices
-from app.services import people, tokens
-from app.services.handover import whatsapp_link
+from app.services import people
 from app.services.permissions import admin_required
 from app.services.shifts import WEEKDAY_NAMES, describe
 
@@ -26,21 +24,6 @@ def now() -> datetime:
 
 def base_url() -> str:
     return current_app.config.get("APP_BASE_URL") or request.url_root
-
-
-def _link_page(invite: people.InviteLink, heading: str, *, is_new: bool):
-    """The one time a link can be seen (assumption A9: the app sends no email)."""
-    return render_template(
-        "people/invite_link.html",
-        invite=invite,
-        heading=heading,
-        is_new=is_new,
-        is_invite=invite.kind == TokenKind.INVITE.value,
-        lasts=tokens.lifetime_words(invite.kind),
-        send_url=whatsapp_link(invite.user.whatsapp, invite.message),
-        # A link to localhost opens nothing on anybody else's phone.
-        only_here=urlsplit(invite.url).hostname in {"localhost", "127.0.0.1", "::1"},
-    )
 
 
 def _form_for(user: User | None) -> PersonForm:
@@ -97,7 +80,12 @@ def new():
             db.session.rollback()
             form.email.errors.append(str(exc))
         else:
-            return _link_page(invite, f"{invite.user.name} is added", is_new=True)
+            # Assumption A9: the app sends no email. The admin copies the link.
+            return render_template(
+                "people/invite_link.html",
+                invite=invite,
+                heading=f"{invite.user.name} is added",
+            )
 
     return render_template(
         "people/form.html",
@@ -201,7 +189,11 @@ def reset_link(person_id: int):
     invite = people.issue_reset(person, base_url=base_url(), now=now())
     db.session.commit()
 
-    return _link_page(invite, f"A new link for {person.name}", is_new=False)
+    return render_template(
+        "people/invite_link.html",
+        invite=invite,
+        heading=f"A new link for {person.name}",
+    )
 
 
 __all__ = ["bp"]

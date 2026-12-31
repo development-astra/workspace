@@ -60,6 +60,18 @@
   background: var(--surface);
 }
 
+/* Whose password this is. */
+.auth-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.auth-who p { display: grid; min-width: 0; }
+.auth-who .avatar { width: 36px; height: 36px; font-size: var(--text-small); }
+
 /* ---- Typing a password -------------------------------------------------- */
 
 .password-box { position: relative; }

@@ -1376,13 +1376,9 @@ first because some browsers send that text away, and hides it again on submit.
 Lucide's `eye` and `eye-off` came with it, from lucide-static 1.97.0. The
 icon test used to count to 40; it now checks that every icon shipped is used.
 
-### D129. The invite link can be sent on WhatsApp, and says who can open it
+### D129. The page with the invite link is one card
 
-The owner asked for the page after "Add person" to be redesigned. The app still
-sends nothing itself (A9). "Send on WhatsApp" opens a chat with that person,
-with the message and link written, and the admin presses send there.
-
-The expiry names its time zone, which `local_time` leaves out elsewhere,
-because the admin may pass the time on to somebody in another one. A link to
-localhost says that it opens only on this computer. Copy says "Copied" only
-when the browser copied; it used to say so either way.
+The owner asked for it to be redesigned, and then for clean and nothing more. So
+it has the link, one button to copy it and one to leave; no steps and no second
+way to send it. Copy says "Copied" only when the browser copied: it used to say
+so either way, which would lose a link that is shown once.

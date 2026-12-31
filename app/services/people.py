@@ -33,21 +33,6 @@ class InviteLink:
     user: User
     url: str
     expires_at: datetime
-    #: A TokenKind: a first password, or a new one.
-    kind: str
-
-    @property
-    def message(self) -> str:
-        """What the admin sends with it. Plain words, ready to change."""
-        purpose = (
-            "This is your link to join Astra Tasks and choose a password"
-            if self.kind == TokenKind.INVITE.value
-            else "This is your link to choose a new Astra Tasks password"
-        )
-        return (
-            f"Hi {self.user.name}. {purpose}: {self.url}\n\n"
-            f"It works once, for {tokens.lifetime_words(self.kind)}. Please keep it to yourself."
-        )
 
 
 def active_admin_count(excluding: int | None = None) -> int:
@@ -136,7 +121,6 @@ def create_person(
         user=user,
         url=tokens.link_for(base_url, TokenKind.INVITE.value, issued.plain),
         expires_at=issued.expires_at,
-        kind=TokenKind.INVITE.value,
     )
 
 
@@ -262,5 +246,4 @@ def issue_reset(user: User, *, base_url: str, now: datetime) -> InviteLink:
         user=user,
         url=tokens.link_for(base_url, kind, issued.plain),
         expires_at=issued.expires_at,
-        kind=kind,
     )
