@@ -467,7 +467,52 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   outline-offset: 2px;
 }
 
-.create--single { grid-template-columns: minmax(0, var(--panel-measure)); justify-content: center; }
+/* Somebody who is already here: one sheet in two halves, who they are and
+   when they work, with the buttons as its last row. */
+.create--edit { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.create--edit .create__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.create--edit .create__title .avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-small);
+  letter-spacing: 0;
+}
+.create--edit .create__main { grid-template-columns: 380px minmax(0, 1fr); gap: 0; }
+.create--edit .create__main > .card { align-content: start; padding: var(--space-6); border: 0; border-radius: 0; }
+.create--edit .create__main > .card:first-child { border-top-left-radius: var(--radius-card); }
+.create--edit .create__main > .card:last-child {
+  border-left: 1px solid var(--border);
+  border-top-right-radius: var(--radius-card);
+}
+.create--edit :is(.field-pair, .role-picker) { grid-template-columns: minmax(0, 1fr); }
+.create--edit .shift-list { gap: var(--space-2); }
+.create--edit .shift-list > .shift-row { padding: 0; border: 0; }
+.create--edit .create__bar {
+  padding: var(--space-3) var(--space-6);
+  border-width: 1px 0 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  box-shadow: none;
+}
+.shift-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+.shift-more > summary::-webkit-details-marker { display: none; }
+.shift-more > summary:hover { text-decoration: underline; }
+.shift-more[open] > summary .icon { transform: rotate(45deg); }
+.shift-more > .shift-planner { margin-top: var(--space-2); }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 
@@ -554,7 +599,8 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
    wrong is said beside them, where the person is looking. */
 .create__bar {
   position: sticky;
-  bottom: 0;
+  /* The content's own padding, so that nothing shows underneath it. */
+  bottom: calc(var(--space-4) * -1);
   z-index: 5;
   grid-column: 1 / -1;
   display: flex;
@@ -569,7 +615,7 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 }
 .create__bar .field__error { flex: 1; margin: 0; padding-left: var(--space-2); }
 /* Whatever has the focus is never left underneath the bar. */
-html:has(.create__bar) { scroll-padding-bottom: 100px; }
+:is(html, .frame__content):has(.create__bar) { scroll-padding-bottom: 100px; }
 .form__actions--end { justify-content: flex-end; }
 
 /* The new board, as it will look. */
@@ -610,12 +656,25 @@ html:has(.create__bar) { scroll-padding-bottom: 100px; }
 .board-preview__card span { height: 6px; border-radius: 999px; background: var(--border); }
 .board-preview__card span:first-child { width: 45%; }
 
+@media (max-width: 1099px) {
+  .create--edit .create__main { grid-template-columns: minmax(0, 1fr); }
+  .create--edit .create__main > .card:first-child { border-top-right-radius: var(--radius-card); }
+  .create--edit .create__main > .card:last-child { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+}
+/* Wide enough for "10:00 AM" and its clock, which the halves would cut. */
+@media (min-width: 641px) {
+  .create--edit .shift-row {
+    grid-template-columns: 136px 140px auto 140px minmax(0, 1fr) auto;
+  }
+}
 @media (max-width: 899px) {
-  .create, .create--board, .create--single { grid-template-columns: minmax(0, 1fr); }
+  .create, .create--board, .create--edit { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .field-pair, .role-picker { grid-template-columns: minmax(0, 1fr); }
   .shift-planner { padding: var(--space-3); }
+  .create--edit .create__main > .card { padding: var(--space-4); }
+  .create--edit .create__bar { padding: var(--space-3) var(--space-4); }
   .shift-planner__times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shift-planner__times .button { grid-column: 1 / -1; justify-content: center; }
   /* The day and the cross on one line, the hours under them. */
@@ -630,7 +689,7 @@ html:has(.create__bar) { scroll-padding-bottom: 100px; }
   .create__bar { flex-wrap: wrap; }
   .create__bar .field__error { flex-basis: 100%; }
   .create__bar .button { flex: 1; justify-content: center; text-align: center; }
-  html:has(.create__bar) { scroll-padding-bottom: 170px; }
+  :is(html, .frame__content):has(.create__bar) { scroll-padding-bottom: 170px; }
 }
 
 /* ---- Page furniture ---------------------------------------------------- */

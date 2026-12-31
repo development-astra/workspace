@@ -223,3 +223,34 @@ class TestTouchTargets:
         region = page.locator("#live-region")
         assert region.get_attribute("aria-live") == "polite"
         assert region.get_attribute("role") == "status"
+
+
+class TestWhatScrolls:
+    """docs/BOARD_DESIGN.md: the content scrolls under a top bar that does not."""
+
+    PLACE = "[document.getElementById('main').scrollTop, window.scrollY]"
+
+    def test_the_content_scrolls_from_the_keyboard_and_keeps_its_place(self, page_at):
+        page = page_at(
+            "/settings/people/new", sign_in_as="admin", viewport={"width": 1440, "height": 500}
+        )
+        assert page.evaluate(
+            "document.documentElement.scrollHeight <= document.documentElement.clientHeight"
+        ), "the window has a scrollbar of its own"
+
+        page.keyboard.press("End")
+        page.wait_for_timeout(600)
+        inside, window = page.evaluate(self.PLACE)
+        assert inside > 100, "the End key did nothing"
+        assert window == 0
+        assert page.locator(".topbar").bounding_box()["y"] == 0
+
+        page.reload()
+        assert abs(page.evaluate(self.PLACE)[0] - inside) <= 2
+
+    def test_a_phone_scrolls_the_page(self, page_at):
+        page = page_at(
+            "/settings/people/new", sign_in_as="admin", viewport={"width": 375, "height": 667}
+        )
+        page.evaluate("window.scrollTo(0, 300)")
+        assert page.evaluate(self.PLACE) == [0, 300]

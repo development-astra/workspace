@@ -42,8 +42,36 @@ export function initFrame() {
   const tab = strip?.querySelector('[aria-current]');
   if (tab) strip.scrollLeft = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
 
+  scrollTheContent();
   rememberSettingsGroup();
   watchSearchShortcut();
+}
+
+/* What scrolls is the content, not the window (frame.css), and a browser does
+   two things only for the window: the scrolling keys work before anything has
+   been clicked, and Back returns to the same place. */
+const SCROLL_KEYS = ['PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp', ' '];
+
+function scrollTheContent() {
+  const content = document.getElementById('main');
+  if (!content) return;
+
+  document.addEventListener('keydown', (event) => {
+    if (document.activeElement !== document.body || !SCROLL_KEYS.includes(event.key)) return;
+    content.focus({ preventScroll: true });
+  });
+
+  const key = `astra_scroll:${window.location.pathname}${window.location.search}`;
+  const [visit] = performance.getEntriesByType('navigation');
+  if (visit && visit.type !== 'navigate') {
+    /* After the page's own scripts, which can make it taller. */
+    document.addEventListener('DOMContentLoaded', () => {
+      content.scrollTop = Number(sessionStorage.getItem(key)) || 0;
+    });
+  }
+  window.addEventListener('pagehide', () => {
+    sessionStorage.setItem(key, String(content.scrollTop));
+  });
 }
 
 /* The menu's Settings group. The server paints it open or closed from

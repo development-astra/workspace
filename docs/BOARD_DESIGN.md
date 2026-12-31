@@ -19,6 +19,10 @@ design. Behaviour, permissions and the handover rules are still
 
 There is no sidebar, so a board has the whole window.
 
+The frame fills the window, and only what is under the tabs scrolls, with a thin
+scrollbar of its own. The backdrop stays still behind it. A phone (640 px and
+under) scrolls the page as usual.
+
 **Top bar, left to right:** a round menu button, the logo, then in the middle
 "Astra Results Marketing" and the board picker, then search, appearance,
 Create, notifications with the unread count, and the person's menu.
@@ -147,7 +151,13 @@ clock says there now; then a planner, where days are picked together and given
 one set of hours; then the shifts themselves, in the order of the week, each
 with its length and, when it runs past midnight, the day it ends on. The total
 for the week is beside the heading. At the right, what happens after the button
-is pressed. Editing leaves that out and is one column.
+is pressed.
+
+**Editing** is one sheet in two halves, 1120 px, under the person's avatar and
+name: their details at the left, their week at the right, and the buttons as the
+sheet's last row. The week comes first there and the planner is folded under it
+as "Add more shifts", open only while there are no shifts. Under 1100 px the
+halves stack.
 
 **The link that follows** is one card in two halves, 800 px, like the invite
 page it leads to. At the left, on the navy of the tabs, the person's avatar with

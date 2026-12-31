@@ -6,37 +6,31 @@
  * carries the menu's four main items and More.
  */
 
-.frame { min-height: 100vh; min-height: 100dvh; }
+/* The frame fills the window and only what is under the tabs scrolls, so the
+   top bar runs from edge to edge with no scrollbar beside it. Undone for a
+   phone, below, and for paper. */
+.frame { height: 100vh; height: 100dvh; overflow: hidden; }
 
 .frame__main {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: inherit;
+  height: 100%;
 }
 
-/* The board screen fills the window rather than growing the page: the
-   columns then have a height to be "up to", and each scrolls its own card
-   list. Scoped with :has, so every other screen still scrolls the page as
-   before. Undone on phones below, where one column at a time is read by
-   scrolling. */
-.frame:has(.columns) {
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-}
-.frame:has(.columns) .frame__main { height: 100%; min-height: 0; }
-.frame:has(.columns) .frame__content { min-height: 0; overflow: auto; }
-
-/* The top bar and the tabs stay put together while a page scrolls. */
 .frame__head { position: sticky; top: 0; z-index: 10; flex: none; }
 
 /* A page reads in the middle of a wide window: the padding grows, so
    everything on it keeps one left edge. */
 .frame__content {
+  /* Hidden labels are absolute, and would otherwise scroll the window. */
+  position: relative;
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
   padding: var(--space-6) max(var(--space-6), calc((100% - var(--page-measure)) / 2));
   background: var(--bg);
 }
@@ -45,6 +39,7 @@
 /* A board uses the whole window, over the backdrop in base.css. */
 .frame__content.is-board {
   padding: 0 var(--space-6) var(--space-4);
+  scrollbar-color: rgb(255 255 255 / 70%) transparent;
 }
 
 /* ---- The main menu ---------------------------------------------------- */
@@ -430,10 +425,11 @@
 .bottombar { display: none; }
 
 @media (max-width: 640px) {
-  /* A phone reads one column by scrolling the page, so the board screen
-     stops filling the window. */
-  .frame:has(.columns) { height: auto; min-height: 100dvh; overflow: visible; }
-  .frame:has(.columns) .frame__content { overflow: visible; }
+  /* A phone scrolls the page itself, which is what lets the browser fold
+     its own address bar away. */
+  .frame { height: auto; overflow: visible; }
+  .frame__main { height: auto; min-height: 100vh; min-height: 100dvh; }
+  .frame__content { overflow: visible; }
 
   /* The menu is behind More, and what is unread is in the bar below. */
   .topbar .topbar__menu,
@@ -512,4 +508,9 @@
   .topbar__search-input { padding-left: 44px; }
   .topbar__search-icon { left: var(--space-3); }
   .topbar__create { min-width: 44px; }
+}
+
+@media print {
+  .frame, .frame__main { height: auto; overflow: visible; }
+  .frame__content { overflow: visible; }
 }

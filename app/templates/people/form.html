@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ heading }} · {{ app_name }}{% endblock %}
 {% block content_class %} is-board is-form{% endblock %}
 
@@ -17,12 +18,44 @@
   </div>
 {% endmacro %}
 
+{# Most people work the same hours on several days, so the days are picked
+   together and added in one press. It needs JavaScript, so it stays hidden
+   without it, and nothing in it is posted. #}
+{% macro planner_fields() %}
+    <fieldset class="create__group">
+      <legend class="create__label">Days</legend>
+      <div class="day-picker">
+        {% for day in weekdays %}
+          <label class="choice">
+            <input type="checkbox" value="{{ loop.index0 }}" data-plan-day aria-label="{{ day }}">
+            <span class="choice__face" aria-hidden="true">{{ day[:3] }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="shift-planner__times">
+      <div class="field">
+        <label for="plan-start">Starts</label>
+        <input class="input" id="plan-start" type="time" value="09:00" data-plan-start>
+      </div>
+      <div class="field">
+        <label for="plan-end">Ends</label>
+        <input class="input" id="plan-end" type="time" value="17:00" data-plan-end>
+      </div>
+      <button class="button" type="button" data-plan-add>
+        {{ icon('plus', size=18) }}<span>Add shifts</span>
+      </button>
+    </div>
+{% endmacro %}
+
 {% block content %}
   {# Section 7.7, laid out like the task form (docs/BOARD_DESIGN.md): who they
      are, then when they work, with the buttons always in reach. #}
-  <form method="post" novalidate class="create{% if person %} create--single{% endif %}" data-person-form>
+  <form method="post" novalidate class="create{% if person %} create--edit{% endif %}" data-person-form>
     {{ form.csrf_token }}
-    <h1 class="create__title">{{ heading }}</h1>
+    <h1 class="create__title">
+      {%- if person %}{{ avatar(person) }}{% endif %}{{ heading -}}
+    </h1>
 
     <div class="create__main">
       <section class="card stack">
@@ -31,7 +64,7 @@
         <div class="field-pair">
           {{ text_field(form.email, inputmode="email") }}
           {{ text_field(form.whatsapp, inputmode="tel", placeholder="+15550100123",
-                        help="Start with the country code. The next person uses it if a handover note is missing.",
+                        help="Start with the country code." if person else "Start with the country code. The next person uses it if a handover note is missing.",
                         help_id="whatsapp-help") }}
         </div>
 
@@ -72,38 +105,12 @@
           {% for value, label in timezones %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
         </datalist>
 
-        {#
-          Most people work the same hours on several days, so the days are
-          picked together and added in one press. It needs JavaScript, so it
-          stays hidden without it, and nothing in it is posted.
-        #}
-        <div class="shift-planner" data-shift-planner hidden>
-          <fieldset class="create__group">
-            <legend class="create__label">Days</legend>
-            <div class="day-picker">
-              {% for day in weekdays %}
-                <label class="choice">
-                  <input type="checkbox" value="{{ loop.index0 }}" data-plan-day aria-label="{{ day }}">
-                  <span class="choice__face" aria-hidden="true">{{ day[:3] }}</span>
-                </label>
-              {% endfor %}
-            </div>
-          </fieldset>
-          <div class="shift-planner__times">
-            <div class="field">
-              <label for="plan-start">Starts</label>
-              <input class="input" id="plan-start" type="time" value="09:00" data-plan-start>
-            </div>
-            <div class="field">
-              <label for="plan-end">Ends</label>
-              <input class="input" id="plan-end" type="time" value="17:00" data-plan-end>
-            </div>
-            <button class="button" type="button" data-plan-add>
-              {{ icon('plus', size=18) }}<span>Add shifts</span>
-            </button>
-          </div>
-        </div>
-        <p class="field__error" data-plan-message role="status"></p>
+        {# Somebody new has no shifts, so adding them comes first. Somebody who
+           is here already has a week to read, and adding is folded under it. #}
+        {% if not person %}
+          <div class="shift-planner" data-shift-planner hidden>{{ planner_fields() }}</div>
+          <p class="field__error" data-plan-message role="status"></p>
+        {% endif %}
 
         <div class="field__error">{% for m in form.shifts.errors if m is string %}<p>{{ m }}</p>{% endfor %}</div>
 
@@ -121,8 +128,15 @@
           {% endfor %}
         </ol>
         <p class="shift-empty" data-shift-empty hidden>
-          No shifts yet. Choose the days and hours above, then press Add shifts.
+          No shifts yet. Choose the days and hours, then press Add shifts.
         </p>
+        {% if person %}
+          <details class="shift-more" data-shift-planner hidden>
+            <summary>{{ icon('plus', size=18) }}<span>Add more shifts</span></summary>
+            <div class="shift-planner">{{ planner_fields() }}</div>
+          </details>
+          <p class="field__error" data-plan-message role="status"></p>
+        {% endif %}
         <p class="field__help text-small">
           A day can have more than one shift. One that ends at or before it
           starts finishes the next day.
