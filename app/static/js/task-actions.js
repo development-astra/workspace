@@ -68,9 +68,9 @@ export function initTaskActions(detail, { onChanged } = {}) {
     if (tone === 'error') announce(text);
   }
 
-  async function act(path, body, busy) {
+  async function act(path, body, busy, method = 'POST') {
     if (busy) busy.disabled = true;
-    const { ok, payload } = await send(`/api/tasks/${taskId}${path}`, body);
+    const { ok, payload } = await send(`/api/tasks/${taskId}${path}`, body, method);
     if (busy) busy.disabled = false;
 
     if (ok) {
@@ -125,6 +125,34 @@ export function initTaskActions(detail, { onChanged } = {}) {
       }
     });
   }
+
+  /* The cards an admin changes in place. The version goes with it, so a
+     change somebody else made first is refused, never overwritten. */
+  detail.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-fact]');
+    if (!form) return;
+    event.preventDefault();
+    const chosen = new FormData(form);
+    const body = { version: Number(detail.dataset.version) };
+    let path = '';
+    let method = 'PATCH';
+    switch (form.dataset.fact) {
+      case 'assignees':
+        path = '/assignees';
+        method = 'PUT';
+        body.assignee_ids = chosen.getAll('assignee_ids').map(Number);
+        break;
+      case 'labels':
+        body.label_ids = chosen.getAll('label_ids').map(Number);
+        break;
+      case 'due':
+        body.due_date = chosen.get('due_date') || null;
+        break;
+      default:
+        body.priority = chosen.get('priority');
+    }
+    act(path, body, form.querySelector('[type="submit"]'), method);
+  });
 
   if (handoverDialog) setUpHandover(handoverDialog, taskId, act);
   if (reassignDialog) setUpReassign(reassignDialog, act);

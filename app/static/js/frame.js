@@ -33,6 +33,8 @@ export function initFrame() {
     if (event.key !== 'Escape') return;
     const menu = event.target.closest?.('details.menu[open]');
     if (!menu) return;
+    /* Only the menu, not the window it is in. */
+    event.preventDefault();
     menu.open = false;
     menu.querySelector('summary')?.focus();
   });

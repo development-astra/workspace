@@ -395,18 +395,16 @@ Admins can drag to reorder within a column, from In progress to Handover (opens 
 
 ### 7.4 Task panel
 
-Opens as a window in the middle of the board, 1040 px wide, and full screen on phones. The page behind dims. Escape, a close button and pressing the dimmed page dismiss it, focus returns to the card, and the URL changes so it can be shared. Pressing outside never throws away a comment being written.
+Opens as a window in the middle of the board, 1160 px wide, and full screen on phones. The page behind dims. Escape, a close button and pressing the dimmed page dismiss it, focus returns to the card, and the URL changes so it can be shared. Pressing outside never throws away a comment being written.
 
 In order:
 
-1. Title, with the status under it and the main action beside it: Start, Hand over, Complete, Resume, or an explanation of the lock
+1. Title, with the status under it and the main action at the right: Start, Hand over, Complete, Resume, or an explanation of the lock. The status opens a menu with an admin's other moves (Release, Complete, Open to everyone, Reopen), or says how the task moves on. Beside the actions: copy the link, and open as a page
 2. Latest handover note, if relevant, with contact buttons for a system note
-3. Assignees, showing the current worker, then labels, due date and priority
-4. Description
-5. Files
-6. Checklist with progress, and a way to hide what is done
-7. Comments, at the right of the rest on a wide screen: a box to write in, then the comments, newest first. Each can be liked and answered, and answers sit once under the comment they belong to
-8. History, closed by default, opened from the Comments heading
+3. Assignees, showing the current worker, then labels, due date and priority, a card for each. An admin changes them in place
+4. Three tabs: Details, which shows the description, the files and the checklist; Attachments; and Checklist with its progress and a way to hide what is done
+5. A tip on what to do next, when there is one, that can be hidden for good
+6. At the right on a wide screen, two tabs. Comments: a box to write in, then the comments, newest first. Each can be liked and answered, and answers sit once under the comment they belong to. Activity: the history
 
 Locked-out assignees see the same content with inputs removed, and this message: "Maria is working on this task. You can start it once it is handed over."
 

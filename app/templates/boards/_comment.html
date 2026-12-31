@@ -25,7 +25,9 @@
                   aria-pressed="{{ 'true' if entry.liked else 'false' }}">
             {{ icon('thumbs-up', size=16) }}<span>Like</span>
           </button>
-          <button class="comment__act" type="button" data-reply="{{ entry.row.user.name }}">Reply</button>
+          <button class="comment__act" type="button" data-reply="{{ entry.row.user.name }}">
+            {{ icon('message-circle', size=16) }}<span>Reply</span>
+          </button>
         {% endif %}
         {% if entry.liked_by %}
           <span class="comment__likes" title="{{ entry.liked_by | join(', ') }}">

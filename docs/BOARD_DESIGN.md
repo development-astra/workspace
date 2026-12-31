@@ -82,28 +82,33 @@ decoration: the name is always there for a screen reader.
 
 ## The task window
 
-A window in the middle of the dimmed board, 1040 px wide with 16 px corners, and
+A window in the middle of the dimmed board, 1160 px wide with 20 px corners, and
 the whole screen on a phone. It is as tall as the task up to the window's
-height, and then only its body scrolls.
+height, and then its body scrolls. Inside it the main colour is the app's blue,
+not navy or gold, and a light wash of the same blue is behind every card, bubble
+and file.
 
-**Head:** the board's name at the left, "Open as a page" and close at the right.
-**Strip:** the title, with the status under it, and the actions at the right. It
-stays at the top while the rest scrolls.
+**Top:** a ring, ticked when the task is done, then the title at 26 px with the
+status under it as a menu. At the right, in 44 px squares, More and Copy link,
+then the actions with the main one in blue, then close. It stays while the rest
+scrolls; on a phone only the buttons stay.
 
-**The task,** at the left, on white: the handover note when there is one; the
-people, labels, due date and priority as rows of a name and what it is, the
-person working in gold, with a small round plus for an admin that opens the edit
-form; the description; the attachments, with "Add a file" at the right that
-sends a file as soon as it is chosen; the checklist, with "Hide completed" at
-the right, remembered in the browser. A count shows only when there is something
-to count. A row lights up under the pointer and its cross appears with it; on a
-touch screen it is always there.
+**Cards:** the people, labels, due date and priority, each a name over what it
+is. For an admin the whole card opens a short form with Save. Several people
+take a line of their own.
 
-**Comments,** 400 px at the right on a tint, under the task below 900 px. "Show
-history" is at the right of the heading. First a rounded box that grows with
-what is written, with an arrow to send. Then the comments, newest first, with no
-bubble: the circle, the name in bold and how long ago ("5m", "3h", "2d", then a
-date), the words, then Like, Reply and the number of likes. A like I gave is
+**Tabs:** Details, Attachments and Checklist, in words with an icon and a blue
+line under the open one, and a count when there is something to count. Details
+shows all three parts. A file is a bordered card that opens the file wherever it
+is pressed, with Remove behind three dots. A checklist row lights up under the
+pointer and its cross appears with it; on a touch screen it is always there.
+A tip may close the column, on a deeper wash, with a cross that hides it.
+
+**Comments,** 400 px at the right after a line, under the task below 900 px,
+with Comments and Activity as tabs. First a rounded box that grows with what is
+written, with a blue button to send. Then the comments, newest first: the
+circle, the name in bold and how long ago ("5m", "3h", "2d", then a date), the
+words in a bubble, then Like, Reply and the number of likes. A like I gave is
 blue. Edit and Delete are behind three dots. Answers are indented once, oldest
 first, with smaller circles, and start with the name they are to, in blue.
 

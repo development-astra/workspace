@@ -38,6 +38,8 @@ export function hasUnsentText(root) {
   for (const box of boxes) {
     if (box.value !== box.defaultValue) return true;
   }
+  /* A choice being made is not saved yet either. */
+  if (root.querySelector('.fact__menu[open]')) return true;
   const here = document.activeElement;
   return Boolean(
     here &&

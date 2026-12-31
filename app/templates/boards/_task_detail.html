@@ -31,35 +31,126 @@
      or (task.status == 'waiting' and not reserved_for_someone_else)
    ) %}
 
-<div class="task-detail" data-task="{{ task.id }}" data-status="{{ task.status }}">
+<div class="task-detail" data-task="{{ task.id }}" data-status="{{ task.status }}"
+     data-version="{{ task.version }}">
 
   {# 1. What it is, where it stands, and what can be done ----------------- #}
-  <div class="task-detail__lead" data-task-lead>
+  {#
+    Section 4.2 decides which of these can be used; the server refuses
+    anything else with 409, so a button here is a shortcut rather than the
+    rule. Every drag on the board is also one of these buttons.
+  #}
+  <div class="task-detail__lead" data-task-lead data-task-actions>
     <div class="task-detail__name">
-    <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
-    <p class="task-detail__tags">
-      {% include "partials/status_pill.html" %}
-      {% if worker %}
-        <span class="task-card__status">
-          {{ icon('lock', size=14) }}
-          <span>
-            {% if i_am_worker %}
-              You are working on this
+      <span class="task-detail__ring{% if task.status == 'done' %} is-done{% endif %}" aria-hidden="true">
+        {%- if task.status == 'done' %}{{ icon('check', size=20) }}{% endif -%}
+      </span>
+      <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
+      <div class="task-detail__tags">
+        <details class="menu row-menu status-menu">
+          <summary>
+            <span class="visually-hidden">Status:</span>
+            {% include "partials/status_pill.html" %}
+            {{ icon('chevron-down', size=16) }}
+          </summary>
+          <div class="menu__panel menu__panel--start card">
+            {% if current_user_is_admin and (worker or task.status == 'done' or task.reserved_for_id) %}
+              <ul class="menu__list">
+                {% if worker %}
+                  <li><button type="button" data-action="release">Release</button></li>
+                  {% if not i_am_worker %}
+                    <li><button type="button" data-action="complete">Complete</button></li>
+                  {% endif %}
+                {% endif %}
+                {% if task.status == 'waiting' and task.reserved_for_id %}
+                  <li><button type="button" data-action="open-to-all">Open to everyone</button></li>
+                {% endif %}
+                {% if task.status == 'done' %}
+                  <li><button type="button" data-action="reopen">Reopen</button></li>
+                {% endif %}
+              </ul>
             {% else %}
-              {{ worker.name }} is working on this
+              {# Section 4: a status follows the work, so nobody picks one. #}
+              <p class="status-menu__why text-small">
+                {% if can_start %}
+                  Press {{ 'Resume' if task.status == 'paused' else 'Start' }} to move this to In progress.
+                {% elif i_am_worker %}
+                  Hand it over or complete it to move it on.
+                {% elif worker %}
+                  It moves when {{ worker.name }} hands it over or completes it.
+                {% elif task.status == 'done' %}
+                  Only an admin can reopen a finished task.
+                {% else %}
+                  It moves to In progress when somebody assigned to it presses Start.
+                {% endif %}
+              </p>
+            {% endif %}
+          </div>
+        </details>
+        {% if worker %}
+          <span class="task-card__status">
+            {{ icon('lock', size=14) }}
+            <span>
+              {% if i_am_worker %}
+                You are working on this
+              {% else %}
+                {{ worker.name }} is working on this
+              {% endif %}
+            </span>
+          </span>
+        {% elif task.status == 'waiting' and task.reserved_for %}
+          <span class="pill pill--accent">
+            {% if task.reserved_for_id == current_user.id %}
+              Ready for you
+            {% else %}
+              Reserved for {{ task.reserved_for.name }}
             {% endif %}
           </span>
-        </span>
-      {% elif task.status == 'waiting' and task.reserved_for %}
-        <span class="pill pill--accent">
-          {% if task.reserved_for_id == current_user.id %}
-            Ready for you
-          {% else %}
-            Reserved for {{ task.reserved_for.name }}
-          {% endif %}
-        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="task-detail__tools">
+      {% if panel %}
+        <details class="menu row-menu">
+          <summary class="tool-button" aria-label="More">{{ icon('ellipsis', size=20) }}</summary>
+          <div class="menu__panel card">
+            <ul class="menu__list">
+              <li><a href="{{ url_for('boards.task_page', task_id=task.id) }}">Open as a page</a></li>
+            </ul>
+          </div>
+        </details>
       {% endif %}
-    </p>
+      <button class="tool-button" type="button" data-copy-link="{{ url_for('boards.task_page', task_id=task.id) }}"
+              aria-label="Copy the link to this task" title="Copy link">
+        <span data-copy-icon>{{ icon('link', size=20) }}</span>
+        <span data-copied-icon hidden>{{ icon('check', size=20) }}</span>
+      </button>
+
+      {% if can_start %}
+        <button class="button button--primary" type="button" data-action="start">
+          {{ icon('play', size=18) }}
+          <span>{% if task.status == 'paused' %}Resume{% else %}Start{% endif %}</span>
+        </button>
+      {% endif %}
+      {% if i_am_worker %}
+        <button class="button" type="button" data-action="complete">
+          {{ icon('check', size=18) }}<span>Complete</span>
+        </button>
+        <button class="button button--primary" type="button" data-action="open-handover">
+          {{ icon('arrow-left-right', size=18) }}
+          <span>{% if hand_to %}Hand over{% else %}Stop and leave a note{% endif %}</span>
+        </button>
+      {% endif %}
+      {% if current_user_is_admin %}
+        <a class="button button--primary" href="{{ url_for('boards.edit_task', task_id=task.id) }}">
+          {{ icon('pencil', size=18) }}<span>Edit</span>
+        </a>
+      {% endif %}
+      {% if panel %}
+        <button class="tool-button tool-button--plain" type="button" data-panel-close
+                aria-label="Close this task">{{ icon('x', size=22) }}</button>
+      {% endif %}
     </div>
 
     <p class="notice" role="status" data-task-message hidden></p>
@@ -72,46 +163,6 @@
           handed over.
         </span>
       </p>
-    {% else %}
-      {#
-        Section 4.2 decides which of these can be used; the server refuses
-        anything else with 409, so a button here is a shortcut rather than
-        the rule. Every drag on the board is also one of these buttons.
-      #}
-      <div class="task-actions" data-task-actions>
-        {% if can_start %}
-          <button class="button button--primary" data-action="start">
-            {{ icon('play', size=18) }}
-            <span>{% if task.status == 'paused' %}Resume{% else %}Start{% endif %}</span>
-          </button>
-        {% endif %}
-
-        {% if i_am_worker %}
-          <button class="button button--primary" data-action="open-handover">
-            {{ icon('arrow-left-right', size=18) }}
-            <span>{% if hand_to %}Hand over{% else %}Stop and leave a note{% endif %}</span>
-          </button>
-          <button class="button" data-action="complete">
-            {{ icon('check', size=18) }}<span>Complete</span>
-          </button>
-        {% endif %}
-
-        {% if current_user_is_admin %}
-          {% if worker %}
-            <button class="button" data-action="release">Release</button>
-            {% if not i_am_worker %}
-              <button class="button" data-action="complete">Complete</button>
-            {% endif %}
-          {% endif %}
-          {% if task.status == 'waiting' and task.reserved_for_id %}
-            <button class="button" data-action="open-to-all">Open to everyone</button>
-          {% endif %}
-          {% if task.status == 'done' %}
-            <button class="button" data-action="reopen">Reopen</button>
-          {% endif %}
-          <a class="button" href="{{ url_for('boards.edit_task', task_id=task.id) }}">Edit</a>
-        {% endif %}
-      </div>
     {% endif %}
   </div>
 
@@ -162,77 +213,153 @@
   {% endif %}
 
   {# 3. The people, the labels and the dates --------------------------------- #}
-  {% macro change(what) %}
-    {% if current_user_is_admin %}
-      <a class="round-tool" href="{{ url_for('boards.edit_task', task_id=task.id) }}"
-         aria-label="Change {{ what }}" title="Change {{ what }}">{{ icon('plus', size=16) }}</a>
-    {% endif %}
-  {% endmacro %}
-  <dl class="task-facts">
-    <div>
-      <dt>Assignees</dt>
+  {#
+    A card for each. For an admin each one opens and is changed in place,
+    through the same API as the edit form; for everybody else it only reads.
+  #}
+  {% macro fact(name, key, value, end=false) %}
+    <div class="fact fact--{{ key }}">
+      <dt>{{ name }}</dt>
       <dd>
-        <ul class="people-chips">
-          {% for person in assignees %}
-            <li{% if worker and person.id == worker.id %} class="is-working"{% endif %}>
-              {{ avatar(person) }}
-              <span>{{ person.name }}</span>
-              {% if worker and person.id == worker.id %}
-                <span class="pill pill--accent">Working now</span>
-              {% elif task.reserved_for_id == person.id %}
-                <span class="pill pill--muted">Reserved</span>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-        {{ change('assignees') }}
-      </dd>
-    </div>
-    {% if labels or current_user_is_admin %}
-      <div>
-        <dt>Labels</dt>
-        <dd>
-          {% for label in labels %}
-            <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
-          {% endfor %}
-          {{ change('labels') }}
-        </dd>
-      </div>
-    {% endif %}
-    <div>
-      <dt>Due</dt>
-      <dd>
-        {% if not task.due_date %}
-          <span class="text-muted">No date</span>
-        {% elif task.status != 'done' and task.due_date < today %}
-          {# The word, never the colour alone (section 10). #}
-          <span class="task-card__due is-overdue">
-            Overdue &middot; {{ task.due_date.strftime('%d %B %Y') }}
-          </span>
+        {% if current_user_is_admin %}
+          <details class="menu fact__menu">
+            <summary><span class="visually-hidden">Change:</span>
+              <span class="fact__value">{{ value }}</span>{{ icon('chevron-down', size=16) }}</summary>
+            <form class="menu__panel{% if not end %} menu__panel--start{% endif %} card" data-fact="{{ key }}">
+              {{ caller() }}
+            </form>
+          </details>
         {% else %}
-          {{ icon('calendar', size=16) }}<span>{{ task.due_date.strftime('%d %B %Y') }}</span>
+          <span class="fact__value">{{ value }}</span>
         {% endif %}
       </dd>
     </div>
-    <div>
-      <dt>Priority</dt>
-      <dd><span class="pill pill--{{ task.priority }}">{{ task.priority|capitalize }}</span></dd>
-    </div>
+  {% endmacro %}
+
+  <dl class="task-facts">
+    {% set value %}
+      <span class="people-chips">
+        {% for person in assignees %}
+          <span class="people-chips__one{% if worker and person.id == worker.id %} is-working{% endif %}">
+            {{ avatar(person) }}
+            <span>{{ person.name }}</span>
+            {% if worker and person.id == worker.id %}
+              <span class="pill pill--accent">Working now</span>
+            {% elif task.reserved_for_id == person.id %}
+              <span class="pill pill--muted">Reserved</span>
+            {% endif %}
+          </span>
+        {% else %}
+          <span class="text-muted">Nobody</span>
+        {% endfor %}
+      </span>
+    {% endset %}
+    {% call fact('Assignee' if assignees | length == 1 else 'Assignees', 'assignees', value) %}
+      {% for person in all_members %}
+        <label class="fact__choice">
+          <input type="checkbox" name="assignee_ids" value="{{ person.id }}"
+                 {% if person in assignees %}checked{% endif %}>
+          {{ avatar(person) }}<span>{{ person.name }}</span>
+        </label>
+      {% endfor %}
+      <button class="button button--primary button--small" type="submit">Save</button>
+    {% endcall %}
+
+    {% if labels or current_user_is_admin %}
+      {% set value %}
+        {% for label in labels %}
+          <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+        {% else %}
+          <span class="text-muted">None</span>
+        {% endfor %}
+      {% endset %}
+      {% call fact('Labels', 'labels', value) %}
+        {% for label in all_labels %}
+          <label class="fact__choice">
+            <input type="checkbox" name="label_ids" value="{{ label.id }}"
+                   {% if label in labels %}checked{% endif %}>
+            <span class="label-chip label-chip--{{ label.color }}">{{ label.name }}</span>
+          </label>
+        {% else %}
+          <p class="text-small text-muted">There are no labels yet.</p>
+        {% endfor %}
+        <button class="button button--primary button--small" type="submit">Save</button>
+      {% endcall %}
+    {% endif %}
+
+    {% set value %}
+      {{ icon('calendar', size=18) }}
+      {% if not task.due_date %}
+        <span class="text-muted">No date</span>
+      {% elif task.status != 'done' and task.due_date < today %}
+        {# The word, never the colour alone (section 10). #}
+        <span class="is-overdue">Overdue &middot; {{ task.due_date.strftime('%d %b %Y') }}</span>
+      {% else %}
+        <span>{{ task.due_date.strftime('%d %b %Y') }}</span>
+      {% endif %}
+    {% endset %}
+    {% call fact('Due date', 'due', value, end=true) %}
+      <label class="visually-hidden" for="fact-due-{{ task.id }}">Due date</label>
+      <input class="input" type="date" id="fact-due-{{ task.id }}" name="due_date"
+             value="{{ task.due_date.isoformat() if task.due_date else '' }}">
+      <button class="button button--primary button--small" type="submit">Save</button>
+    {% endcall %}
+
+    {% set value %}
+      <span class="fact__flag fact__flag--{{ task.priority }}">{{ icon('flag', size=18) }}</span>
+      <span>{{ task.priority | capitalize }}</span>
+    {% endset %}
+    {% call fact('Priority', 'priority', value, end=true) %}
+      {% for level in ('low', 'normal', 'high', 'urgent') %}
+        <label class="fact__choice">
+          <input type="radio" name="priority" value="{{ level }}"
+                 {% if task.priority == level %}checked{% endif %}>
+          <span class="fact__flag fact__flag--{{ level }}">{{ icon('flag', size=16) }}</span>
+          <span>{{ level | capitalize }}</span>
+        </label>
+      {% endfor %}
+      <button class="button button--primary button--small" type="submit">Save</button>
+    {% endcall %}
+
     {% if task.completed_at %}
-      <div>
+      <div class="fact">
         <dt>Finished</dt>
-        <dd>
-          {{ icon('square-check-big', size=16) }}
-          <span>{{ task.completed_at | local_time('%d %B %Y') }}</span>
-        </dd>
+        <dd><span class="fact__value">
+          {{ icon('square-check-big', size=18) }}
+          <span>{{ task.completed_at | local_time('%d %b %Y') }}</span>
+        </span></dd>
       </div>
     {% endif %}
   </dl>
 
+  {#
+    Details shows all three parts; the other two show one of them on its own.
+    Without JavaScript the tabs do nothing and everything is already there.
+  #}
+  <div class="tabs" role="tablist" aria-label="Parts of this task" data-tabs="parts">
+    {% macro tab(key, name, mark, controls, on=false) %}
+      <button class="tabs__tab" type="button" role="tab" id="tab-{{ key }}-{{ task.id }}" data-tab="{{ key }}"
+              aria-controls="{{ controls }}-{{ task.id }}" aria-selected="{{ 'true' if on else 'false' }}"
+              {% if not on %}tabindex="-1"{% endif %}>
+        {% if mark %}{{ icon(mark, size=18) }}{% endif %}<span>{{ name }}</span>{{ caller() if caller }}
+      </button>
+    {% endmacro %}
+    {{ tab('details', 'Details', 'file-text', 'parts', on=true) }}
+    {% call tab('files', 'Attachments', 'paperclip', 'parts') %}
+      <span class="badge" data-files-tally {% if not attachments %}hidden{% endif %}>{{ attachments | length }}</span>
+    {% endcall %}
+    {% call tab('checklist', 'Checklist', 'square-check-big', 'parts') %}
+      <span class="badge" data-checklist-tally {% if not checklist_total %}hidden{% endif %}>
+        {{- checklist_done }} of {{ checklist_total }} done</span>
+    {% endcall %}
+  </div>
+
+  <div class="task-parts" role="tabpanel" id="parts-{{ task.id }}" data-parts data-showing="details"
+       aria-labelledby="tab-details-{{ task.id }}">
   {# 4. Description ----------------------------------------------------- #}
   {% if task.description %}
-    <section class="card task-detail__about" aria-labelledby="description-heading-{{ task.id }}">
-      <{{ section_tag }} id="description-heading-{{ task.id }}">Description</{{ section_tag }}>
+    <section class="task-detail__about" data-part="description" aria-labelledby="description-heading-{{ task.id }}">
+      <{{ section_tag }} class="part-title" id="description-heading-{{ task.id }}">{{ icon('align-left', size=20) }}<span>Description</span></{{ section_tag }}>
       {# Plain text with line breaks; escaped by Jinja (section 12). #}
       <p class="task-detail__description">{{ task.description | linked }}</p>
     </section>
@@ -246,12 +373,12 @@
 
     The button asks for a file and sends it as soon as it is chosen.
   #}
-  <section class="stack files" data-files-section
+  <section class="stack files" data-part="files" data-files-section
            data-may-upload="{{ 'yes' if may_upload else 'no' }}"
            data-max-files="{{ max_files }}"
            aria-labelledby="files-heading-{{ task.id }}">
     <div class="section-head">
-      <{{ section_tag }} id="files-heading-{{ task.id }}">Attachments</{{ section_tag }}>
+      <{{ section_tag }} class="part-title" id="files-heading-{{ task.id }}">{{ icon('paperclip', size=20) }}<span>Attachments</span></{{ section_tag }}>
       <p class="badge" data-files-count {% if not attachments %}hidden{% endif %}>{{ attachments | length }}</p>
       {% if may_upload %}
         <form class="section-head__tool" data-files-form>
@@ -264,20 +391,31 @@
     </div>
 
     {# The icons for a row the browser adds later, kept once. #}
-    <template data-remove-icon>{{ icon('x', size=16) }}</template>
-    <template data-file-icon>{{ icon('paperclip', size=16) }}</template>
+    <template data-file-icon>{{ icon('paperclip', size=20) }}</template>
+    <template data-download-icon>{{ icon('download', size=20) }}</template>
+    <template data-more-icon>{{ icon('ellipsis-vertical', size=20) }}</template>
 
     <ul class="file-list" data-files>
       {% for file in attachments %}
         <li class="file" data-file="{{ file.id }}">
-          {{ icon('paperclip', size=16) }}
-          <a class="file__name" href="{{ url_for('files.download', attachment_id=file.id) }}">{{ file.filename }}</a>
-          <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+          <a class="file__link" href="{{ url_for('files.download', attachment_id=file.id) }}">
+            {{ icon('paperclip', size=20) }}
+            <span class="file__name">{{ file.filename }}</span>
+            <span class="file__size text-small text-muted">{{ file_size(file.size_bytes) }}</span>
+            {{ icon('download', size=20) }}
+          </a>
           {% if current_user_is_admin or file.uploaded_by == current_user.id %}
-            <button class="icon-button icon-button--small" type="button"
-                    data-remove-file aria-label="Remove {{ file.filename }}">
-              {{ icon('x', size=16) }}
-            </button>
+            <details class="menu row-menu">
+              <summary class="icon-button icon-button--small" aria-label="More for {{ file.filename }}">
+                {{- icon('ellipsis-vertical', size=20) -}}
+              </summary>
+              <div class="menu__panel card">
+                <ul class="menu__list">
+                  <li><button class="is-danger" type="button" data-remove-file
+                              aria-label="Remove {{ file.filename }}">Remove</button></li>
+                </ul>
+              </div>
+            </details>
           {% endif %}
         </li>
       {% endfor %}
@@ -295,28 +433,17 @@
     Adding, renaming and removing them is the admin's. Everyone else reads
     the same list with the inputs gone.
   #}
-  <section class="stack" data-checklist-section
+  <section class="stack" data-part="checklist" data-checklist-section
            data-may-tick="{{ 'yes' if may_tick else 'no' }}"
            data-may-manage="{{ 'yes' if may_manage_checklist else 'no' }}"
            aria-labelledby="checklist-heading-{{ task.id }}">
     <div class="section-head">
-      <{{ section_tag }} id="checklist-heading-{{ task.id }}">Checklist</{{ section_tag }}>
+      <{{ section_tag }} class="part-title" id="checklist-heading-{{ task.id }}">{{ icon('square-check-big', size=20) }}<span>Checklist</span></{{ section_tag }}>
       <p class="badge" data-checklist-progress {% if not checklist_total %}hidden{% endif %}
          aria-live="polite">{{ checklist_done }} of {{ checklist_total }} done</p>
       <button class="link-button section-head__tool" type="button" data-hide-done
               {% if not checklist_done %}hidden{% endif %}>Hide completed</button>
     </div>
-
-    {#
-      The real element, not a div dressed as one: it needs no inline style,
-      which section 12's Content-Security-Policy would refuse anyway, and
-      it already says "progressbar" to a screen reader. The sentence beside
-      it carries the same number in words (section 10).
-    #}
-    <progress class="progress" data-checklist-bar
-              aria-labelledby="checklist-heading-{{ task.id }}"
-              value="{{ checklist_done }}" max="{{ checklist_total or 1 }}"
-              {% if not checklist_total %}hidden{% endif %}></progress>
 
     <p class="notice notice--error" role="alert" data-checklist-error hidden></p>
 
@@ -346,12 +473,32 @@
     {% if may_manage_checklist %}
       <form class="inline-form" data-checklist-form>
         <label class="visually-hidden" for="new-item-{{ task.id }}">Add a checklist item</label>
-        <input class="input" id="new-item-{{ task.id }}" name="text" maxlength="300"
-               placeholder="Add an item" autocomplete="off">
-        <button class="button button--small" type="submit">Add</button>
+        <span class="inline-form__box">
+          {{ icon('plus', size=18) }}
+          <input class="input" id="new-item-{{ task.id }}" name="text" maxlength="300"
+                 placeholder="Add an item..." autocomplete="off">
+        </span>
+        <button class="button button--primary" type="submit">Add</button>
       </form>
     {% endif %}
   </section>
+  </div>
+
+  {# What to do next, when there is something true to say. Closing it is
+     remembered in the browser, one kind at a time. #}
+  {% set hint =
+    ('start', "You're all set. Press Start and this task is yours.") if can_start
+    else ('working', 'Keep going! Leave a note with Hand over before your shift ends.') if i_am_worker and hand_to
+    else ('assigned', "You're all set. Anyone assigned can start this task.")
+      if current_user_is_admin and task.status == 'todo' and assignees
+    else none %}
+  {% if hint %}
+    <p class="task-hint" data-hint="{{ hint[0] }}">
+      {{ icon('lightbulb', size=22) }}<span>{{ hint[1] }}</span>
+      <button class="icon-button icon-button--small" type="button" data-hint-close
+              aria-label="Hide this tip">{{ icon('x', size=16) }}</button>
+    </p>
+  {% endif %}
 
   </div>
 
@@ -361,24 +508,23 @@
     while nobody holds the task. The server decides; this only keeps a box
     off the screen that could not be sent.
   #}
-  <section class="stack activity" data-comments-section
+  <section class="activity" data-comments-section
            data-me="{{ current_user.id }}"
            data-admin="{{ 'yes' if current_user_is_admin else 'no' }}"
            data-may-comment="{{ 'yes' if may_comment else 'no' }}"
-           aria-labelledby="comments-heading-{{ task.id }}">
-    <div class="section-head">
-      <{{ section_tag }} id="comments-heading-{{ task.id }}">Comments</{{ section_tag }}>
-      <p class="badge" data-comments-count {% if not comment_count %}hidden{% endif %}>{{ comment_count }}</p>
+           aria-label="Comments and activity">
+    <div class="tabs" role="tablist" aria-label="Comments and activity" data-tabs="talk">
+      {% call tab('comments', 'Comments', none, 'talk-comments', on=true) %}
+        <span class="badge" data-comments-count {% if not comment_count %}hidden{% endif %}>{{ comment_count }}</span>
+      {% endcall %}
+      {{ tab('history', 'Activity', 'activity', 'talk-history') }}
     </div>
 
-    {# 8. History, closed by default ------------------------------------- #}
-    <details class="history">
-      <summary>
-        <span class="history__show">Show history</span>
-        <span class="history__hide">Hide history</span>
-      </summary>
+    {# 8. History, behind its own tab ------------------------------------- #}
+    <div class="activity__pane" role="tabpanel" id="talk-history-{{ task.id }}" data-pane="history" hidden
+         aria-labelledby="tab-history-{{ task.id }}">
       {% if history %}
-        <ol class="history__list card">
+        <ol class="history__list">
           {% for event in history %}
             <li>
               <span class="history__who">{{ event.actor.name if event.actor else 'Astra Tasks' }}</span>
@@ -392,8 +538,10 @@
       {% else %}
         <p class="text-small text-muted">Nothing has happened to this task yet.</p>
       {% endif %}
-    </details>
+    </div>
 
+    <div class="stack activity__pane" role="tabpanel" id="talk-comments-{{ task.id }}" data-pane="comments"
+         aria-labelledby="tab-comments-{{ task.id }}">
     <p class="notice notice--error" role="alert" data-comments-error hidden></p>
 
     {% if may_comment %}
@@ -402,7 +550,7 @@
         <div class="comment-form__box">
           <label class="visually-hidden" for="comment-{{ task.id }}">Write a comment</label>
           <textarea id="comment-{{ task.id }}" name="body" rows="1" maxlength="4000"
-                    placeholder="Write a comment"></textarea>
+                    placeholder="Write a comment..."></textarea>
           <button class="comment-form__send" type="submit" aria-label="Comment" title="Comment"
                   >{{ icon('send-horizontal', size=18) }}</button>
         </div>
@@ -416,6 +564,7 @@
     {# The icons for what the browser draws later, kept once. #}
     <template data-like-icon>{{ icon('thumbs-up', size=16) }}</template>
     <template data-likes-icon>{{ icon('thumbs-up', size=12) }}</template>
+    <template data-reply-icon>{{ icon('message-circle', size=16) }}</template>
     <template data-more-icon>{{ icon('ellipsis', size=16) }}</template>
 
     <ol class="comments" data-comments>
@@ -428,7 +577,7 @@
 
     <p class="text-small text-muted" data-comments-empty
        {% if comments %}hidden{% endif %}>No comments yet.</p>
-
+    </div>
   </section>
 
   {#

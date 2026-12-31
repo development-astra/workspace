@@ -255,13 +255,12 @@ class TestThePanel:
         db.session.commit()
 
         body = client.get(f"/tasks/{task.id}/panel").get_data(as_text=True)
-        # 1 title, status and action, 4 description, 7 comments, 8 history.
+        # 1 title, status and action, 4 description, 6 comments.
         order = [
             body.index("task-detail__title"),
-            body.index("data-task-actions"),
+            body.index("task-detail__tools"),
             body.index("task-detail__description"),
             body.index("data-comments-section"),
-            body.index("Show history"),
         ]
         assert order == sorted(order)
 
@@ -269,9 +268,9 @@ class TestThePanel:
         body = (
             signed_in(world["maria"]).get(f"/tasks/{world['task'].id}/panel").get_data(as_text=True)
         )
-        details = re.search(r"<details[^>]*class=\"history\"[^>]*>", body)
-        assert details is not None
-        assert "open" not in details.group(0)
+        pane = re.search(r"<div[^>]*data-pane=\"history\"[^>]*>", body)
+        assert pane is not None
+        assert " hidden" in pane.group(0)
 
     def test_a_task_i_cannot_see_is_a_404(self, signed_in, world):
         response = signed_in(world["stranger"]).get(f"/tasks/{world['task'].id}/panel")
@@ -288,7 +287,7 @@ class TestThePanel:
             "Maria Santos is working on this task. You can start it once it is "
             "handed over." in flat(body)
         )
-        assert "data-task-actions" not in body
+        assert "data-action=" not in body
 
     def test_the_worker_keeps_their_buttons(self, signed_in, world):
         client = signed_in(world["maria"])
@@ -513,3 +512,23 @@ class TestTheListOfBoards:
         page = signed_in(world["admin"]).get("/boards").get_data(as_text=True)
         assert "No tasks yet" in page
         assert "New board" in page
+
+
+class TestTheCardsOnATask:
+    """An admin changes the people, labels, date and priority in place."""
+
+    def test_only_an_admin_is_given_the_choices(self, signed_in, world):
+        url = f"/tasks/{world['task'].id}/panel"
+        assert "data-fact=" in signed_in(world["admin"]).get(url).get_data(as_text=True)
+        body = signed_in(world["maria"]).get(url).get_data(as_text=True)
+        assert "data-fact=" not in body
+        assert world["stranger"].name not in body
+
+    def test_the_status_menu_offers_only_what_the_rules_allow(self, signed_in, world):
+        url = f"/tasks/{world['task'].id}/panel"
+        admin = signed_in(world["admin"])
+        assert 'data-action="release"' not in admin.get(url).get_data(as_text=True)
+        signed_in(world["maria"]).post(f"/api/tasks/{world['task'].id}/start", json={})
+        body = signed_in(world["admin"]).get(url).get_data(as_text=True)
+        assert 'data-action="release"' in body
+        assert 'data-action="complete"' in body

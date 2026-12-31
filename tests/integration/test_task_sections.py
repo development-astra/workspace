@@ -51,14 +51,14 @@ def start(signed_in, person, task_id: int) -> None:
 
 
 class TestTheOrder:
-    def test_files_then_checklist_then_activity_then_history(self, signed_in, world):
+    def test_files_then_checklist_then_comments(self, signed_in, world):
         body = page(signed_in(world["maria"]), world["task"].id)
         places = [
             body.index(">Description<") if ">Description<" in body else 0,
             body.index("data-files-section"),
             body.index("data-checklist-section"),
             body.index("data-comments-section"),
-            body.index("Show history"),
+            body.index("data-comments>"),
         ]
         assert places == sorted(places)
 
@@ -76,7 +76,7 @@ class TestChecklist:
     def test_an_empty_one_says_so(self, signed_in, world):
         assert "Nothing on the checklist yet." in page(signed_in(world["maria"]), world["task"].id)
 
-    def test_progress_is_a_number_and_not_only_a_bar(self, signed_in, world):
+    def test_progress_is_said_in_words_on_the_heading_and_the_tab(self, signed_in, world):
         for text, done in (("Call them", True), ("Send the PO", False)):
             item = checklist_service.add_item(world["task"], text, actor=world["admin"], now=_now())
             if done:
@@ -84,13 +84,11 @@ class TestChecklist:
         db.session.commit()
 
         body = page(signed_in(world["maria"]), world["task"].id)
-        assert "1 of 2 done" in body
-        assert 'value="1"' in body
-        assert 'max="2"' in body
+        assert body.count("1 of 2 done") == 2
 
-    def test_the_bar_needs_no_inline_style(self, signed_in, world):
-        """Section 12's policy refuses one, so a bar built from a width
-        would simply be wrong on screen rather than merely unstyled."""
+    def test_a_task_needs_no_inline_style(self, signed_in, world):
+        """Section 12's policy refuses one, so anything drawn with it
+        would simply be wrong on screen."""
         checklist_service.add_item(world["task"], "Call them", actor=world["admin"], now=_now())
         db.session.commit()
         assert 'style="' not in page(signed_in(world["maria"]), world["task"].id)

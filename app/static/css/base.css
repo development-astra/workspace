@@ -1276,7 +1276,6 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .handover-half--done .handover-half__label svg { color: var(--success); }
 .handover-half--open .handover-half__label svg { color: var(--dot-waiting); }
 
-.task-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 
 .dialog {
   width: min(560px, calc(100vw - var(--space-6)));
@@ -1449,8 +1448,8 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   margin: auto;
   padding: 0;
   border: 1px solid var(--card-edge);
-  border-radius: 16px;
-  background: var(--bg);
+  border-radius: 20px;
+  background: var(--surface);
   color: var(--text);
   box-shadow: var(--shadow-soft);
 }
@@ -1459,37 +1458,6 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
    a positioned parent they hung below the dialog and gave it a second bar. */
 .panel[open] { display: flex; overflow: hidden; }
 .panel__inner { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.panel__head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  min-height: 48px;
-  padding: var(--space-1) var(--space-3) 0 var(--space-6);
-  background: var(--surface);
-}
-.panel__crumb { min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-small); }
-.panel__crumb a { color: inherit; text-decoration: none; }
-.panel__crumb a:hover { text-decoration: underline; }
-.panel__tool {
-  display: inline-grid;
-  place-items: center;
-  justify-self: start;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-small);
-  text-decoration: none;
-  cursor: pointer;
-}
-.panel__tool--icon { justify-self: end; width: 36px; padding: 0; }
-.panel__tool:hover { background: var(--surface-2); color: var(--text); }
-
 .panel__body {
   position: relative;
   flex: 1;
@@ -1502,24 +1470,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .panel__body[data-loading] { min-height: 320px; padding: var(--space-5); }
 
 /* The same sheet on a page of its own. */
-.task-sheet { overflow: clip; border-radius: 16px; background: var(--bg); }
-
-/* A small round button beside the thing it adds to. */
-.round-tool {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  cursor: pointer;
-}
-.round-tool:hover { border-color: var(--primary); }
-.round-tool:disabled { opacity: 0.55; cursor: not-allowed; }
+.task-sheet { overflow: clip; border-radius: 20px; background: var(--surface); }
 
 @media (prefers-reduced-motion: no-preference) {
   .panel[open] { animation: window-in 140ms ease-out; }
@@ -1538,44 +1489,91 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* ---- One task, panel or page (section 7.4) ----------------------------- */
 
 /* One sheet: what it is and what can be done in a strip that stays at the
-   top, then the task at the left and what people say about it at the right. */
+   top, then the task at the left and what people say about it at the right.
+   Inside it the main colour is the app's blue, and a wash of the same blue
+   is behind what can be opened or read (docs/BOARD_DESIGN.md). */
 .task-detail {
+  --primary: var(--focus);
+  --on-primary: var(--surface);
+  --tint: color-mix(in srgb, var(--focus) 7%, var(--surface));
+  --tint-edge: color-mix(in srgb, var(--focus) 18%, var(--surface));
+  --surface-2: var(--tint);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
   background: var(--surface);
 }
 .task-detail > * { min-width: 0; }
-.task-detail__main { display: grid; align-content: start; gap: var(--space-6); padding: var(--space-5) var(--space-6) var(--space-6); }
+.task-detail .badge { height: 24px; background: color-mix(in srgb, var(--focus) 12%, var(--surface)); color: var(--text); }
+.task-detail .button { border-radius: 12px; }
+.task-detail__main { display: grid; align-content: start; gap: var(--space-5); padding: var(--space-2) var(--space-6) var(--space-6); }
 .task-detail__main > * { min-width: 0; }
-.task-detail__name { display: grid; flex: 1 1 300px; gap: var(--space-2); min-width: 0; }
 .task-detail__lead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
   grid-column: 1 / -1;
-  padding: var(--space-3) var(--space-6) var(--space-4);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-5) var(--space-6) var(--space-3);
   background: var(--surface);
 }
 .task-detail__lead > .notice,
-.task-detail__lead > .task-detail__locked { flex: 1 0 100%; }
-.task-detail__lead > .task-actions { margin-top: 0; }
-.task-detail__lead .button { min-height: 40px; }
-.task-detail__title { margin: 0; font-size: var(--text-page-title); line-height: 1.25; }
-.task-detail__about { display: grid; gap: var(--space-2); }
-.task-detail__about h2, .task-detail__about h3 {
-  font-size: var(--text-card-title);
+.task-detail__lead > .task-detail__locked { flex: 1 0 100%; margin: 0; }
+.task-detail__name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  flex: 1 1 280px;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
 }
-.task-detail .task-detail__about { padding: 0; border: 0; }
+.task-detail__title { align-self: center; margin: 0; font-size: 1.625rem; line-height: 1.25; }
+.task-detail__tags { display: flex; flex-wrap: wrap; grid-column: 2; align-items: center; gap: var(--space-2); }
+/* Empty until the task is done. A mark, not a button: who may finish a task
+   is section 4's to say, and the buttons say it. */
+.task-detail__ring {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--muted);
+  border-radius: 999px;
+  background: var(--tint);
+}
+.task-detail__ring.is-done { border-color: var(--success); background: var(--success); color: var(--surface); }
+.task-detail__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.tool-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.tool-button > span { display: grid; }
+.tool-button:hover { background: var(--tint); }
+.tool-button--plain { border-color: transparent; }
+
+.status-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3) 2px var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.status-menu > summary:hover { background: var(--tint); }
+.status-menu .status-pill { border: 0; background: none; }
+.status-menu__why { max-width: 240px; margin: 0; padding: var(--space-2); }
+
+.task-detail__about { display: grid; gap: var(--space-2); }
 .task-detail__description { margin: 0; }
-.task-detail__locked { flex: 1 0 100%; }
-.task-detail__lead > .task-actions { margin-top: 0; }
-.task-detail__labels { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .task-detail__locked {
   display: flex;
   align-items: center;
@@ -1585,56 +1583,99 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
-.task-actions:empty { display: none; }
 
-/* What there is to know at a glance: a name, and what it is beside it. */
-.task-facts { display: grid; gap: var(--space-2); margin: 0; }
-.task-facts > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; }
-.task-facts dt { color: var(--muted); font-size: var(--text-small); line-height: 36px; }
-.task-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 36px; margin: 0; }
-.task-facts dd > .icon { flex: none; color: var(--muted); }
-.task-facts .label-chip { padding: 5px 14px; border-radius: var(--radius-control); }
-.people-chips li { background: var(--surface); }
-.people-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
-.people-chips li {
+/* What there is to know at a glance: a card for each, and for an admin the
+   whole card opens what it can be changed to. */
+.task-facts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.fact {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--tint);
+}
+.fact dt { color: var(--muted); font-size: var(--text-small); }
+.fact dd { margin: 0; }
+.fact__value { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 32px; font-weight: var(--weight-medium); }
+.fact__menu > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); border-radius: var(--radius-control); }
+.fact__menu > summary > .icon { flex: none; color: var(--muted); }
+.fact__menu > summary:hover > .icon { color: var(--text); }
+.fact .label-chip { padding: 3px 12px; border-radius: 10px; }
+.fact__menu .menu__panel { display: grid; gap: 2px; width: max-content; min-width: 200px; max-width: min(300px, 80vw); max-height: 320px; overflow-y: auto; padding: var(--space-2); }
+.fact__menu [type="submit"] { justify-content: center; margin-top: var(--space-2); }
+.fact__choice {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 4px var(--space-3) 4px 4px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: var(--text-small);
-  font-weight: var(--weight-medium);
-}
-.people-chips .is-working { padding-right: 4px; border-color: var(--accent); }
-
-/* Beside the heading it belongs to, and opened under it. */
-.activity {
-  position: relative;
-  align-content: start;
-  padding: var(--space-5) var(--space-5) var(--space-6);
-  border-left: 1px solid var(--border);
-  background: var(--bg);
-}
-/* Closed, it is only the button above, so it takes no row of its own. */
-/* Closed, it is only the words at the top right, so it takes no row. */
-.history:not([open]) { position: absolute; inset: 0 0 auto; }
-.history summary {
-  position: absolute;
-  top: var(--space-5);
-  right: var(--space-5);
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
-  list-style: none;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
-.history summary::-webkit-details-marker { display: none; }
-.history summary:hover { color: var(--text); }
-.history[open] .history__show, .history:not([open]) .history__hide { display: none; }
+.fact__choice:hover { background: var(--tint); }
+.fact__choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--focus); }
+.fact__flag { display: grid; color: var(--muted); }
+.fact__flag--high { color: var(--dot-todo); }
+.fact__flag--urgent { color: var(--danger); }
+.fact__flag .icon { fill: color-mix(in srgb, currentColor 25%, transparent); }
+.fact .is-overdue { color: var(--danger); }
+.people-chips { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.people-chips__one { display: flex; align-items: center; gap: var(--space-2); }
+
+/* Several people take a line of their own, so the other cards stay level. */
+.task-facts:has(.people-chips__one + .people-chips__one) .fact--assignees { flex-basis: 100%; }
+
+/* Tabs in words, with a line under the one that is open. */
+.tabs { display: flex; gap: var(--space-2); overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+.tabs__tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs__tab:hover { color: var(--text); }
+.tabs__tab[aria-selected="true"] { border-bottom-color: var(--focus); color: var(--focus); }
+.tabs__tab:focus-visible { outline-offset: -3px; }
+
+.task-parts { display: grid; gap: var(--space-6); }
+.task-parts > * { min-width: 0; }
+.task-parts[data-showing="files"] > :not([data-part="files"]),
+.task-parts[data-showing="checklist"] > :not([data-part="checklist"]) { display: none; }
+.part-title { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
+.part-title .icon { flex: none; color: var(--muted); }
+.task-detail .part-title { font-size: var(--text-section-title); }
+
+.task-hint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--focus) 11%, var(--surface));
+  color: var(--focus);
+  font-weight: var(--weight-medium);
+}
+.task-hint .icon-button { color: inherit; }
+
+/* Beside the task: what people say, and what has happened to it. */
+.activity { display: grid; align-content: start; border-left: 1px solid var(--border); }
+.activity > * { min-width: 0; }
+.activity .tabs { padding-inline: var(--space-3); }
+.activity__pane { align-content: start; padding: var(--space-5) var(--space-5) var(--space-6); }
 /* A thread down the side, with a bead for each thing that happened. */
 .history__list { display: grid; margin: 0; list-style: none; }
 .history__list li { border-left: 2px solid var(--border); }
@@ -1672,20 +1713,34 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 @media (max-width: 640px) {
   /* Full screen on phones (section 7.4). */
   .panel { width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
-  /* The window is the whole screen already, and its address can be shared. */
-  .panel__full { display: none; }
-  .panel__tool--icon { grid-column: 3; }
-  .panel__head { padding-left: var(--space-4); }
-  .task-detail__lead { position: static; }
+  /* Only the buttons stay at the top; the title scrolls with the task. */
+  .task-detail__lead { display: contents; }
+  .task-detail__tools {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    order: -2;
+    justify-content: flex-end;
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    background: var(--surface);
+  }
+  .task-detail__name { order: -1; padding: 0 var(--space-4) var(--space-3); }
+  .task-detail__lead > :is(.notice, .task-detail__locked) { order: -1; margin: 0 var(--space-4) var(--space-3); }
+  .fact { flex-basis: 40%; }
+  .tabs { gap: 0; }
+  /* The heading below says it, and three tabs fit without it. */
+  .tabs [data-checklist-tally] { display: none; }
+  .tabs__tab { gap: var(--space-1); padding-inline: var(--space-2); }
+  .tabs__tab > .icon { display: none; }
+  .fact--assignees { flex-basis: 100%; }
 }
 @media (max-width: 899px) {
   .task-detail { grid-template-columns: minmax(0, 1fr); }
-  .activity { border-top: 1px solid var(--border); border-left: 0; padding-inline: var(--space-6); }
-  .history summary { right: var(--space-6); }
+  .activity { border-top: 1px solid var(--border); border-left: 0; }
+  .activity__pane { padding-inline: var(--space-6); }
 }
 @media (max-width: 640px) {
-  .task-detail__lead, .task-detail__main, .activity { padding-inline: var(--space-4); }
-  .history summary { right: var(--space-4); }
+  .task-detail__main, .activity__pane { padding-inline: var(--space-4); }
 }
 
 /* ---- Checklist, files and comments (sections 7.4.6 to 7.4.8) ---------- */
@@ -1701,30 +1756,11 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* The count sits against its heading and the tool at the far side. */
 .task-detail .section-head { justify-content: flex-start; align-items: center; }
 .section-head .section-head__tool { margin-left: auto; font-size: var(--text-small); }
-.task-detail .section-head h2, .task-detail .section-head h3 { font-size: var(--text-card-title); }
-
-/* Progress is never only a bar: the count beside it says the same thing.
-   A real <progress>, so no inline width is needed - section 12's policy
-   refuses those - which means dressing it in each engine's own parts. */
-.progress {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 6px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--success);
-  overflow: hidden;
-}
-.progress::-webkit-progress-bar { background: var(--surface-2); }
-.progress::-webkit-progress-value { background: var(--success); }
-.progress::-moz-progress-bar { background: var(--success); }
 
 .files > *, .files .section-head form { margin: 0; }
 .files .section-head form { margin-left: auto; }
 /* An empty list leaves no gap where its rows would be. */
-:is(.file-list, .checklist, .activity > .comments):not(:has(li)) { display: none; }
+:is(.file-list, .checklist, .activity .comments):not(:has(li)) { display: none; }
 
 .is-hiding-done .checklist__item.is-done { display: none; }
 
@@ -1749,9 +1785,9 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 /* Removing is rare, so with a mouse its cross waits for the row. It keeps
    its place, and the keyboard and a fingertip always find it. */
 @media (hover: hover) and (pointer: fine) {
-  .checklist__item [data-remove-item], .file [data-remove-file] { width: 32px; height: 32px; opacity: 0; }
-  .checklist__item:hover [data-remove-item], .file:hover [data-remove-file],
-  .checklist__item [data-remove-item]:focus-visible, .file [data-remove-file]:focus-visible { opacity: 1; }
+  .checklist__item [data-remove-item] { width: 32px; height: 32px; opacity: 0; }
+  .checklist__item:hover [data-remove-item],
+  .checklist__item [data-remove-item]:focus-visible { opacity: 1; }
 }
 
 .file-list { display: grid; list-style: none; margin: 0 calc(var(--space-2) * -1); padding: 0; }
@@ -1759,19 +1795,51 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .file > .icon { color: var(--muted); }
 .file__name { overflow-wrap: anywhere; font-weight: var(--weight-medium); }
 .file__size { white-space: nowrap; }
+/* On the task itself a file is a card, and all of it opens the file. */
+.task-detail .file-list { gap: var(--space-2); margin: 0; }
+.task-detail .file {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0 var(--space-2) 0 0;
+  border: 1px solid var(--tint-edge);
+  border-radius: 14px;
+  background: var(--tint);
+}
+.file__link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.file__link .icon { color: var(--muted); }
+.file__link:hover .file__name { text-decoration: underline; }
+.file__link:hover .icon:last-child { color: var(--focus); }
 /* A conversation: who, how long ago, what they said, and what can be done
    about it. Answers sit once under the comment they belong to. */
 .comments { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
 .comment { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 var(--space-2); }
 .comment p { margin: 0; }
-.comment > .avatar, .comment-form > .avatar { width: 32px; height: 32px; }
-.comments--replies .avatar, [data-reply-form] > .avatar { width: 26px; height: 26px; }
-.comment__main { min-width: 0; }
+.comment > .avatar, .comment-form > .avatar { width: 38px; height: 38px; }
+.comments--replies .avatar, [data-reply-form] > .avatar { width: 28px; height: 28px; }
+.comment__main { display: grid; gap: 3px; min-width: 0; }
 .comment__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--muted); font-size: var(--text-small); }
 .comment__who { color: var(--text); font-weight: var(--weight-semibold); }
 .comment__head > * + *::before { content: "\00b7"; margin-right: 6px; }
 /* A comment is plain text: the line breaks somebody typed are kept. */
-.comment__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment__body {
+  width: fit-content;
+  max-width: 100%;
+  padding: 7px var(--space-3);
+  border-radius: 14px;
+  background: var(--tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .comment__to { color: var(--focus); font-weight: var(--weight-semibold); }
 .comment__gone { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-small); font-style: italic; }
 .comment__actions { display: flex; align-items: center; gap: var(--space-4); }
@@ -1795,7 +1863,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 .comment__act[aria-pressed="true"] .icon { fill: color-mix(in srgb, currentColor 25%, transparent); }
 .comment__likes { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--muted); font-size: var(--text-small); }
 .comment__likes .icon { box-sizing: content-box; padding: 3px; border-radius: 999px; background: var(--focus); color: var(--surface); }
-.comment__menu[open] { z-index: 2; }
+.row-menu[open], .fact__menu[open] { z-index: 2; }
 .comment__menu .menu__panel { min-width: 140px; }
 .comment__edit { padding-top: var(--space-1); }
 .comments--replies, .comment > [data-reply-form] { grid-column: 2 / -1; margin-top: var(--space-2); }
@@ -1803,22 +1871,22 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 
 /* One rounded box that grows with what is written, and an arrow to send it. */
 .comment-form { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); }
-.comment-form > .avatar { margin-top: 4px; }
-[data-reply-form] > .avatar { margin-top: 7px; }
+.comment-form > .avatar { margin-top: 3px; }
+[data-reply-form] > .avatar { margin-top: 8px; }
 .comment-form__box {
   display: flex;
   align-items: flex-end;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--surface);
 }
 .comment-form__box:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .comment-form textarea {
   flex: 1;
   min-width: 0;
-  min-height: 38px;
+  min-height: 42px;
   max-height: 180px;
-  padding: 7px 0 7px var(--space-4);
+  padding: 9px 0 9px var(--space-4);
   border: 0;
   outline: 0;
   background: none;
@@ -1830,17 +1898,22 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
   place-items: center;
   flex: none;
   width: 38px;
-  height: 38px;
+  height: 36px;
+  margin: 3px;
   border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--focus);
+  border-radius: 13px;
+  background: var(--focus);
+  color: var(--surface);
   cursor: pointer;
 }
-.comment-form__send:disabled, .comment-form textarea:placeholder-shown + .comment-form__send { color: var(--muted); }
+.comment-form__send:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .inline-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .inline-form .input { flex: 1 1 12rem; min-width: 0; }
+/* A plus inside the box, so the line reads as the next item. */
+.inline-form__box { position: relative; display: flex; flex: 1 1 12rem; min-width: 0; }
+.inline-form__box .icon { position: absolute; top: 50%; left: var(--space-3); transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.inline-form__box .input { padding-left: 42px; border-radius: 14px; }
 .inline-form .button--small { min-height: var(--touch-target); padding-inline: var(--space-4); }
 
 /* A button that reads as a link, for the small actions inside a comment. */
@@ -2168,7 +2241,7 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
 
 /* Offline, a control that would send something is off; one that only moves
    the page around is not. Nothing is emptied: the text stays where it is. */
-.is-offline [data-task-actions] { opacity: 0.6; }
+.is-offline [data-action] { opacity: 0.6; }
 
 /* A list waiting for the server. Faint, not gone: the shape of what is
    coming is more use than an empty box. */
@@ -2230,15 +2303,13 @@ textarea[aria-invalid="true"] { border-color: var(--danger); }
     min-height: 44px;
   }
 
-  .notice-row__read, .panel__tool--icon { width: 44px; }
-  .panel__tool { min-height: 44px; }
-  .round-tool { width: 44px; height: 44px; }
+  .notice-row__read { width: 44px; }
+  .fact__choice, .fact__menu > summary, .status-menu > summary { min-height: 44px; }
   .task-detail__lead .button { min-height: 44px; }
   .comment__act { min-width: 44px; min-height: 44px; }
   .comment-form textarea { min-height: 44px; padding-block: 10px; }
   .comment-form__send { width: 44px; height: 44px; }
   .row-menu .menu__list :is(a, button) { min-height: 44px; }
-  .history summary { min-height: 44px; margin-top: -10px; }
   .link-button { min-height: 44px; }
   .panel__crumb a, .task-back a { display: flex; align-items: center; min-height: 44px; }
   /* The room a fingertip needs, without the gap it would leave. */
