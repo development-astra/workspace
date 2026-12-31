@@ -19,6 +19,7 @@ from app.services.shifts import (
     ShiftSpec,
     duration_minutes,
     find_overlap,
+    summarise,
     validate_shift_set,
     week_intervals,
 )
@@ -155,3 +156,31 @@ class TestValidateShiftSet:
     def test_a_weekday_outside_the_week_is_rejected(self):
         with pytest.raises(ShiftOverlap):
             validate_shift_set([shift(7, "09:00", "17:00")], require_at_least_one=True)
+
+
+class TestSummarise:
+    """The People list says a week in as few lines as it takes."""
+
+    def test_the_same_hours_in_a_row_are_one_line(self):
+        week = [shift(day, "06:00", "18:00") for day in (FRI, MON, WED, TUE, THU)]
+        assert summarise(week) == ["Mon to Fri, 06:00 to 18:00"]
+
+    def test_days_apart_and_pairs_are_named(self):
+        assert summarise([shift(day, "09:00", "17:00") for day in (MON, WED, THU)]) == [
+            "Mon, Wed, Thu, 09:00 to 17:00"
+        ]
+
+    def test_each_set_of_hours_has_its_own_line(self):
+        assert summarise([shift(MON, "09:00", "17:00"), shift(SAT, "22:00", "06:00")]) == [
+            "Mon, 09:00 to 17:00",
+            "Sat, 22:00 to 06:00",
+        ]
+
+    def test_a_day_with_two_shifts_is_in_both(self):
+        assert summarise([shift(MON, "08:00", "12:00"), shift(MON, "13:00", "17:00")]) == [
+            "Mon, 08:00 to 12:00",
+            "Mon, 13:00 to 17:00",
+        ]
+
+    def test_nobody_without_shifts_gets_a_line(self):
+        assert summarise([]) == []

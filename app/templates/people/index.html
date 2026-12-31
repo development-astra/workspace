@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}People · {{ app_name }}{% endblock %}
 
+{% block content_class %} is-board is-list{% endblock %}
+
 {% block content %}
-  <div class="page-head">
+  <div class="page-head boards-head">
     <h1>People</h1>
-    <a class="button button--primary" href="{{ url_for('people.new') }}">
+    <a class="button boards-head__new" href="{{ url_for('people.new') }}">
       {{ icon('plus', size=18) }}<span>Add a person</span>
     </a>
   </div>
@@ -22,72 +25,70 @@
       <p>Add your first team member to get started.</p>
     </div>
   {% else %}
-    <table class="table">
-      <caption class="visually-hidden">Everyone in this installation</caption>
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Role</th>
-          <th scope="col">Time zone</th>
-          <th scope="col">Shifts</th>
-          <th scope="col">Status</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for person in people %}
-          <tr{% if not person.is_active %} class="is-inactive"{% endif %}>
-            <th scope="row">
-              <a href="{{ url_for('people.edit', person_id=person.id) }}">{{ person.name }}</a>
-              <span class="text-small text-muted">{{ person.email }}</span>
-            </th>
-            <td>{{ 'Admin' if person.is_admin else 'Member' }}</td>
-            <td class="text-small">{{ person.timezone }}</td>
-            <td class="text-small">
-              {% if person.shifts %}
-                <ul>
-                  {% for shift in person.shifts|sort(attribute='weekday,start_time') %}
-                    <li>{{ describe_shift(shift) }}</li>
-                  {% endfor %}
-                </ul>
-              {% else %}
-                <span class="text-muted">None</span>
-              {% endif %}
-            </td>
-            <td>
-              {# Status never by colour alone (section 8.6). #}
-              {% if not person.is_active %}
-                <span class="pill pill--muted">Deactivated</span>
-              {% elif person.password_hash is none %}
-                <span class="pill pill--accent">Invited</span>
-              {% else %}
-                <span class="pill">Active</span>
-              {% endif %}
-            </td>
-            <td class="table__actions">
-              <div class="actions">
-              {% if person.is_active %}
-                <form method="post" action="{{ url_for('people.reset_link', person_id=person.id) }}">
-                  {{ csrf_field() }}
-                  <button class="button button--small" type="submit">
-                    {{ 'New invite link' if person.password_hash is none else 'Reset link' }}
-                  </button>
-                </form>
-                <form method="post" action="{{ url_for('people.deactivate', person_id=person.id) }}">
-                  {{ csrf_field() }}
-                  <button class="button button--small" type="submit">Deactivate</button>
-                </form>
-              {% else %}
-                <form method="post" action="{{ url_for('people.reactivate', person_id=person.id) }}">
-                  {{ csrf_field() }}
-                  <button class="button button--small" type="submit">Reactivate</button>
-                </form>
-              {% endif %}
-              </div>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    {# A row each: who, when they work, and anything unusual about them. An
+       active person is the normal case, so only the others carry a word. #}
+    <ul class="people-list card">
+      {% for person in people %}
+        <li class="person-row{% if not person.is_active %} is-inactive{% endif %}">
+          {{ avatar(person) }}
+          <div class="person-row__who">
+            <h2><a href="{{ url_for('people.edit', person_id=person.id) }}">{{ person.name }}</a></h2>
+            <p>{{ person.email }}</p>
+          </div>
+
+          <div class="person-row__shifts">
+            {% for line in summarise_shifts(person.shifts) %}
+              <p>{{ line }}</p>
+            {% else %}
+              <p class="text-muted">No shifts</p>
+            {% endfor %}
+            {% if person.shifts %}<p class="text-muted">{{ person.timezone | replace('_', ' ') }}</p>{% endif %}
+          </div>
+
+          <p class="person-row__marks">
+            {% if person.is_admin %}<span class="pill">Admin</span>{% endif %}
+            {% if not person.is_active %}
+              <span class="pill pill--muted">Deactivated</span>
+            {% elif person.password_hash is none %}
+              <span class="pill pill--accent">Invited</span>
+            {% endif %}
+          </p>
+
+          <details class="menu person-row__menu">
+            <summary class="icon-button" aria-label="More for {{ person.name }}">
+              {{ icon('ellipsis', size=18) }}
+            </summary>
+            <div class="menu__panel card">
+              <ul class="menu__list">
+                <li><a href="{{ url_for('people.edit', person_id=person.id) }}">Edit</a></li>
+                {% if person.is_active %}
+                  <li>
+                    <form method="post" action="{{ url_for('people.reset_link', person_id=person.id) }}">
+                      {{ csrf_field() }}
+                      <button type="submit">
+                        {{ 'New invite link' if person.password_hash is none else 'New password link' }}
+                      </button>
+                    </form>
+                  </li>
+                  <li>
+                    <form method="post" action="{{ url_for('people.deactivate', person_id=person.id) }}">
+                      {{ csrf_field() }}
+                      <button type="submit" class="is-danger">Deactivate</button>
+                    </form>
+                  </li>
+                {% else %}
+                  <li>
+                    <form method="post" action="{{ url_for('people.reactivate', person_id=person.id) }}">
+                      {{ csrf_field() }}
+                      <button type="submit">Reactivate</button>
+                    </form>
+                  </li>
+                {% endif %}
+              </ul>
+            </div>
+          </details>
+        </li>
+      {% endfor %}
+    </ul>
   {% endif %}
 {% endblock %}

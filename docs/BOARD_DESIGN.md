@@ -130,6 +130,14 @@ decoration, so a screen reader passes it by.
 
 Editing uses the same two forms.
 
+## People
+
+On the backdrop, one card with a row for each person: avatar, name and email;
+the week in as few lines as it takes ("Mon to Fri, 06:00 to 18:00") with the
+time zone under it; a word only for what is unusual (Admin, Invited,
+Deactivated); and a menu with Edit, a new link, and Deactivate or Reactivate.
+The whole row opens the person. Under 760 px the week goes under the email.
+
 ## Adding a person
 
 The same cards and the same bar. **Their details:** name, email and WhatsApp

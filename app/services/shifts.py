@@ -19,6 +19,7 @@ daylight saving come in, belongs to step 6 with `auto_handover_at`.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import time
 from typing import Protocol
@@ -123,6 +124,39 @@ def describe(shift: ShiftLike) -> str:
     if duration_minutes(shift) + _minutes(shift.start_time) > MINUTES_IN_DAY:
         return f"{weekday_name(shift.weekday)} {start} to {end} the next day"
     return f"{weekday_name(shift.weekday)} {start} to {end}"
+
+
+def _days(weekdays: list[int]) -> str:
+    """ "Mon to Fri", or "Mon, Wed" when the days are not in a row."""
+    runs: list[list[int]] = []
+    for day in weekdays:
+        if runs and day == runs[-1][-1] + 1:
+            runs[-1].append(day)
+        else:
+            runs.append([day])
+
+    parts = []
+    for run in runs:
+        names = [weekday_name(day)[:3] for day in run]
+        # Two days are shorter named than spanned.
+        parts += [f"{names[0]} to {names[-1]}"] if len(run) > 2 else names
+    return ", ".join(parts)
+
+
+def summarise(shifts: Iterable[ShiftLike]) -> list[str]:
+    """A week in as few lines as it takes: one for each set of hours.
+
+    Five days of the same hours are "Mon to Fri, 06:00 to 18:00". For a list
+    of people; anywhere the exact shifts matter, use :func:`describe`.
+    """
+    days: dict[tuple[time, time], list[int]] = {}
+    for shift in sorted(shifts, key=lambda item: (item.weekday, item.start_time)):
+        days.setdefault((shift.start_time, shift.end_time), []).append(shift.weekday)
+
+    return [
+        f"{_days(weekdays)}, {start:%H:%M} to {end:%H:%M}"
+        for (start, end), weekdays in days.items()
+    ]
 
 
 def validate_shift_set(shifts: list[ShiftLike], *, require_at_least_one: bool) -> None:
