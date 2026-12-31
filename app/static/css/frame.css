@@ -278,43 +278,69 @@
 
 .board-tabs {
   display: flex;
+  align-items: center;
   min-height: var(--tabs-height);
+  /* The same inset as the top bar and the board, so the first tab, the logo
+     above it and the board's name below it all stand on one left edge. */
+  padding: 0 var(--space-6);
   background: linear-gradient(90deg, var(--tabs-from), var(--tabs-to));
   color: var(--on-backdrop);
   font-size: var(--text-small);
 }
-/* More boards than fit are reached by scrolling the strip, never the page. */
+/* A browser's tabs: each one is its own shape, sized to its name and packed
+   at the left, so the strip never stretches three boards across the window.
+   More boards than fit are reached by scrolling the strip, never the page. */
 .board-tabs__list {
   position: relative;
   display: flex;
-  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 auto;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .board-tabs__list::-webkit-scrollbar { display: none; }
-.board-tabs__list > li { flex: 1 0 150px; max-width: 350px; }
+/* A tab keeps its name's width and never shrinks to a letter: when there are
+   more than fit, the strip scrolls instead. */
+.board-tabs__list > li { flex: 0 0 auto; min-width: 0; }
 .board-tabs__tab {
-  display: grid;
+  display: flex;
   align-items: center;
-  height: 100%;
-  min-height: var(--tabs-height);
-  padding: 0 var(--space-4);
-  border-right: 1px solid rgb(255 255 255 / 16%);
-  text-align: center;
+  height: calc(var(--tabs-height) - (2 * var(--tabs-inset)));
+  max-width: 240px;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  /* A browser's tab: rounded and floating, with the navy showing above and
+     below it, so it reads as a shape of its own rather than a cell in a bar. */
+  border-radius: var(--radius-control);
+  background: rgb(255 255 255 / 8%);
+  text-align: left;
 }
 .board-tabs__tab > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-tabs__tab:hover { background: rgb(255 255 255 / 10%); }
-/* The one you are on is part of the top bar: filled, heavier, and underlined
-   at night, where the two surfaces are close. */
-.board-tabs__tab.is-active {
+.board-tabs__tab:hover { background: rgb(255 255 255 / 16%); }
+/* The one you are on is part of the top bar: filled, heavier, and ringed
+   in gold at night, where the two surfaces are close. */
+.board-tabs__tab.is-active,
+.board-tabs__tab.is-active:hover {
   background: var(--surface);
   color: var(--text);
   font-weight: var(--weight-medium);
 }
-[data-theme="dark"] .board-tabs__tab.is-active { box-shadow: inset 0 -3px 0 var(--primary); }
-.board-tabs__add { display: grid; place-items: center; width: 56px; flex: none; }
-.board-tabs__add:hover { background: rgb(255 255 255 / 10%); }
+/* An underline would be cut by the corners, so at night the gold goes all
+   the way round, where the tab and the strip are close in colour. */
+[data-theme="dark"] .board-tabs__tab.is-active { box-shadow: inset 0 0 0 1px var(--primary); }
+/* Chrome keeps its plus beside the last tab, not out at the window's edge. */
+.board-tabs__add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: calc(var(--tabs-height) - (2 * var(--tabs-inset)));
+  margin-left: var(--space-1);
+  border-radius: var(--radius-control);
+}
+.board-tabs__add:hover { background: rgb(255 255 255 / 16%); }
 /* Inside the strip, or the scroller would clip the ring. */
 .board-tabs a:focus-visible { outline-color: currentColor; outline-offset: -4px; }
 
@@ -379,6 +405,7 @@
   /* The tabs already name every board, so the picker is what gives way. */
   .topbar__boards { display: none; }
   .topbar { padding: 0 var(--space-4); }
+  .board-tabs { padding: 0 var(--space-4); }
   .frame__content { padding: var(--space-4); }
   .frame__content.is-board { padding: 0 var(--space-4) var(--space-4); }
 }
@@ -497,11 +524,12 @@
   .theme-control__option { min-height: 44px; }
   .topbar .icon-button,
   .topbar__person,
-  .round-button,
-  .board-tabs__add { min-width: 44px; min-height: 44px; }
+  .round-button { min-width: 44px; min-height: 44px; }
+  /* A taller strip, so a tab is 44px and still floats clear of both edges. */
+  .board-tabs { --tabs-height: 52px; }
+  .board-tabs__add { min-width: 44px; }
   .topbar__brand { display: grid; align-items: center; min-height: 44px; }
   .topbar__create,
-  .board-tabs__tab,
   .sidebar__item { min-height: 44px; }
   .topbar__search-input,
   .round-select__face { min-width: 44px; min-height: 44px; }

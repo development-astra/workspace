@@ -36,10 +36,17 @@ Create, notifications with the unread count, and the person's menu.
 - **Appearance** holds Day, Night and Auto.
 - **Create** is for admins. Members never see it.
 
-**Board tabs:** one per board the person can open, sharing the width up to
-350 px each and scrolling sideways when there are more than fit. The current
-one is filled like the top bar; at night it also carries a gold underline.
-Admins get a round plus at the end for a new board.
+**Board tabs:** one per board the person can open, drawn like a browser's
+tabs (D137). Each is as wide as its name up to 240 px, they are packed at the
+left rather than stretched across the window, and the strip scrolls sideways
+when there are more than fit. A tab is rounded and floats, with 4 px of
+the navy showing above and below it, so each reads as a shape of its own. It
+shows the board's name and nothing else. The strip keeps the frame's 24 px
+inset, so the first tab stands on the same left edge as the logo above it and
+the board's name below it. The ones you are not on carry a faint wash that lifts on
+hover; the current one is filled like the top bar, and at night it is ringed in
+gold, where the tab and the strip are close in colour. Admins get a round plus
+beside the last tab for a new board.
 
 ## The board
 
