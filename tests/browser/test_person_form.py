@@ -46,7 +46,9 @@ def test_a_working_week_is_added_in_one_press_and_saved(form):
 
     # Every shift arrived, and the edit form opens with them.
     form.goto("/settings/people/")
-    form.locator("tr", has_text=email).get_by_role("link").first.click()
+    row = form.locator(".person-row", has_text=email)
+    expect(row).to_contain_text("Mon to Fri, 09:00 to 17:00")
+    row.click()
     expect(form.locator(".shift-row")).to_have_count(5)
     assert days_listed(form) == WEEKDAYS
 
@@ -124,5 +126,20 @@ def test_a_refused_copy_never_says_copied(page_at, browser_people):
 
 
 def make_a_link(page, email: str) -> None:
-    page.locator("tr", has_text=email).get_by_role("button", name="Reset link").click()
+    row = page.locator(".person-row", has_text=email)
+    row.locator("summary").click()
+    row.get_by_role("button", name="New password link").click()
     expect(page.locator("#invite-link")).to_be_visible()
+
+
+def test_somebody_is_deactivated_and_brought_back_from_the_menu(page_at, browser_people):
+    page = page_at("/settings/people/", sign_in_as="admin")
+    row = page.locator(".person-row", has_text=browser_people["member"]["email"])
+
+    row.locator("summary").click()
+    row.get_by_role("button", name="Deactivate").click()
+    expect(row).to_contain_text("Deactivated")
+
+    row.locator("summary").click()
+    row.get_by_role("button", name="Reactivate").click()
+    expect(row).not_to_contain_text("Deactivated")

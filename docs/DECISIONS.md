@@ -1383,3 +1383,11 @@ has the link, one button to copy it and one to leave; no steps and no second
 way to send it. Copy says "Copied" only when the browser copied: it used to say
 so either way, which would lose a link that is shown once. Lucide's
 `copy` came with it, from lucide-static 1.97.0.
+
+### D130. The People list is rows with a menu, and a week is one line
+
+The table had a line for every shift and two buttons on every row, so a team of
+six filled the screen. The hours are now grouped by `shifts.summarise`; the
+person's own page still lists each shift. "Active" is not written, because it is
+the normal case. Deactivate is in the menu, one step further from a stray click;
+it can be undone from the same place.

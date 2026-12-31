@@ -13,7 +13,7 @@ from app.models import User
 from app.people.forms import PersonForm, timezone_choices
 from app.services import people
 from app.services.permissions import admin_required
-from app.services.shifts import WEEKDAY_NAMES, describe
+from app.services.shifts import WEEKDAY_NAMES, summarise
 
 bp = Blueprint("people", __name__, url_prefix="/settings/people")
 
@@ -49,7 +49,7 @@ def index():
     return render_template(
         "people/index.html",
         people=everyone,
-        describe_shift=describe,
+        summarise_shifts=summarise,
         active_admins=people.active_admin_count(),
     )
 
