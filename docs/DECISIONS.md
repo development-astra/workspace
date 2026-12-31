@@ -1375,3 +1375,11 @@ The eye in each box turns that box to plain text, switches off spell checking
 first because some browsers send that text away, and hides it again on submit.
 Lucide's `eye` and `eye-off` came with it, from lucide-static 1.97.0. The
 icon test used to count to 40; it now checks that every icon shipped is used.
+
+### D129. The page with the invite link is one card in two halves
+
+The owner asked for clean and nothing more, and chose this from three drawings. It
+has the link, one button to copy it and one to leave; no steps and no second
+way to send it. Copy says "Copied" only when the browser copied: it used to say
+so either way, which would lose a link that is shown once. Lucide's
+`copy` came with it, from lucide-static 1.97.0.

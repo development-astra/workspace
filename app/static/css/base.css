@@ -269,6 +269,78 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
+/* An invite or reset link: who it is for on navy, and the link beside them. */
+.link-card {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  margin-top: var(--space-12);
+  padding: 0;
+  overflow: hidden;
+  border-color: var(--card-edge);
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--tabs-from), var(--tabs-to));
+  box-shadow: var(--shadow-soft);
+}
+.is-form > .link-card { max-width: 800px; }
+.link-card h1, .link-card h2, .link-card p { margin: 0; }
+.link-card__who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-8);
+  color: var(--on-backdrop);
+  text-align: center;
+}
+.link-card__face { position: relative; margin-bottom: var(--space-3); }
+.link-card__face .avatar {
+  width: 80px;
+  height: 80px;
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+}
+.link-card__tick {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--tabs-from);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.link-card__send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-10);
+  background: var(--surface);
+}
+.link-card__send h2 { margin-bottom: var(--space-1); }
+.link-card__send > .button { justify-content: center; }
+.link-card__link {
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.link-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.link-card__foot p { display: flex; align-items: center; gap: var(--space-2); }
+.link-card__foot .icon, .link-card__foot .button { flex: none; }
+@media (max-width: 640px) {
+  .link-card { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-4); }
+  .link-card__who, .link-card__send { padding: var(--space-6) var(--space-5); }
+}
+
 /* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */
 
 /* On the board's backdrop, so making something looks like the place it is

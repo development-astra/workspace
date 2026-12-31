@@ -1,42 +1,50 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-form{% endblock %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <h1>{{ heading }}</h1>
+  {# Two halves, like the invite it leads to: who, then the one job. The app
+     sends no email (assumption A9), so the admin copies the link. #}
+  {% set person = invite.user %}
+  <section class="card link-card">
+    <div class="link-card__who">
+      <div class="link-card__face">
+        {{ avatar(person) }}
+        <span class="link-card__tick">{{ icon('check', size=14) }}</span>
+      </div>
+      <h1>{{ person.name }}</h1>
+      <p class="text-small">{{ person.email }}</p>
+    </div>
 
-    <div class="card stack">
-      {# Assumption A9: the app sends no email; the admin passes the link on. #}
-      <p>
-        Send this link to {{ invite.user.name }}, for example on WhatsApp. It
-        works once, and expires {{ invite.expires_at | local_time('%d %B %Y at %H:%M') }}.
-      </p>
-
-      <div class="copy-row">
-        <label class="visually-hidden" for="invite-link">Invite link</label>
-        <input id="invite-link" class="input" type="text" readonly
-               value="{{ invite.url }}" data-copy-source>
-        <button class="button button--primary" type="button"
-                data-copy-button data-copy-for="invite-link">Copy</button>
+    <div class="link-card__send">
+      <div>
+        <h2>Send {{ person.name }} this link</h2>
+        <p class="text-small text-muted">They use it to choose a password. You only see it now.</p>
       </div>
 
-      <p class="text-small text-muted">
-        This is the only time the link is shown. If it is lost, issue a new one
-        from the People list.
-      </p>
+      <label class="visually-hidden" for="invite-link">Invite link</label>
+      <input id="invite-link" class="link-card__link" type="text" readonly
+             value="{{ invite.url }}">
+      <button class="button button--primary" type="button"
+              data-copy-button data-copy-for="invite-link">
+        {{ icon('copy', size=18) }}<span data-copy-word>Copy link</span>
+      </button>
 
-      <p>
-        <a class="button" href="{{ url_for('people.index') }}">Back to People</a>
-      </p>
+      <div class="link-card__foot">
+        <p class="text-small text-muted">
+          {{ icon('clock', size=16) }}
+          <span>It works once, until {{ invite.expires_at | local_time('%d %B, %H:%M') }}</span>
+        </p>
+        <a class="button" href="{{ url_for('people.index') }}">Done</a>
+      </div>
     </div>
-  {% endblock %}
+  </section>
+{% endblock %}
 
-  {% block scripts %}
-    <script type="module" nonce="{{ csp_nonce }}">
-      import { initCopyButtons } from "{{ url_for('static', filename='js/copy.js') }}";
-      initCopyButtons();
-    </script>
-  </div>
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initCopyButtons } from "{{ url_for('static', filename='js/copy.js') }}";
+    initCopyButtons();
+  </script>
 {% endblock %}
