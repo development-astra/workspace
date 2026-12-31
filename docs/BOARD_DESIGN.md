@@ -117,16 +117,16 @@ the board.
 
 ## Making a task or a board
 
-Both forms sit on the backdrop, 1120 px wide, as cards in two columns that
-become one under 900 px.
+Both forms sit on the backdrop, 1120 px wide.
 
-**Task, left:** title and description; then the assignees as tiles, each with a
-checkbox, the person's circle, their name and their shift status, with a search
-above and the number chosen beside the heading; then the checklist.
-**Task, right:** board, due date and priority as one row of four; labels as the
-chips they become, with a tick and an edge when chosen; files.
-**The buttons** are in a bar that stays at the foot of the window, and what went
-wrong is said in it.
+**Task:** one sheet in two halves. At the left the title, the description,
+which takes whatever height is left, and the checklist. At the right the
+assignees, one to a line with a checkbox, their circle, name and shift status,
+under a search and with the number chosen beside the heading; then the board,
+the due date, the priority as one row of four, and the labels as the chips they
+become. The buttons are the sheet's last row, which stays at the foot of the
+window, and what went wrong is said in it. A new task says in one line that
+files come after; an existing one lists them. Under 1100 px the halves stack.
 
 **Board:** the name and description at the left, and at the right a small
 picture of the board that carries the name as it is typed. The picture is

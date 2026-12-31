@@ -467,38 +467,72 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   outline-offset: 2px;
 }
 
-/* Somebody who is already here: one sheet in two halves, who they are and
-   when they work, with the buttons as its last row. */
-.create--edit { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.create--edit .create__title {
+/* One sheet in two halves, with the buttons as its last row: a task, and a
+   person who is already here. */
+.create--sheet { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.create--sheet .create__title {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding-bottom: var(--space-4);
 }
-.create--edit .create__title .avatar {
+.create--sheet .create__title .avatar {
   flex: none;
   width: 40px;
   height: 40px;
   font-size: var(--text-small);
   letter-spacing: 0;
 }
-.create--edit .create__main { grid-template-columns: 380px minmax(0, 1fr); gap: 0; }
-.create--edit .create__main > .card { align-content: start; padding: var(--space-6); border: 0; border-radius: 0; }
-.create--edit .create__main > .card:first-child { border-top-left-radius: var(--radius-card); }
-.create--edit .create__main > .card:last-child {
+.create--sheet .create__main { gap: 0; }
+.create--sheet .create__pane {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+.create--sheet .create__pane:first-child { border-top-left-radius: var(--radius-card); }
+.create--sheet .create__pane:last-child {
   border-left: 1px solid var(--border);
   border-top-right-radius: var(--radius-card);
 }
-.create--edit :is(.field-pair, .role-picker) { grid-template-columns: minmax(0, 1fr); }
-.create--edit .shift-list { gap: var(--space-2); }
-.create--edit .shift-list > .shift-row { padding: 0; border: 0; }
-.create--edit .create__bar {
-  padding: var(--space-3) var(--space-6);
+.create--sheet .create__bar {
+  padding: var(--space-2) var(--space-6);
   border-width: 1px 0 0;
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   box-shadow: none;
 }
+
+/* A task: every part is named the same way, and the description takes the
+   room that is left, so both halves end together. */
+.create--task .create__main { grid-template-columns: minmax(0, 1fr) 420px; }
+.create--task .create__pane:first-child { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+.create--task h2 { font-family: var(--font-sans); font-size: var(--text-small); }
+.create--task .create__pane > .create__group { gap: var(--space-2); }
+.create--task [data-checklist-draft]:not(:has(li)) { display: none; }
+.create--task .create__grow { grid-template-rows: auto minmax(120px, 1fr) auto; }
+.create--task .create__grow textarea { height: 100%; }
+.create--task .person-picker {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  /* Five people, then it scrolls. */
+  max-height: 216px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+.create--task .create__label { padding-bottom: var(--space-1); }
+.create--task .person-option { min-height: 40px; padding-block: var(--space-1); border-color: transparent; }
+.create--task .person-option:hover { background: var(--surface-2); }
+.create--task .person-option:has(input:checked) { border-color: transparent; box-shadow: none; }
+
+/* A person: their details in the narrow half, their week in the wide one. */
+.create--edit .create__main { grid-template-columns: 380px minmax(0, 1fr); }
+.create--edit :is(.field-pair, .role-picker) { grid-template-columns: minmax(0, 1fr); }
+.create--edit .shift-list { gap: var(--space-2); }
+.create--edit .shift-list > .shift-row { padding: 0; border: 0; }
 .shift-more > summary {
   display: inline-flex;
   align-items: center;
@@ -657,9 +691,9 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .board-preview__card span:first-child { width: 45%; }
 
 @media (max-width: 1099px) {
-  .create--edit .create__main { grid-template-columns: minmax(0, 1fr); }
-  .create--edit .create__main > .card:first-child { border-top-right-radius: var(--radius-card); }
-  .create--edit .create__main > .card:last-child { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
+  .create--sheet .create__main { grid-template-columns: minmax(0, 1fr); }
+  .create--sheet .create__pane:first-child { border-top-right-radius: var(--radius-card); }
+  .create--sheet .create__pane:last-child { border: 0; border-top: 1px solid var(--border); border-radius: 0; }
 }
 /* Wide enough for "10:00 AM" and its clock, which the halves would cut. */
 @media (min-width: 641px) {
@@ -668,13 +702,13 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
   }
 }
 @media (max-width: 899px) {
-  .create, .create--board, .create--edit { grid-template-columns: minmax(0, 1fr); }
+  .create, .create--board { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .field-pair, .role-picker { grid-template-columns: minmax(0, 1fr); }
   .shift-planner { padding: var(--space-3); }
-  .create--edit .create__main > .card { padding: var(--space-4); }
-  .create--edit .create__bar { padding: var(--space-3) var(--space-4); }
+  .create--sheet .create__pane { padding: var(--space-4); }
+  .create--sheet .create__bar { padding: var(--space-3) var(--space-4); }
   .shift-planner__times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shift-planner__times .button { grid-column: 1 / -1; justify-content: center; }
   /* The day and the cross on one line, the hours under them. */
@@ -2108,6 +2142,8 @@ h1.task-detail__title { font-size: var(--text-page-title); }
    The query asks about the input device, not the width: a narrow window
    on a laptop is still driven with a mouse and keeps the compact sizes. */
 @media (pointer: coarse) {
+  .create--task .person-option { min-height: 44px; }
+  .create--task .person-picker { max-height: 236px; }
   button,
   a.button,
   summary,

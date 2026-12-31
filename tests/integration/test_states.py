@@ -129,7 +129,7 @@ class TestTheTaskForm:
 
     def test_and_told_that_files_come_after_it_is_saved(self, signed_in, world):
         body = signed_in(world["admin"]).get("/tasks/new").get_data(as_text=True)
-        assert "A file belongs to a task" in body
+        assert "You can add files once the task is created" in body
 
     def test_an_edit_form_lists_what_is_already_there(self, signed_in, world):
         from datetime import UTC, datetime

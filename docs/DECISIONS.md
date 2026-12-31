@@ -1406,3 +1406,11 @@ lets its browser fold the address bar away.
 The edit page showed the empty planner before the shifts already there. The
 shifts now come first and the planner is folded under them. Adding somebody is
 unchanged, because there the planner is the work.
+
+### D133. A new task is one sheet
+
+The form was six cards with a bar floating over the last one, and a card about
+files that could not be used yet. It is now the same sheet as editing a person.
+The assignees moved to the right, in one column, so everything that has to be
+chosen is in view beside the title. Files still need a task to belong to, so a
+new task says so in one line instead of a card.
