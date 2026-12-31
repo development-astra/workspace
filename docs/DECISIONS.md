@@ -1391,3 +1391,18 @@ six filled the screen. The hours are now grouped by `shifts.summarise`; the
 person's own page still lists each shift. "Active" is not written, because it is
 the normal case. Deactivate is in the menu, one step further from a stray click;
 it can be undone from the same place.
+
+### D131. The content scrolls, not the window
+
+The owner asked for the scrollbar inside the body, so the top bar runs from edge
+to edge. `.frame__content` is now what scrolls on every screen above 640 px. A
+browser only does two things for the window itself, so `frame.js` does them for
+the content: the scrolling keys work before anything has been clicked, and Back
+or a reload returns to the same place. A phone still scrolls the page, which
+lets its browser fold the address bar away.
+
+### D132. Editing a person starts with the week they have
+
+The edit page showed the empty planner before the shifts already there. The
+shifts now come first and the planner is folded under them. Adding somebody is
+unchanged, because there the planner is the work.

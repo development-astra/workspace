@@ -52,6 +52,14 @@ def test_a_working_week_is_added_in_one_press_and_saved(form):
     expect(form.locator(".shift-row")).to_have_count(5)
     assert days_listed(form) == WEEKDAYS
 
+    # The week comes first there, and adding to it is folded away.
+    expect(form.get_by_label("Saturday", exact=True)).to_be_hidden()
+    form.get_by_text("Add more shifts").click()
+    form.get_by_label("Saturday", exact=True).check()
+    form.get_by_role("button", name="Add shifts").click()
+    form.get_by_role("button", name="Save changes").click()
+    expect(row).to_contain_text("Sat, 09:00 to 17:00")
+
 
 def test_an_overnight_shift_says_where_it_ends_and_what_it_meets(form):
     for day in WEEKDAYS:
@@ -143,3 +151,15 @@ def test_somebody_is_deactivated_and_brought_back_from_the_menu(page_at, browser
     row.locator("summary").click()
     row.get_by_role("button", name="Reactivate").click()
     expect(row).not_to_contain_text("Deactivated")
+
+
+def test_with_no_shifts_left_the_planner_opens_by_itself(page_at, browser_people):
+    page = page_at("/settings/people/", sign_in_as="admin")
+    page.locator(".person-row", has_text=browser_people["member"]["email"]).click()
+    expect(page.locator(".create--edit")).to_be_visible()
+
+    rows = page.locator(".shift-row")
+    for _ in range(rows.count()):
+        rows.first.get_by_role("button", name="Remove this shift").click()
+    expect(page.get_by_text("No shifts yet.")).to_be_visible()
+    expect(page.get_by_role("button", name="Add shifts")).to_be_visible()

@@ -76,10 +76,11 @@
   `base.css`. `password.js` only helps; the server decides on a password.
 - `partials/avatar.html` is the only way to draw a person. The tone comes
   from their id, and `initials` has a twin in `text.js`.
-- The board screen is the one screen that fills the window instead of
-  growing the page, so a column can be "as tall as its cards, up to the
-  available height" and scroll its own list. It is scoped with
-  `:has(.columns)`; leave every other screen scrolling the page.
+- Above 640px the frame fills the window and `.frame__content` is what
+  scrolls, never the window: use `#main`, not `window.scrollY`. `frame.js`
+  gives it back the scrolling keys and its place after Back. On the board a
+  column is "as tall as its cards, up to the available height" and scrolls
+  its own list, scoped with `:has(.columns)`. A phone scrolls the page.
 - Columns share the width and stop at 280px; below that the board scrolls
   sideways. Colours behind words on the backdrop are tokens, and
   `test_design_tokens.py` checks their contrast.

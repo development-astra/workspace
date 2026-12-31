@@ -94,6 +94,8 @@ function initShifts(form) {
         inHours(span) + (nextDay ? `, ends ${dayNames[(shift.day + 1) % 7]}` : '');
     });
     empty.hidden = rows().length > 0;
+    /* On the edit page the planner is folded away; with no week it is needed. */
+    if (!rows().length && planner.matches('details')) planner.open = true;
     total.hidden = sum === 0;
     total.textContent = `${inHours(sum)} a week`;
   }
