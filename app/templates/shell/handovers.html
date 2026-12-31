@@ -6,8 +6,16 @@
   {# One column, so a heading and its panels read together
      rather than a screen apart (D109). #}
   <div class="page-column stack">
-    <div class="page-head">
+    <div class="page-head page-head--tight">
       <h1>Handovers</h1>
+      {% if rows %}
+        {# On one line: a screen reader should hear "4 notes", not the
+           template's indentation. #}
+        <p class="count-chip" role="status">
+          <span class="visually-hidden">{{ rows | length }} {{ 'note' if rows | length == 1 else 'notes' }}</span>
+          <span aria-hidden="true">{{ rows | length }}</span>
+        </p>
+      {% endif %}
     </div>
 
     {#
@@ -15,7 +23,7 @@
       choice reads at a glance and matches the pills in the top bar (D111).
       Still a form, so the page works with no JavaScript.
     #}
-    <form class="filters card" method="get">
+    <form class="filters" method="get" data-auto-filter>
       <fieldset>
         <legend class="visually-hidden">Show only</legend>
         {% for name, label in filters %}
@@ -29,7 +37,7 @@
           </label>
         {% endfor %}
       </fieldset>
-      <button class="button button--primary" type="submit">Apply</button>
+      <button class="button button--primary" type="submit" data-apply>Apply</button>
       {% if chosen %}
         <a class="button" href="{{ url_for('shell.handovers') }}">Clear</a>
       {% endif %}
@@ -116,4 +124,11 @@
       </div>
     {% endif %}
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initFilters } from "{{ url_for('static', filename='js/filters.js') }}";
+    initFilters();
+  </script>
 {% endblock %}

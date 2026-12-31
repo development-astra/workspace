@@ -42,9 +42,6 @@
   #}
   <div class="task-detail__lead" data-task-lead data-task-actions>
     <div class="task-detail__name">
-      <span class="task-detail__ring{% if task.status == 'done' %} is-done{% endif %}" aria-hidden="true">
-        {%- if task.status == 'done' %}{{ icon('check', size=20) }}{% endif -%}
-      </span>
       <{{ title_tag }} class="task-detail__title" id="task-title-{{ task.id }}">{{ task.title }}</{{ title_tag }}>
       <div class="task-detail__tags">
         <details class="menu row-menu status-menu">

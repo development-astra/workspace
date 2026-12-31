@@ -164,6 +164,8 @@
   --menu-width: 280px;
   --topbar-height: 56px;
   --tabs-height: 36px;
+  /* The navy left showing above and below a tab, so it floats in the strip. */
+  --tabs-inset: 4px;
   /* Columns share the window, and never get narrower than this. */
   --column-min: 280px;
   /* How wide a screen reads. The board is the only one that uses the whole

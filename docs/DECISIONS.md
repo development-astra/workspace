@@ -1440,8 +1440,7 @@ The owner sent a picture and asked for that kind of window. It is followed with
 four differences, because everything drawn has to work:
 
 - The status is a menu, but only of the moves section 4 allows. Where there are
-  none it says how the task moves on. The ring by the title is a mark, not a
-  button, for the same reason.
+  none it says how the task moves on.
 - The bell is left out. There is no way to follow or mute one task, and muting a
   handover would work against section 9.
 - The tip says something true about this task, and shows only when it can.
@@ -1450,3 +1449,60 @@ four differences, because everything drawn has to work:
 The four cards are changed in place through the same API as the edit form, with
 the task's version, so a change somebody else made first is refused. A menu left
 open holds back a live redraw, like unsent text.
+
+The ring that stood before the title has since gone, at the owner's asking. It
+was a mark rather than a button, for the same reason as the status menu, but it
+was empty on every task but a finished one, and the status under the title
+already says where the task has got to.
+
+### D137. The board tabs are drawn like a browser's
+
+The owner sent a picture of a browser's tab strip and asked for the board tabs
+to look like that. Three things changed, and one deliberately did not:
+
+- A tab is as wide as its name, up to 240 px, and the tabs are packed at the
+  left. They used to share the whole width, which left three boards stretched
+  across a wide window with a long empty strip after them.
+- A tab is rounded and floats clear of both edges of the strip, so it reads
+  as a shape rather than a cell in a bar. The corner is the 8 px every other
+  control uses. The ones you are not on carry a faint wash, as a browser's
+  do, instead of being told apart only by the lines between them.
+- The strip takes the frame's own 24 px inset (16 px under 1100 px) rather
+  than sitting nearer the window's edge, so the first tab, the logo above it
+  and the board's name below it share one left edge.
+- A tab shows its name and nothing else. A mark before the name, where a
+  browser shows the site's own, was tried and taken out again: every board
+  would have worn the same one, so it told the reader nothing.
+- The plus for a new board sits beside the last tab, where a browser puts it,
+  not out at the window's edge.
+- A tab still never shrinks below its name: when there are more than fit the
+  strip scrolls sideways, which is what `docs/BOARD_DESIGN.md` already asked
+  for and what a phone needs. A browser shrinks its tabs instead, and that
+  turned the names into single letters at 375 px.
+
+The current tab is still filled like the top bar above it rather than merging
+into the board below, because the board is the backdrop, not a surface. At
+night it is ringed in gold instead of underlined: the corners would have cut
+an underline short. On a touch screen the strip grows to 52 px so a tab is the
+44 px of section 8.6 and still floats clear of both edges.
+
+A browser also puts a close cross on the tab you are on. There is none here:
+nothing in section 4 closes a board, and the only nearby meaning — deleting
+it — is too much to hang on a cross you pass on the way to the next tab.
+
+### D138. The handover filters apply themselves
+
+Section 7.6 asks for two filters and says nothing about how they are worked.
+They were two chips and an Apply button, which meant three presses to see
+one thing. A chip now submits the form as it is ticked, and `filters.js`
+takes Apply out of the page once it can do that. Apply stays in the HTML, so
+a browser running no JavaScript still has a way to filter, as the rest of
+the screen does. Nothing is remembered per person: the choice lives in the
+address, like `?sort=`.
+
+The chips lost the tray around them. It was a `card` with a 999 px radius,
+which drew white pills on white, and on a phone, where the row wraps, drew
+itself as a lozenge around three stacked rows.
+
+The heading carries the number of notes, in the `count-chip` the search
+results already use (D114).
