@@ -64,3 +64,15 @@ export function initials(name) {
   const last = words.length > 1 ? Array.from(words[words.length - 1])[0] : '';
   return (Array.from(words[0])[0] + last).toUpperCase();
 }
+
+/* How long since: "5m", "3h", "2d", then the date. `ago` in clock.py is its
+   twin. */
+export function ago(iso) {
+  const when = new Date(iso);
+  const minutes = Math.floor((Date.now() - when.getTime()) / 60000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))}d`;
+  return when.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}

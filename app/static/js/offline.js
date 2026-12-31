@@ -27,6 +27,7 @@ const SENDERS = [
   '[data-add-file]',
   '[data-remove-comment]',
   '[data-edit-comment]',
+  '[data-like]',
 ].join(', ');
 
 function senders() {

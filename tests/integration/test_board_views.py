@@ -255,11 +255,12 @@ class TestThePanel:
         db.session.commit()
 
         body = client.get(f"/tasks/{task.id}/panel").get_data(as_text=True)
-        # 1 status and action, 3 title, 5 description, 9 history.
+        # 1 title, status and action, 4 description, 7 comments, 8 history.
         order = [
-            body.index("data-task-actions"),
             body.index("task-detail__title"),
+            body.index("data-task-actions"),
             body.index("task-detail__description"),
+            body.index("data-comments-section"),
             body.index("Show history"),
         ]
         assert order == sorted(order)

@@ -21,6 +21,7 @@ EXPECTED_TABLES = {
     "work_sessions",
     "handover_notes",
     "comments",
+    "comment_likes",
     "attachments",
     "notifications",
     "task_events",

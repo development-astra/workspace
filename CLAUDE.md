@@ -107,6 +107,8 @@
 - `app/services/permissions.py` holds `can_tick_checklist`, `can_upload`,
   `can_comment` and `can_manage_checklist`. Templates ask those, never the
   role directly.
+- `boards/_comment.html` and `drawComment` in `task-extras.js` draw the same
+  comment: change both. Answers are one level deep, by `root_id`.
 
 ## The dashboard, feed, search and the frame
 - `app/shell.py` owns every screen in section 7 that is not a board: home,

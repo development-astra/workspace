@@ -82,24 +82,30 @@ decoration: the name is always there for a screen reader.
 
 ## The task window
 
-A window in the middle of the dimmed board, 720 px wide with 16 px corners, and
+A window in the middle of the dimmed board, 1040 px wide with 16 px corners, and
 the whole screen on a phone. It is as tall as the task up to the window's
 height, and then only its body scrolls.
 
-**Head:** white, with "Open as a page" at the left, the board's name in the
-middle and close at the right. **Strip:** the status at the left and the actions
-at the right, white, staying at the top while the rest scrolls. **Body:** a tint,
-so what people wrote stands out on white.
+**Head:** the board's name at the left, "Open as a page" and close at the right.
+**Strip:** the title, with the status under it, and the actions at the right. It
+stays at the top while the rest scrolls.
 
-The body starts with the people as chips, the one working in gold, beside the
-labels, then the due date and priority. For an admin a small round plus beside
-the people and the labels opens the edit form. Then the title, the description
-on a white card, and the attachments as a pill with their count that opens the
-list, with a plus that sends a file as soon as it is chosen. The checklist has
-"Hide completed" at the right, remembered in the browser. A row lights up under
-the pointer and its cross appears with it; on a touch screen it is always there.
-Activity is one line to write in, then the comments, newest first, with "Show
-history" at the right.
+**The task,** at the left, on white: the handover note when there is one; the
+people, labels, due date and priority as rows of a name and what it is, the
+person working in gold, with a small round plus for an admin that opens the edit
+form; the description; the attachments, with "Add a file" at the right that
+sends a file as soon as it is chosen; the checklist, with "Hide completed" at
+the right, remembered in the browser. A count shows only when there is something
+to count. A row lights up under the pointer and its cross appears with it; on a
+touch screen it is always there.
+
+**Comments,** 400 px at the right on a tint, under the task below 900 px. "Show
+history" is at the right of the heading. First a rounded box that grows with
+what is written, with an arrow to send. Then the comments, newest first, with no
+bubble: the circle, the name in bold and how long ago ("5m", "3h", "2d", then a
+date), the words, then Like, Reply and the number of likes. A like I gave is
+blue. Edit and Delete are behind three dots. Answers are indented once, oldest
+first, with smaller circles, and start with the name they are to, in blue.
 
 The full page is the same sheet on the backdrop.
 

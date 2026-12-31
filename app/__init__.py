@@ -196,7 +196,7 @@ def _register_template_helpers(app: Flask) -> None:
 
     from app.services.attachments import human_size
     from app.services.boards import column_count_text, column_of, event_sentence, status_label
-    from app.services.clock import local_time
+    from app.services.clock import ago, local_time
     from app.services.text import register_text_filters
 
     app.jinja_env.globals["csrf_field"] = csrf_field
@@ -206,6 +206,7 @@ def _register_template_helpers(app: Flask) -> None:
     app.jinja_env.globals["event_sentence"] = event_sentence
     app.jinja_env.globals["file_size"] = human_size
     app.jinja_env.filters["local_time"] = local_time
+    app.jinja_env.filters["ago"] = ago
     register_text_filters(app)
 
 

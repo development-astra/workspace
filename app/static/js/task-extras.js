@@ -21,7 +21,7 @@
 */
 
 import { announce, csrfToken, send } from './task-actions.js';
-import { initials, writeText } from './text.js';
+import { ago, initials, writeText } from './text.js';
 
 const DAY_MONTH = { day: '2-digit', month: 'short', year: 'numeric' };
 
@@ -126,8 +126,10 @@ function drawChecklist(section, items, progress) {
   );
 
   const { done, total } = progress;
-  section.querySelector('[data-checklist-progress]').textContent = `${done} of ${total} done`;
-  section.querySelector('[data-checklist-empty]').hidden = total > 0;
+  const count = section.querySelector('[data-checklist-progress]');
+  count.textContent = `${done} of ${total} done`;
+  count.hidden = total === 0;
+  section.querySelector('[data-checklist-empty]').hidden = total > 0 || mayManage;
 
   const bar = section.querySelector('[data-checklist-bar]');
   section.querySelector('[data-hide-done]').hidden = done === 0;
@@ -225,6 +227,7 @@ function drawFiles(section, files, me, admin) {
 
   const count = section.querySelector('[data-files-count]');
   count.textContent = String(files.length);
+  count.hidden = files.length === 0;
   section.querySelector('[data-files-empty]').hidden = files.length > 0;
 }
 
@@ -301,7 +304,6 @@ function initFiles(detail, taskId, me, admin, onChanged) {
       return;
     }
     show(payload);
-    section.querySelector('[data-files-fold]').open = true;
     if (onChanged) onChanged();
   });
 
@@ -312,77 +314,144 @@ function initFiles(detail, taskId, me, admin, onChanged) {
 /* Comments (sections 7.4.8 and 9)                                     */
 /* ------------------------------------------------------------------ */
 
-function drawComments(section, comments, me, admin, editing) {
-  const list = section.querySelector('[data-comments]');
+/* An icon the server drew once, in the section's own <template>. */
+function iconFrom(section, name) {
+  return section.querySelector(`template[data-${name}-icon]`)?.content.cloneNode(true) || '';
+}
 
-  list.replaceChildren(
-    /* The API answers oldest first; the box to write in is at the top, so
-       the newest sits under it. */
-    ...[...comments].reverse().map((entry) => {
-      const row = el('li', 'comment');
-      row.dataset.comment = entry.id;
+function flatButton(className, flag, value = '') {
+  const button = el('button', className);
+  button.type = 'button';
+  button.setAttribute(flag, value);
+  return button;
+}
 
-      const head = el('p', 'comment__head text-small');
-      const initial = el(
-        'span',
-        `avatar avatar--tone-${entry.author.id % 6}`,
-        initials(entry.author.name),
-      );
-      initial.setAttribute('aria-hidden', 'true');
-      const when = el('time', 'text-muted', `${stamp(entry.created_at)}`);
-      when.dateTime = entry.created_at;
-      head.append(initial, el('span', 'comment__who', entry.author.name), when);
-      if (entry.edited_at) head.append(el('span', 'text-muted', ' \u00b7 edited'));
-      row.append(head);
+/* The box this person asked for to change their own words. It is seeded once,
+   and the poller never asks for one (section 9). */
+function editBox(entry) {
+  const form = el('form', 'stack comment__edit');
+  form.dataset.commentEdit = String(entry.id);
+  const area = document.createElement('textarea');
+  area.name = 'body';
+  area.rows = 3;
+  area.maxLength = 4000;
+  area.value = entry.body;
+  area.setAttribute('aria-label', 'Your words');
+  const actions = el('p', 'comment__actions');
+  const save = el('button', 'button button--small', 'Save');
+  save.type = 'submit';
+  const cancel = flatButton('comment__act', 'data-cancel-edit');
+  cancel.textContent = 'Cancel';
+  actions.append(save, cancel);
+  form.append(area, actions);
+  return form;
+}
 
-      const mine = entry.author.id === me;
+/* The same comment `_comment.html` draws, from the API's JSON. */
+function drawComment(section, entry, replies, who) {
+  const row = el('li', 'comment');
+  row.dataset.comment = entry.id;
 
-      if (editing === entry.id && mine) {
-        /* The one place a redraw may touch a box being typed in: it is the
-           box this person just asked for, and it is seeded from the server
-           exactly once. The poller passes no `editing`, so it never gets
-           here (section 9). */
-        const form = el('form', 'stack comment__edit');
-        form.dataset.commentEdit = String(entry.id);
-        const area = document.createElement('textarea');
-        area.name = 'body';
-        area.rows = 3;
-        area.maxLength = 4000;
-        area.value = entry.body;
-        const actions = el('p', 'comment__actions text-small');
-        const save = el('button', 'button button--small', 'Save');
-        save.type = 'submit';
-        const cancel = el('button', 'link-button', 'Cancel');
-        cancel.type = 'button';
-        cancel.setAttribute('data-cancel-edit', '');
-        actions.append(save, cancel);
-        form.append(area, actions);
-        row.append(form);
-        return row;
+  if (entry.deleted) {
+    row.append(el('p', 'comment__gone', 'This comment was deleted.'));
+  } else {
+    const mine = entry.author.id === who.me;
+    const initial = el(
+      'span',
+      `avatar avatar--tone-${entry.author.id % 6}`,
+      initials(entry.author.name),
+    );
+    initial.setAttribute('aria-hidden', 'true');
+
+    const main = el('div', 'comment__main');
+    const head = el('p', 'comment__head');
+    const when = el('time', '', ago(entry.created_at));
+    when.dateTime = entry.created_at;
+    when.title = stamp(entry.created_at);
+    head.append(el('span', 'comment__who', entry.author.name), ' ', when);
+    if (entry.edited_at) head.append(' ', el('span', '', 'edited'));
+    main.append(head);
+    row.append(initial, main);
+
+    if (mine && who.editing === entry.id) {
+      main.append(editBox(entry));
+    } else {
+      const body = writeText(el('p', 'comment__body'), entry.body);
+      if (entry.to) body.prepend(el('span', 'comment__to', entry.to), ' ');
+
+      const actions = el('p', 'comment__actions');
+      if (who.mayComment) {
+        const like = flatButton('comment__act', 'data-like');
+        like.setAttribute('aria-pressed', String(entry.liked));
+        like.append(iconFrom(section, 'like'), el('span', '', 'Like'));
+        const reply = flatButton('comment__act', 'data-reply', entry.author.name);
+        reply.textContent = 'Reply';
+        actions.append(like, reply);
       }
-
-      row.append(writeText(el('p', 'comment__body'), entry.body));
-
-      if (mine || admin) {
-        const actions = el('p', 'comment__actions text-small');
-        if (mine) {
-          /* Section 3: nobody edits another person's words, admins too. */
-          const edit = el('button', 'link-button', 'Edit');
-          edit.type = 'button';
-          edit.setAttribute('data-edit-comment', '');
-          actions.append(edit);
-        }
-        const remove = el('button', 'link-button', 'Delete');
-        remove.type = 'button';
-        remove.setAttribute('data-remove-comment', '');
-        actions.append(remove);
-        row.append(actions);
+      if (entry.liked_by.length) {
+        const names = entry.liked_by.join(', ');
+        const likes = el('span', 'comment__likes');
+        likes.title = names;
+        likes.append(
+          iconFrom(section, 'likes'),
+          String(entry.liked_by.length),
+          el('span', 'visually-hidden', ` liked this: ${names}`),
+        );
+        actions.append(likes);
       }
-      return row;
-    }),
+      main.append(body, actions);
+
+      if (mine || who.admin) {
+        const menu = el('details', 'menu row-menu comment__menu');
+        const summary = el('summary', 'icon-button icon-button--small');
+        summary.setAttribute('aria-label', 'More');
+        summary.append(iconFrom(section, 'more'));
+        const choices = el('ul', 'menu__list');
+        const choice = (text, flag, className = '') => {
+          const button = flatButton(className, flag);
+          button.textContent = text;
+          const item = el('li');
+          item.append(button);
+          choices.append(item);
+        };
+        /* Section 3: nobody edits another person's words, admins too. */
+        if (mine) choice('Edit', 'data-edit-comment');
+        choice('Delete', 'data-remove-comment', 'is-danger');
+        const panel = el('div', 'menu__panel card');
+        panel.append(choices);
+        menu.append(summary, panel);
+        row.append(menu);
+      }
+    }
+  }
+
+  if (replies.length) {
+    const thread = el('ol', 'comments comments--replies');
+    thread.append(...replies.map((reply) => drawComment(section, reply, [], who)));
+    row.append(thread);
+  }
+  return row;
+}
+
+function drawComments(section, comments, who) {
+  /* The API answers oldest first. The newest thread goes on top, under the
+     box to write in, and each thread reads downwards. */
+  const roots = comments.filter((entry) => entry.root_id === entry.id).reverse();
+  section.querySelector('[data-comments]').replaceChildren(
+    ...roots.map((root) =>
+      drawComment(
+        section,
+        root,
+        comments.filter((entry) => entry.root_id === root.id && entry.id !== root.id),
+        who,
+      ),
+    ),
   );
 
-  section.querySelector('[data-comments-count]').textContent = String(comments.length);
+  const total = comments.filter((entry) => !entry.deleted).length;
+  const count = section.querySelector('[data-comments-count]');
+  count.textContent = String(total);
+  count.hidden = total === 0;
   section.querySelector('[data-comments-empty]').hidden = comments.length > 0;
 }
 
@@ -390,11 +459,21 @@ function initComments(detail, taskId, me, admin, onChanged) {
   const section = detail.querySelector('[data-comments-section]');
   if (!section) return null;
   const error = section.querySelector('[data-comments-error]');
+  const composer = section.querySelector('[data-comment-form]');
+  const mayComment = section.dataset.mayComment === 'yes';
   let latest = null;
+  /* The one reply being written. The element itself is kept, so a redraw
+     moves it and never empties it. */
+  let reply = null;
+
+  function draw(editing = null) {
+    drawComments(section, latest, { me, admin, mayComment, editing });
+    placeReply();
+  }
 
   function show(payload, editing) {
     latest = payload.comments;
-    drawComments(section, latest, me, admin, editing);
+    draw(editing);
   }
 
   async function ask(path, body, method, editing) {
@@ -409,11 +488,55 @@ function initComments(detail, taskId, me, admin, onChanged) {
     return true;
   }
 
+  function placeReply() {
+    if (!reply) return;
+    const answered = section.querySelector(`[data-comment="${reply.to}"]`);
+    const thread = answered?.closest('[data-comments] > .comment');
+    if (thread) thread.append(reply.form);
+    else reply = null;
+  }
+
+  /* The same box as the one at the top, under the thread it answers. */
+  function openReply(id, name) {
+    const written = reply?.form.querySelector('textarea').value || '';
+    reply?.form.remove();
+    const form = composer.cloneNode(true);
+    form.removeAttribute('data-comment-form');
+    form.setAttribute('data-reply-form', '');
+    const box = form.querySelector('textarea');
+    box.id = `reply-${id}`;
+    box.value = written;
+    box.placeholder = `Reply to ${name}`;
+    const label = form.querySelector('label');
+    label.htmlFor = box.id;
+    label.textContent = box.placeholder;
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = false;
+    button.setAttribute('aria-label', 'Send reply');
+    button.title = 'Send reply';
+    reply = { to: id, form };
+    placeReply();
+    box.focus();
+  }
+
   section.addEventListener('click', async (event) => {
     const row = event.target.closest('[data-comment]');
     if (!row) return;
     const id = Number(row.dataset.comment);
 
+    const like = event.target.closest('[data-like]');
+    if (like) {
+      const on = like.getAttribute('aria-pressed') !== 'true';
+      if (await ask(`/api/comments/${id}/like`, {}, on ? 'PUT' : 'DELETE')) {
+        section.querySelector(`[data-comment="${id}"] [data-like]`)?.focus();
+      }
+      return;
+    }
+    const answer = event.target.closest('[data-reply]');
+    if (answer) {
+      openReply(id, answer.dataset.reply);
+      return;
+    }
     if (event.target.closest('[data-remove-comment]')) {
       await ask(`/api/comments/${id}`, {}, 'DELETE');
       return;
@@ -429,45 +552,58 @@ function initComments(detail, taskId, me, admin, onChanged) {
         }
         latest = (await response.json()).comments;
       }
-      drawComments(section, latest, me, admin, id);
+      draw(id);
       section.querySelector(`[data-comment-edit="${id}"] textarea`)?.focus();
       return;
     }
-    if (event.target.closest('[data-cancel-edit]')) {
-      if (latest) drawComments(section, latest, me, admin, null);
-    }
+    if (event.target.closest('[data-cancel-edit]') && latest) draw();
+  });
+
+  /* Enter sends and Shift+Enter is a new line, as in any chat. A touch
+     keyboard has no Shift+Enter, so there Enter stays a new line. */
+  section.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    if (event.target.tagName !== 'TEXTAREA') return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    event.preventDefault();
+    const button = event.target.form.querySelector('[type="submit"]');
+    if (!button.disabled) event.target.form.requestSubmit(button);
   });
 
   section.addEventListener('submit', async (event) => {
-    const form = event.target.closest('[data-comment-edit]');
-    if (!form) return;
     event.preventDefault();
-    const id = form.dataset.commentEdit;
-    const body = form.querySelector('textarea').value;
-    await ask(`/api/comments/${id}`, { body }, 'PATCH', null);
-  });
-
-  const composer = section.querySelector('[data-comment-form]');
-  composer?.classList.add('is-folded');
-  composer?.addEventListener('focusin', () => composer.classList.add('is-open'));
-  composer?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const box = composer.querySelector('[name="body"]');
+    const form = event.target;
+    const box = form.querySelector('textarea');
     const body = box.value.trim();
     if (!body) return;
-    const button = composer.querySelector('[type="submit"]');
-    button.disabled = true;
-    const sent = await ask(`/api/tasks/${taskId}/comments`, { body }, 'POST');
-    button.disabled = false;
-    if (sent) {
-      box.value = '';
-      box.focus();
+
+    if (form.dataset.commentEdit) {
+      await ask(`/api/comments/${form.dataset.commentEdit}`, { body }, 'PATCH');
+      return;
     }
+
+    const answering = form === reply?.form ? reply : null;
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    const sent = await ask(`/api/tasks/${taskId}/comments`, {
+      body,
+      ...(answering && { parent_id: answering.to }),
+    });
+    button.disabled = false;
+    if (!sent) return;
+    if (answering) {
+      form.remove();
+      reply = null;
+      section.querySelector(`[data-comment="${answering.to}"] [data-reply]`)?.focus();
+      return;
+    }
+    box.value = '';
+    box.focus();
   });
 
   /* The poller never passes `editing`, so a half-written edit survives a
      redraw only because nobody else's change can start one. */
-  return (payload) => show(payload, null);
+  return (payload) => show(payload);
 }
 
 /*
