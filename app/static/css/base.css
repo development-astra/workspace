@@ -269,82 +269,76 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
-/* An invite or reset link: a profile card with one thing to do. The navy top
-   is a background, so the card's own grid places everything. */
+/* An invite or reset link: who it is for on navy, and the link beside them. */
 .link-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--space-5);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   margin-top: var(--space-12);
-  padding: 62px var(--space-8) var(--space-8);
+  padding: 0;
+  overflow: hidden;
   border-color: var(--card-edge);
   border-radius: 20px;
-  background:
-    linear-gradient(120deg, var(--tabs-from), var(--tabs-to)) top / 100% 104px no-repeat,
-    var(--surface);
-  background-clip: padding-box;
+  background: linear-gradient(160deg, var(--tabs-from), var(--tabs-to));
   box-shadow: var(--shadow-soft);
+}
+.is-form > .link-card { max-width: 800px; }
+.link-card h1, .link-card h2, .link-card p { margin: 0; }
+.link-card__who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-8);
+  color: var(--on-backdrop);
   text-align: center;
 }
-.is-form > .link-card { max-width: 520px; }
-.link-card h1, .link-card p { margin: 0; text-wrap: balance; }
-.link-card h1 + p { margin-top: calc(var(--space-3) * -1); }
-.link-card__who { position: relative; }
-.link-card__who .avatar {
-  width: 84px;
-  height: 84px;
-  box-shadow: 0 0 0 5px var(--surface);
+.link-card__face { position: relative; margin-bottom: var(--space-3); }
+.link-card__face .avatar {
+  width: 80px;
+  height: 80px;
   font-family: var(--font-heading);
   font-size: 1.75rem;
 }
 .link-card__tick {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
+  right: -4px;
+  bottom: -4px;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 3px solid var(--surface);
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--tabs-from);
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
 }
-/* The link and its button read as one control. */
-.link-box {
-  display: flex;
-  gap: var(--space-2);
+.link-card__send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-10);
+  background: var(--surface);
+}
+.link-card__send h2 { margin-bottom: var(--space-1); }
+.link-card__send > .button { justify-content: center; }
+.link-card__link {
   width: 100%;
-  padding: 6px;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
   border-radius: var(--radius-card);
   background: var(--surface-2);
-}
-.link-box:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.link-box input {
-  flex: 1;
-  min-width: 0;
-  padding: 0 var(--space-3);
-  border: 0;
-  outline: 0;
-  background: none;
   color: var(--text);
   font: inherit;
   text-overflow: ellipsis;
 }
-.link-box .button { flex: none; min-width: 112px; justify-content: center; }
-.link-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  width: 100%;
-  text-align: left;
-}
+.link-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .link-card__foot p { display: flex; align-items: center; gap: var(--space-2); }
 .link-card__foot .icon, .link-card__foot .button { flex: none; }
 @media (max-width: 640px) {
-  .link-card { margin-top: var(--space-4); padding-inline: var(--space-5); padding-bottom: var(--space-5); }
+  .link-card { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-4); }
+  .link-card__who, .link-card__send { padding: var(--space-6) var(--space-5); }
 }
 
 /* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */

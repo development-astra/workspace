@@ -102,7 +102,7 @@ def test_the_link_page_copies_the_link_and_fits(page_at, browser_people, width):
     make_a_link(page, browser_people["member"]["email"])
     check(page, "The link page", str(width))
 
-    page.get_by_role("button", name="Copy", exact=True).click()
+    page.get_by_role("button", name="Copy link").click()
     expect(page.get_by_role("button", name="Copied")).to_be_visible()
     copied = page.evaluate("navigator.clipboard.readText()")
     assert copied == page.locator("#invite-link").input_value()
@@ -115,7 +115,7 @@ def test_a_refused_copy_never_says_copied(page_at, browser_people):
         "() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }"
     )
 
-    page.get_by_role("button", name="Copy", exact=True).click()
+    page.get_by_role("button", name="Copy link").click()
     expect(page.get_by_role("button", name="Not copied")).to_be_visible()
     # Selected, so one keystroke finishes the job.
     assert page.evaluate("document.activeElement.id") == "invite-link"

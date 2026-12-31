@@ -141,11 +141,11 @@ with its length and, when it runs past midnight, the day it ends on. The total
 for the week is beside the heading. At the right, what happens after the button
 is pressed. Editing leaves that out and is one column.
 
-**The link that follows** is a profile card, 520 px and centred: a navy top with
-the person's avatar across its edge and a gold tick on it, "is added", one
-sentence, the link with Copy inside the same box, and a last line with when it
-stops working and Done. Nothing else. A new link for somebody already there is
-the same card.
+**The link that follows** is one card in two halves, 800 px, like the invite
+page it leads to. At the left, on the navy of the tabs, the person's avatar with
+a gold tick, their name and email. At the right the link, a full-width Copy
+link, and a last line with when it stops working and Done. Nothing else. Under
+640 px the halves stack. A new link for somebody already there is the same card.
 
 ## Notifications
 
