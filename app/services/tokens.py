@@ -36,6 +36,13 @@ LIFETIMES = {
 }
 
 
+def lifetime_words(kind: str) -> str:
+    """How long a link lasts, as a person would say it: "7 days", "1 hour"."""
+    lifetime = LIFETIMES[kind]
+    count, unit = (lifetime.days, "day") if lifetime.days else (lifetime.seconds // 3600, "hour")
+    return f"{count} {unit}{'' if count == 1 else 's'}"
+
+
 @dataclass(frozen=True)
 class IssuedToken:
     """A freshly created token. `plain` is shown once and never stored."""

@@ -269,6 +269,38 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
+/* One person, named in full: whose password, or whose link, this is. */
+.person-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.person-line p { display: grid; flex: 1; min-width: 0; margin: 0; }
+.person-line .avatar { width: 36px; height: 36px; font-size: var(--text-small); }
+
+/* The link for a new person: the box, then the two ways to send it. */
+.link-facts { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.link-facts li { display: grid; grid-template-columns: 18px 1fr; gap: var(--space-3); align-items: start; font-size: var(--text-small); }
+.link-facts .icon { margin-top: 1px; color: var(--muted); }
+.send-link { display: grid; gap: var(--space-2); }
+.send-link .copy-row .button { min-width: 116px; justify-content: center; }
+.send-link > .button { justify-content: center; }
+.form__actions--after { padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.create__title--done { display: flex; align-items: center; gap: var(--space-3); }
+.create__tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 /* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */
 
 /* On the board's backdrop, so making something looks like the place it is

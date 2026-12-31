@@ -6,7 +6,11 @@ whole journey is at the bottom of this file.
 
 from __future__ import annotations
 
+import html
 import re
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
 
 from app.extensions import db
 from app.models import Role, Shift, User, UserToken
@@ -64,6 +68,32 @@ class TestAddingAPerson:
         response = client.post("/settings/people/new", data=person_payload())
         assert b"/invite/" in response.data
         assert b"works once" in response.data
+
+    def test_whatsapp_opens_with_the_message_and_the_link_written(self, signed_in, db_session):
+        client = signed_in(make_admin())
+        page = client.post("/settings/people/new", data=person_payload(whatsapp="+1 555 010 0123"))
+        href = re.search(r'href="(https://wa\.me/[^"]+)"', page.get_data(as_text=True)).group(1)
+        address = urlsplit(html.unescape(href))
+        assert address.path == "/15550100123"
+        [message] = parse_qs(address.query)["text"]
+        assert link_from(page.data) in message
+        assert "for 7 days" in message
+
+    def test_the_expiry_names_the_zone_it_is_in(self, signed_in, db_session):
+        client = signed_in(make_admin(timezone="Asia/Manila"))
+        page = client.post("/settings/people/new", data=person_payload())
+        assert b"(Asia/Manila time)" in page.data
+
+    @pytest.mark.parametrize(
+        ("address", "warned"),
+        [("http://localhost:5000", True), ("https://tasks.example.test", False)],
+    )
+    def test_a_link_nobody_else_can_open_says_so(
+        self, app, signed_in, db_session, monkeypatch, address, warned
+    ):
+        monkeypatch.setitem(app.config, "APP_BASE_URL", address)
+        page = signed_in(make_admin()).post("/settings/people/new", data=person_payload())
+        assert (b"only opens on this computer" in page.data) is warned
 
     def test_only_the_hash_of_the_invite_is_stored(self, signed_in, db_session, app):
         client = signed_in(make_admin())
@@ -341,6 +371,8 @@ class TestResetLinks:
         response = client.post(f"/settings/people/{member.id}/reset-link")
         assert response.status_code == 200
         assert b"/reset/" in response.data
+        assert b"It lasts 1 hour" in response.data
+        assert b"Add another person" not in response.data
 
     def test_a_person_who_never_accepted_gets_a_new_invite_instead(self, signed_in, db_session):
         member = make_member(email="maria@example.test", password=None)

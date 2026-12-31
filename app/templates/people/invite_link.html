@@ -1,42 +1,102 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ heading }} · {{ app_name }}{% endblock %}
+{% block content_class %} is-board is-form{% endblock %}
 
 {% block content %}
-  {# One column, so a heading and its panels read together
-     rather than a screen apart (D109). #}
-  <div class="page-column stack">
-    <h1>{{ heading }}</h1>
+  {# The end of "Add a person", so it keeps that form's shape. The app sends no
+     email (assumption A9): the one job here is getting the link to them. #}
+  {% set person = invite.user %}
+  <div class="create">
+    <h1 class="create__title create__title--done">
+      <span class="create__tick">{{ icon('check', size=18) }}</span>
+      <span>{{ heading }}</span>
+    </h1>
 
-    <div class="card stack">
-      {# Assumption A9: the app sends no email; the admin passes the link on. #}
-      <p>
-        Send this link to {{ invite.user.name }}, for example on WhatsApp. It
-        works once, and expires {{ invite.expires_at | local_time('%d %B %Y at %H:%M') }}.
-      </p>
+    <div class="create__main">
+      <section class="card stack" aria-labelledby="send-heading">
+        <h2 id="send-heading">Send {{ 'the invite' if is_invite else 'the link' }}</h2>
 
-      <div class="copy-row">
-        <label class="visually-hidden" for="invite-link">Invite link</label>
-        <input id="invite-link" class="input" type="text" readonly
-               value="{{ invite.url }}" data-copy-source>
-        <button class="button button--primary" type="button"
-                data-copy-button data-copy-for="invite-link">Copy</button>
-      </div>
+        <div class="person-line">
+          {{ avatar(person) }}
+          <p>
+            <strong>{{ person.name }}</strong>
+            <span class="text-small text-muted">{{ person.email }}</span>
+          </p>
+          <span class="pill">{{ 'Admin' if person.is_admin else 'Member' }}</span>
+        </div>
 
-      <p class="text-small text-muted">
-        This is the only time the link is shown. If it is lost, issue a new one
-        from the People list.
-      </p>
+        {% if only_here %}
+          <p class="notice notice--info">
+            This link only opens on this computer, because Astra is running on
+            it. Links you can send to people need the app to be online.
+          </p>
+        {% endif %}
 
-      <p>
-        <a class="button" href="{{ url_for('people.index') }}">Back to People</a>
-      </p>
+        <div class="field">
+          <label for="invite-link">{{ 'Invite link' if is_invite else 'Password link' }}</label>
+          <div class="send-link">
+            <div class="copy-row">
+              <input id="invite-link" class="input" type="text" readonly
+                     value="{{ invite.url }}" data-copy-source>
+              <button class="button button--primary" type="button"
+                      data-copy-button data-copy-for="invite-link">Copy link</button>
+            </div>
+            <a class="button" href="{{ send_url }}" target="_blank" rel="noopener noreferrer"
+               aria-describedby="whatsapp-help">
+              {{ icon('message-circle', size=18) }}<span>Send on WhatsApp to {{ person.whatsapp }}</span>
+            </a>
+          </div>
+          <p class="field__help text-small" id="whatsapp-help">
+            WhatsApp opens with the message and the link written for you. Nothing
+            is sent until you press send there.
+          </p>
+        </div>
+
+        <div class="form__actions form__actions--after">
+          {% if is_new %}
+            <a class="button" href="{{ url_for('people.new') }}">Add another person</a>
+          {% endif %}
+          <a class="button" href="{{ url_for('people.index') }}">Back to People</a>
+        </div>
+      </section>
     </div>
-  {% endblock %}
 
-  {% block scripts %}
-    <script type="module" nonce="{{ csp_nonce }}">
-      import { initCopyButtons } from "{{ url_for('static', filename='js/copy.js') }}";
-      initCopyButtons();
-    </script>
+    <aside class="create__side">
+      <section class="card stack" aria-labelledby="about-heading">
+        <h2 id="about-heading">About this link</h2>
+        <ul class="link-facts">
+          <li>{{ icon('info', size=18) }}
+            <span><strong>You only see it now.</strong> If it gets lost, make a new
+            one from the People list.</span></li>
+          <li>{{ icon('lock', size=18) }}
+            <span><strong>It works once.</strong> Send it only to {{ person.name }}.</span></li>
+          {# The zone is named here, unlike elsewhere: whoever gets the link may
+             be in another one, and the admin may pass this time on. #}
+          <li>{{ icon('clock', size=18) }}
+            <span><strong>It lasts {{ lasts }}</strong>, until
+            {{ invite.expires_at | local_time('%d %B %Y at %H:%M') }}
+            ({{ current_user.timezone | replace('_', ' ') }} time).</span></li>
+        </ul>
+      </section>
+
+      <section class="card stack" aria-labelledby="next-heading">
+        <h2 id="next-heading">What happens next</h2>
+        <ol class="steps">
+          <li>They open the link and choose {{ 'their own' if is_invite else 'a new' }} password.</li>
+          <li>They sign in with {{ person.email }}.</li>
+          {% if is_invite and not person.is_admin %}
+            <li>They see the tasks they are assigned to, and no others.</li>
+          {% endif %}
+        </ol>
+      </section>
+    </aside>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" nonce="{{ csp_nonce }}">
+    import { initCopyButtons } from "{{ url_for('static', filename='js/copy.js') }}";
+    initCopyButtons();
+  </script>
 {% endblock %}

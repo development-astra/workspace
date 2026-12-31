@@ -12,6 +12,8 @@ import uuid
 import pytest
 from playwright.sync_api import expect
 
+from tests.browser.test_responsive import check
+
 pytestmark = pytest.mark.browser
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
@@ -89,3 +91,38 @@ def test_the_time_zone_shows_the_time_there(form):
     expect(clock).to_contain_text("there now")
     form.fill("#timezone", "Asia/Man")
     expect(clock).to_have_text("")
+
+
+@pytest.mark.parametrize("width", [375, 768, 1440])
+def test_the_link_page_copies_the_link_and_fits(page_at, browser_people, width):
+    page = page_at(
+        "/settings/people/", sign_in_as="admin", viewport={"width": width, "height": 812}
+    )
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    make_a_link(page, browser_people["member"]["email"])
+    check(page, "The link page", str(width))
+
+    page.get_by_role("button", name="Copy link").click()
+    expect(page.get_by_role("button", name="Copied")).to_be_visible()
+    copied = page.evaluate("navigator.clipboard.readText()")
+    assert copied == page.locator("#invite-link").input_value()
+
+
+def test_a_refused_copy_never_says_copied(page_at, browser_people):
+    page = page_at("/settings/people/", sign_in_as="admin")
+    make_a_link(page, browser_people["member"]["email"])
+    page.evaluate(
+        "() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }"
+    )
+
+    page.get_by_role("button", name="Copy link").click()
+    expect(page.get_by_role("button", name="Not copied")).to_be_visible()
+    # Selected, so one keystroke finishes the job.
+    assert page.evaluate("document.activeElement.id") == "invite-link"
+    selected = page.locator("#invite-link").evaluate("el => el.selectionEnd - el.selectionStart")
+    assert selected == len(page.locator("#invite-link").input_value())
+
+
+def make_a_link(page, email: str) -> None:
+    page.locator("tr", has_text=email).get_by_role("button", name="Reset link").click()
+    expect(page.locator("#invite-link")).to_be_visible()

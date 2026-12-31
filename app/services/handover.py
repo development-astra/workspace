@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy import select
 
@@ -180,9 +181,10 @@ def system_sentence(note: HandoverNote) -> str:
     )
 
 
-def whatsapp_link(number: str) -> str:
-    """Section 4.8: https://wa.me/{digits only}."""
-    return "https://wa.me/" + re.sub(r"\D", "", number or "")
+def whatsapp_link(number: str, message: str = "") -> str:
+    """Section 4.8: https://wa.me/{digits only}, with a message if there is one."""
+    link = "https://wa.me/" + re.sub(r"\D", "", number or "")
+    return f"{link}?text={quote(message, safe='')}" if message else link
 
 
 def mailto_link(address: str) -> str:
