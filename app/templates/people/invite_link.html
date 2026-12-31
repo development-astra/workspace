@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/avatar.html" import avatar %}
 {% block title %}{{ heading }} · {{ app_name }}{% endblock %}
 {% block content_class %} is-board is-form{% endblock %}
 
@@ -6,23 +7,29 @@
   {# One card and one job: the app sends no email (assumption A9), so the admin
      copies the link and passes it on. #}
   <section class="card link-card">
-    <span class="link-card__tick">{{ icon('check', size=24) }}</span>
-    <h1>{{ heading }}</h1>
-    <p class="text-muted">
-      Send this link to {{ invite.user.name }}. It works once, until
-      {{ invite.expires_at | local_time('%d %B %Y at %H:%M') }}.
-    </p>
-
-    <div class="copy-row">
-      <label class="visually-hidden" for="invite-link">Invite link</label>
-      <input id="invite-link" class="input" type="text" readonly value="{{ invite.url }}"
-             aria-describedby="link-once">
-      <button class="button button--primary" type="button"
-              data-copy-button data-copy-for="invite-link">Copy link</button>
+    <div class="link-card__who">
+      {{ avatar(invite.user) }}
+      <span class="link-card__tick">{{ icon('check', size=14) }}</span>
     </div>
-    <p class="text-small text-muted" id="link-once">You can only see this link now.</p>
+    <h1>{{ heading }}</h1>
+    <p class="text-muted">Send them this link to choose a password. You only see it now.</p>
 
-    <a class="button" href="{{ url_for('people.index') }}">Done</a>
+    <div class="link-box">
+      <label class="visually-hidden" for="invite-link">Invite link</label>
+      <input id="invite-link" type="text" readonly value="{{ invite.url }}">
+      <button class="button button--primary" type="button"
+              data-copy-button data-copy-for="invite-link">
+        {{ icon('copy', size=18) }}<span data-copy-word>Copy</span>
+      </button>
+    </div>
+
+    <div class="link-card__foot">
+      <p class="text-small text-muted">
+        {{ icon('clock', size=16) }}
+        <span>It works once, until {{ invite.expires_at | local_time('%d %B, %H:%M') }}</span>
+      </p>
+      <a class="button" href="{{ url_for('people.index') }}">Done</a>
+    </div>
   </section>
 {% endblock %}
 

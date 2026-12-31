@@ -6,7 +6,9 @@
 
 export function initCopyButtons() {
   document.querySelectorAll('[data-copy-button]').forEach((button) => {
-    const original = button.textContent;
+    // The word alone, so an icon beside it stays.
+    const word = button.querySelector('[data-copy-word]') || button;
+    const original = word.textContent;
     let timer;
 
     button.addEventListener('click', async () => {
@@ -16,21 +18,21 @@ export function initCopyButtons() {
       // Selected either way, so it is plain what was copied, and so one
       // keystroke finishes the job where the browser refuses.
       field.select();
-      let word = 'Copied';
+      let result = 'Copied';
       let said = 'Link copied to the clipboard.';
       try {
         await navigator.clipboard.writeText(field.value);
       } catch {
-        word = 'Not copied';
+        result = 'Not copied';
         said = 'The browser did not allow copying. The link is selected, so copy it by hand.';
         field.focus();
       }
 
-      button.textContent = word;
+      word.textContent = result;
       const region = document.getElementById('live-region');
       if (region) region.textContent = said;
       clearTimeout(timer);
-      timer = setTimeout(() => { button.textContent = original; }, 2500);
+      timer = setTimeout(() => { word.textContent = original; }, 2500);
     });
   });
 }

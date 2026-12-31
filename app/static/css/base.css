@@ -269,32 +269,82 @@ textarea { min-height: calc(var(--touch-target) * 2); resize: vertical; }
 .form__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 
-/* An invite or reset link: one card in the middle, with one thing to do. */
+/* An invite or reset link: a profile card with one thing to do. The navy top
+   is a background, so the card's own grid places everything. */
 .link-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: var(--space-4);
+  gap: var(--space-5);
   margin-top: var(--space-12);
-  padding: var(--space-10);
+  padding: 62px var(--space-8) var(--space-8);
   border-color: var(--card-edge);
+  border-radius: 20px;
+  background:
+    linear-gradient(120deg, var(--tabs-from), var(--tabs-to)) top / 100% 104px no-repeat,
+    var(--surface);
+  background-clip: padding-box;
+  box-shadow: var(--shadow-soft);
   text-align: center;
 }
-.is-form > .link-card { max-width: 560px; }
+.is-form > .link-card { max-width: 520px; }
 .link-card h1, .link-card p { margin: 0; text-wrap: balance; }
+.link-card h1 + p { margin-top: calc(var(--space-3) * -1); }
+.link-card__who { position: relative; }
+.link-card__who .avatar {
+  width: 84px;
+  height: 84px;
+  box-shadow: 0 0 0 5px var(--surface);
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+}
 .link-card__tick {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--surface);
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
 }
-.link-card .copy-row { width: 100%; margin-top: var(--space-2); }
-.link-card .copy-row .button { min-width: 124px; justify-content: center; }
+/* The link and its button read as one control. */
+.link-box {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 6px;
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+}
+.link-box:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.link-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.link-box .button { flex: none; min-width: 112px; justify-content: center; }
+.link-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+.link-card__foot p { display: flex; align-items: center; gap: var(--space-2); }
+.link-card__foot .icon, .link-card__foot .button { flex: none; }
 @media (max-width: 640px) {
-  .link-card { margin-top: var(--space-4); padding: var(--space-6); }
-  .link-card .copy-row { grid-template-columns: minmax(0, 1fr); }
+  .link-card { margin-top: var(--space-4); padding-inline: var(--space-5); padding-bottom: var(--space-5); }
 }
 
 /* ---- Creating a task or a board (docs/BOARD_DESIGN.md) ----------------- */
